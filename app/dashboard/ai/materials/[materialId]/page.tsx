@@ -150,7 +150,7 @@ export default function MaterialReviewPage() {
                 const partItems = questions.slice(index, partEnd);
                 const partPoints = partItems.reduce((sum, item) => sum + (Number.isFinite(item.points) ? item.points : 1), 0);
                 return <div key={index}>
-                  {startsPart && <h2 className="exam-part-title hidden pt-4 text-base font-bold print:block">ตอนที่ {partNumber} · {isChoice ? "แบบปรนัย เลือกคำตอบที่ถูกต้องที่สุด" : "แบบเขียนตอบ"} · {partItems.length} ข้อ · {partPoints} คะแนน</h2>}
+                  {startsPart && <h2 data-page-break={partNumber > 1 ? "true" : "false"} className="exam-part-title hidden pt-4 text-base font-bold print:block">ตอนที่ {partNumber} · {isChoice ? "แบบปรนัย เลือกคำตอบที่ถูกต้องที่สุด" : "แบบเขียนตอบ"} · {partItems.length} ข้อ · {partPoints} คะแนน</h2>}
                   <section className="exam-question rounded-xl border border-slate-200 p-4 print:break-inside-avoid print:border-0 print:p-0">
                     <label className="block text-sm font-semibold text-slate-800 print:hidden">ข้อ {question.number} · {question.type}<textarea disabled={locked} rows={3} value={question.prompt || ""} onChange={(e) => updateQuestion(index, { prompt: e.target.value })} className={`${inputClass} mt-1 font-normal`} /></label>
                     <p className="hidden text-base font-semibold print:block">ข้อ {question.number}. {question.prompt} ({question.points ?? 1} คะแนน)</p>
