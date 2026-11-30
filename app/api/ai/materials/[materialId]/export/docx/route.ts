@@ -100,7 +100,7 @@ export async function GET(request: Request, { params }: RouteContext) {
       paragraphs.push({ text: "สถานะ: ผ่านการตรวจสอบและอนุมัติโดยครู" });
     }
     const exportParagraphs = material.kind === "exam"
-      ? paragraphs.map((paragraph) => ({ ...paragraph, fontFamily: "TH SarabunPSK", fontSize: paragraph.fontSize ?? 16, lineSpacing: 1 }))
+      ? paragraphs.map((paragraph) => ({ ...paragraph, fontFamily: "TH SarabunPSK", fontSize: paragraph.fontSize ?? 16, lineSpacing: 1, spaceBefore: paragraph.spaceBefore ?? 0, spaceAfter: paragraph.spaceAfter ?? 0 }))
       : paragraphs;
     const buffer = createDocx(exportParagraphs);
     const answerKey = new URL(request.url).searchParams.get("version") === "answer-key";
