@@ -42,6 +42,8 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
   const [savingArea, setSavingArea] = useState(false);
   const [gradeLevel, setGradeLevel] = useState("");
   const [topic, setTopic] = useState("");
+  const [semester, setSemester] = useState("1");
+  const [academicYear, setAcademicYear] = useState(String(new Date().getFullYear() + 543));
   const [objectives, setObjectives] = useState("");
   const [questionCount, setQuestionCount] = useState(10);
   const [difficulty, setDifficulty] = useState("ปานกลาง");
@@ -130,6 +132,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
         subject,
         gradeLevel,
         topic,
+        ...(kind === "exam" ? { semester, academicYear } : {}),
         learningObjectives: objectives,
         difficulty,
         ...(kind !== "document"
@@ -338,6 +341,22 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
                   />
                 </label>
               </div>
+
+              {kind === "exam" && (
+                <div className="grid gap-4 rounded-2xl border border-[#e1e9dd] bg-[#f8faf7] p-4 sm:grid-cols-2">
+                  <label className={labelClass}>
+                    ภาคเรียน
+                    <select required value={semester} onChange={(event) => setSemester(event.target.value)} className={fieldClass}>
+                      <option value="1">ภาคเรียนที่ 1</option>
+                      <option value="2">ภาคเรียนที่ 2</option>
+                    </select>
+                  </label>
+                  <label className={labelClass}>
+                    ปีการศึกษา
+                    <input required type="number" min="2500" max="2700" value={academicYear} onChange={(event) => setAcademicYear(event.target.value)} className={fieldClass} placeholder="เช่น 2569" />
+                  </label>
+                </div>
+              )}
 
               <label className={labelClass}>
                 <span className="inline-flex items-center gap-2">
