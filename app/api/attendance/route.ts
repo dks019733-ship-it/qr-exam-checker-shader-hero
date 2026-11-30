@@ -73,6 +73,7 @@ export async function PUT(request: Request) {
 
   const body = await request.json().catch(() => null);
   const teachingAssignmentId = typeof body?.teachingAssignmentId === "string" ? body.teachingAssignmentId : "";
+  const sessionId = typeof body?.sessionId === "string" && body.sessionId ? body.sessionId : null;
   const date = parseDate(body?.date);
   const period = parseAttendancePeriod(body?.period ?? 1);
   const topic = typeof body?.topic === "string" ? body.topic.trim().slice(0, 240) : "";
@@ -113,21 +114,35 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "มีนักเรียนที่ไม่อยู่ในห้องเรียนนี้หรือไม่มีสถานะใช้งาน" }, { status: 400 });
   }
 
+  if (sessionId) {
+    const existingSession = await prisma.attendanceSession.findFirst({
+      where: { id: sessionId, ownerId: session.user.id, teachingAssignmentId, classId: assignment.classId },
+      select: { id: true },
+    });
+    if (!existingSession) return NextResponse.json({ error: "ไม่พบรายการเช็กชื่อที่ต้องการแก้ไข" }, { status: 404 });
+  }
+
   try {
     const saved = await prisma.$transaction(async (tx) => {
-      const attendance = await tx.attendanceSession.upsert({
-        where: { teachingAssignmentId_date_period: { teachingAssignmentId, date, period } },
-        create: {
-          ownerId: assignment.ownerId,
-          classId: assignment.classId,
-          teachingAssignmentId,
-          date,
-          period,
-          topic,
-        },
-        update: { topic },
-        select: { id: true, date: true, topic: true },
-      });
+      const attendance = sessionId
+        ? await tx.attendanceSession.update({
+            where: { id: sessionId },
+            data: { date, period, topic },
+            select: { id: true, date: true, topic: true },
+          })
+        : await tx.attendanceSession.upsert({
+            where: { teachingAssignmentId_date_period: { teachingAssignmentId, date, period } },
+            create: {
+              ownerId: assignment.ownerId,
+              classId: assignment.classId,
+              teachingAssignmentId,
+              date,
+              period,
+              topic,
+            },
+            update: { topic },
+            select: { id: true, date: true, topic: true },
+          });
 
       const values = [...normalized.values()].map((record) => Prisma.sql`(
         ${randomUUID()},
@@ -155,6 +170,9 @@ export async function PUT(request: Request) {
     });
     return NextResponse.json({ ok: true, session: saved, savedRecords: normalized.size });
   } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return NextResponse.json({ error: "คาบนี้มีรายการเช็กชื่ออยู่แล้ว เลือกคาบอื่นก่อน" }, { status: 409 });
+    }
     console.error("[Attendance] save failed:", error);
     return NextResponse.json({ error: "บันทึกการเช็กชื่อไม่สำเร็จ กรุณาลองใหม่" }, { status: 500 });
   }
