@@ -94,7 +94,7 @@ export default function MaterialReviewPage() {
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${locked ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{locked ? "ครูอนุมัติแล้ว" : "รอครูตรวจสอบ"}</span>
       </div>
 
-      <article className={`worksheet-paper rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 print:rounded-none print:border-0 print:p-0 print:shadow-none ${cuteWorksheet ? "worksheet-paper-cute" : ""}`}>
+      <article className={`worksheet-paper rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 print:rounded-none print:border-0 print:p-0 print:shadow-none ${material.kind === "exam" ? "exam-paper" : ""} ${cuteWorksheet ? "worksheet-paper-cute" : ""}`}>
         {material.kind === "exam" && (
           <div className="mb-5 hidden text-center print:block">
             <h1 className="text-xl font-bold">แบบทดสอบปลายภาค</h1>
