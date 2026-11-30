@@ -100,7 +100,6 @@ export default function MaterialReviewPage() {
             <h1 className="text-xl font-bold">แบบทดสอบปลายภาค</h1>
             <p className="mt-1 text-base font-semibold">{material.subject} · {material.grade_level}</p>
             <p className="mt-1 text-sm">ภาคเรียนที่ ______ ปีการศึกษา ______ · คะแนนเต็ม {content.questions?.length || 0} คะแนน</p>
-            <p className="mt-4 text-left text-sm font-semibold">ชื่อ-นามสกุล ____________________________________ ชั้น __________ เลขที่ ______</p>
           </div>
         )}
         {material.kind === "document" && material.document_type === "ใบงาน" && (
@@ -136,16 +135,29 @@ export default function MaterialReviewPage() {
           <>
             <label className="mb-5 block text-sm font-medium text-slate-700">คำชี้แจง<textarea disabled={locked} rows={2} value={content.instructions || ""} onChange={(e) => setContent((current) => ({ ...current, instructions: e.target.value }))} className={`${inputClass} mt-1`} /></label>
             <div className="space-y-5">
-              {(content.questions || []).map((question, index) => (
-                <section key={index} className="rounded-xl border border-slate-200 p-4 print:break-inside-avoid print:border-0 print:p-0">
-                  <label className="block text-sm font-semibold text-slate-800">ข้อ {question.number} · {question.type}<textarea disabled={locked} rows={3} value={question.prompt || ""} onChange={(e) => updateQuestion(index, { prompt: e.target.value })} className={`${inputClass} mt-1 font-normal`} /></label>
-                  {(question.choices || []).map((choice, choiceIndex) => <input key={choiceIndex} aria-label={`ตัวเลือก ${choiceIndex + 1}`} disabled={locked} value={choice} onChange={(e) => updateQuestion(index, { choices: (question.choices || []).map((item, i) => i === choiceIndex ? e.target.value : item) })} className={`${inputClass} mt-2`} />)}
-                  <label className="mt-3 block text-sm font-medium text-slate-700 print:hidden">เฉลย<input disabled={locked} value={question.answer || ""} onChange={(e) => updateQuestion(index, { answer: e.target.value })} className={`${inputClass} mt-1`} /></label>
-                  <label className="mt-3 block text-sm font-medium text-slate-700 print:hidden">เหตุผล/คำอธิบาย<textarea disabled={locked} rows={2} value={question.rationale || ""} onChange={(e) => updateQuestion(index, { rationale: e.target.value })} className={`${inputClass} mt-1`} /></label>
-                  <p className="mt-3 text-sm text-slate-600 print:hidden">คะแนนข้อนี้: 1 คะแนน</p>
-                  {!question.choices?.length && <div className="hidden print:block"><p className="mt-2 text-sm font-semibold">คำตอบ</p>{Array.from({ length: 4 }, (_, line) => <div key={line} className="h-8 border-b border-dotted border-slate-400" />)}</div>}
-                </section>
-              ))}
+              {(content.questions || []).map((question, index) => {
+                const questions = content.questions || [];
+                const isChoice = Boolean(question.choices?.length);
+                const startsPart = index === 0 || Boolean(questions[index - 1]?.choices?.length) !== isChoice;
+                const partNumber = questions.slice(0, index + 1).filter((item, itemIndex) =>
+                  itemIndex === 0 || Boolean(questions[itemIndex - 1]?.choices?.length) !== Boolean(item.choices?.length),
+                ).length;
+                let partEnd = index + 1;
+                while (partEnd < questions.length && Boolean(questions[partEnd].choices?.length) === isChoice) partEnd += 1;
+                const partItems = questions.slice(index, partEnd);
+                const partPoints = partItems.reduce((sum, item) => sum + (Number.isFinite(item.points) ? item.points : 1), 0);
+                return <div key={index}>
+                  {startsPart && <h2 className="hidden border-b border-slate-400 pb-2 pt-4 text-base font-bold print:block print:break-after-avoid">ตอนที่ {partNumber} · {isChoice ? "แบบปรนัย เลือกคำตอบที่ถูกต้องที่สุด" : "แบบเขียนตอบ"} · {partItems.length} ข้อ · {partPoints} คะแนน</h2>}
+                  <section className="rounded-xl border border-slate-200 p-4 print:break-inside-avoid print:border-0 print:p-0">
+                    <label className="block text-sm font-semibold text-slate-800">ข้อ {question.number} · {question.type}<textarea disabled={locked} rows={3} value={question.prompt || ""} onChange={(e) => updateQuestion(index, { prompt: e.target.value })} className={`${inputClass} mt-1 font-normal`} /></label>
+                    {(question.choices || []).map((choice, choiceIndex) => <input key={choiceIndex} aria-label={`ตัวเลือก ${choiceIndex + 1}`} disabled={locked} value={choice} onChange={(e) => updateQuestion(index, { choices: (question.choices || []).map((item, i) => i === choiceIndex ? e.target.value : item) })} className={`${inputClass} mt-2`} />)}
+                    <label className="mt-3 block text-sm font-medium text-slate-700 print:hidden">เฉลย<input disabled={locked} value={question.answer || ""} onChange={(e) => updateQuestion(index, { answer: e.target.value })} className={`${inputClass} mt-1`} /></label>
+                    <label className="mt-3 block text-sm font-medium text-slate-700 print:hidden">เหตุผล/คำอธิบาย<textarea disabled={locked} rows={2} value={question.rationale || ""} onChange={(e) => updateQuestion(index, { rationale: e.target.value })} className={`${inputClass} mt-1`} /></label>
+                    <p className="mt-3 text-sm text-slate-600 print:hidden">คะแนนข้อนี้: 1 คะแนน</p>
+                    {!isChoice && <div className="hidden print:block"><p className="mt-2 text-sm font-semibold">คำตอบ</p>{Array.from({ length: 4 }, (_, line) => <div key={line} className="h-8 border-b border-dotted border-slate-400" />)}</div>}
+                  </section>
+                </div>;
+              })}
             </div>
             <p className="mt-4 text-right text-sm font-semibold print:hidden">คะแนนรวม: {content.questions?.length || 0} คะแนน (ข้อละ 1 คะแนน)</p>
           </>
