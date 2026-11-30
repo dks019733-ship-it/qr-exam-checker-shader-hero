@@ -22,7 +22,18 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new AIRequestError("ข้อมูลที่ส่งมาไม่ถูกต้อง", 400);
     const current = await prisma.generatedMaterial.findFirst({ where: { id: materialId, ownerId } });
     if (!current) throw new AIRequestError("ไม่พบชิ้นงานนี้ หรือไม่มีสิทธิ์เข้าถึง", 404);
-    if (current.status === "approved") throw new AIRequestError("ชิ้นงานที่อนุมัติแล้วถูกล็อกไว้ หากต้องการแก้ไขกรุณาสร้างฉบับใหม่", 409);
+    if (current.status === "approved") {
+      if (body.status !== "pending_review" || Object.keys(body).some((key) => key !== "status")) {
+        throw new AIRequestError("กดแก้ไขข้อสอบก่อน แล้วค่อยบันทึกฉบับตรวจแก้", 409);
+      }
+      const reopened = await prisma.generatedMaterial.updateMany({
+        where: { id: materialId, ownerId, status: "approved" },
+        data: { status: "pending_review", reviewedAt: null },
+      });
+      if (reopened.count !== 1) throw new AIRequestError("เปิดข้อสอบเพื่อแก้ไขไม่สำเร็จ กรุณาลองใหม่", 409);
+      const saved = await prisma.generatedMaterial.findUniqueOrThrow({ where: { id: materialId } });
+      return Response.json({ material: toMaterialDto(saved) });
+    }
     if (body.status !== undefined && !["pending_review", "approved"].includes(body.status)) throw new AIRequestError("สถานะไม่ถูกต้อง", 400);
     if (body.title !== undefined && (typeof body.title !== "string" || !body.title.trim() || body.title.length > 200)) throw new AIRequestError("ชื่อชิ้นงานไม่ถูกต้อง", 400);
     if (body.reviewNotes !== undefined && (typeof body.reviewNotes !== "string" || body.reviewNotes.length > 3000)) throw new AIRequestError("หมายเหตุการตรวจไม่ถูกต้อง", 400);
