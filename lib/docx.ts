@@ -6,6 +6,7 @@ export interface DocxParagraph {
   bold?: boolean;
   align?: "left" | "center" | "right";
   fontSize?: number;
+  fontFamily?: string;
   pageBreakBefore?: boolean;
   keepNext?: boolean;
   spaceBefore?: number;
@@ -100,6 +101,7 @@ export function createDocx(paragraphs: DocxParagraph[]) {
     ].filter(Boolean).join("");
     const pProperties = pPr ? `<w:pPr>${pPr}</w:pPr>` : "";
     const runProps = [
+      paragraph.fontFamily ? `<w:rFonts w:ascii="${escapeXml(paragraph.fontFamily)}" w:hAnsi="${escapeXml(paragraph.fontFamily)}" w:eastAsia="${escapeXml(paragraph.fontFamily)}" w:cs="${escapeXml(paragraph.fontFamily)}"/>` : "",
       paragraph.bold ? "<w:b/>" : "",
       paragraph.fontSize ? `<w:sz w:val="${paragraph.fontSize * 2}"/><w:szCs w:val="${paragraph.fontSize * 2}"/>` : "",
     ].filter(Boolean).join("");
