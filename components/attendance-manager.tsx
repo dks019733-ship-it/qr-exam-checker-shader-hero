@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  AlertCircle, ArrowLeft, BookOpen, CalendarDays, Check, CheckCircle2, CheckCheck,
+  AlertCircle, BookOpen, CalendarDays, Check, CheckCircle2, CheckCheck,
   ChevronLeft, ChevronRight, Clock3, Hash, Search, Save, Sparkles, Users, UserX,
 } from "lucide-react";
 
@@ -332,13 +332,6 @@ export function AttendanceManager() {
               <p className="mt-0.5 text-[10px] font-semibold tracking-[0.12em] text-[#8B7A66]">ATTENDANCE MANAGEMENT</p>
             </div>
           </div>
-          <a
-            href="/"
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#EAE8E3] bg-white px-4 py-2 text-xs font-bold text-[#4d5f4a] shadow-sm transition hover:border-[#D1CDC4] hover:bg-[#F9F9F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2C3E32] focus-visible:ring-offset-2"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>กลับหน้าหลัก</span>
-          </a>
         </div>
       </header>
 
@@ -606,7 +599,7 @@ export function AttendanceManager() {
         </p>
       </main>
 
-      <div className="pointer-events-none fixed bottom-4 left-0 right-0 z-[60] px-3 sm:bottom-6 sm:px-4">
+      <div className="pointer-events-none fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-0 right-0 z-[60] px-3 lg:bottom-4 lg:px-4">
         <div className="pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-3 rounded-[1.75rem] border border-white/90 bg-white/85 p-2 pl-5 shadow-[0_20px_50px_rgba(0,0,0,0.12)] backdrop-blur-2xl">
           <div className="min-w-0">
             <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#888888]">สถานะข้อมูล</p>
