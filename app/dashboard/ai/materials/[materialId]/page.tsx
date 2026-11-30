@@ -18,6 +18,7 @@ export default function MaterialReviewPage() {
   const [error, setError] = useState("");
   const locked = material?.status === "approved";
   const cuteWorksheet = material?.kind === "document" && material.document_type === "ใบงาน" && content.worksheetStyle !== "editable";
+  const examDisplayTitle = material?.title.replace(/\\s+[—-]\\s+.*$/, "").trim() || title;
 
   useEffect(() => {
     materialsApi.get(params.materialId)
@@ -67,6 +68,20 @@ export default function MaterialReviewPage() {
     }
   }
 
+  async function reopenForEditing() {
+    if (!material) return;
+    setSaving(true);
+    setError("");
+    try {
+      const { material: reopened } = await materialsApi.review(material.id, { status: "pending_review" });
+      setMaterial(reopened);
+    } catch (err: any) {
+      setError(err.message || "เปิดข้อสอบเพื่อแก้ไขไม่สำเร็จ");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function downloadDocx(version: "exam" | "answer-key" = "exam") {
     if (!material) return;
     try {
@@ -98,10 +113,10 @@ export default function MaterialReviewPage() {
         {material.kind === "exam" && (
           <div className="exam-print-header mb-5 hidden text-center print:block">
             <h1 className="text-xl font-bold">แบบทดสอบปลายภาค</h1>
-            <p className="exam-title-line mt-1 text-lg font-bold">{title}</p>
+            <p className="exam-title-line mt-1 text-lg font-bold">{examDisplayTitle}</p>
             <p className="exam-topic-line mt-1 text-lg font-bold">{material.topic}</p>
             <p className="mt-1 text-base">วิชา {material.subject}  ระดับชั้น{material.grade_level}</p>
-            <p className="mt-1 text-base font-bold">ภาคเรียนที่ ______  ปีการศึกษา ______  คะแนนเต็ม {content.questions?.length || 0} คะแนน</p>
+            <p className="mt-1 text-base font-bold">ภาคเรียนที่ {content.semester || "______"}  ปีการศึกษา {content.academicYear || "______"}  คะแนนเต็ม {content.questions?.length || 0} คะแนน</p>
           </div>
         )}
         {material.kind === "document" && material.document_type === "ใบงาน" && (
@@ -133,6 +148,18 @@ export default function MaterialReviewPage() {
         {!cuteWorksheet && <p className={`mb-5 text-sm text-slate-500 ${material.kind === "exam" ? "print:hidden" : ""}`}>หัวข้อ: {material.topic}</p>}
         {!!content.overview?.trim() && <label className="mb-5 block text-sm font-medium text-slate-700">ภาพรวม<textarea disabled={locked} rows={3} value={content.overview || ""} onChange={(e) => setContent((current) => ({ ...current, overview: e.target.value }))} className={`${inputClass} mt-1`} /></label>}
 
+        {material.kind === "exam" && (
+          <div className="no-print mb-5 grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+            <label className="text-sm font-medium text-slate-700">ภาคเรียน
+              <select disabled={locked} value={content.semester || "1"} onChange={(e) => setContent((current) => ({ ...current, semester: e.target.value }))} className={inputClass + " mt-1"}>
+                <option value="1">ภาคเรียนที่ 1</option><option value="2">ภาคเรียนที่ 2</option>
+              </select>
+            </label>
+            <label className="text-sm font-medium text-slate-700">ปีการศึกษา
+              <input disabled={locked} type="number" min="2500" max="2700" value={content.academicYear || String(new Date().getFullYear() + 543)} onChange={(e) => setContent((current) => ({ ...current, academicYear: e.target.value }))} className={inputClass + " mt-1"} />
+            </label>
+          </div>
+        )}
         {(material.kind === "exam" || material.kind === "google_form") ? (
           <>
             <label className={`mb-5 block text-sm font-medium text-slate-700 ${material.kind === "exam" ? "print:hidden" : ""}`}>คำชี้แจง<textarea disabled={locked} rows={2} value={content.instructions || ""} onChange={(e) => setContent((current) => ({ ...current, instructions: e.target.value }))} className={`${inputClass} mt-1`} /></label>
@@ -216,9 +243,10 @@ export default function MaterialReviewPage() {
             <button disabled={saving} onClick={() => save("pending_review")} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">{saving ? "กำลังบันทึก..." : "บันทึกฉบับตรวจแก้"}</button>
             <button disabled={saving} onClick={() => save("approved")} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">{saving ? "กำลังบันทึก..." : "ตรวจแล้ว อนุมัติและล็อกฉบับนี้"}</button>
           </> : <>
+            {material.kind === "exam" && <button disabled={saving} onClick={() => void reopenForEditing()} className="rounded-lg border border-brand-300 px-4 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-50 disabled:opacity-50">{saving ? "กำลังเปิด..." : "แก้ไขข้อสอบนี้"}</button>
             {(material.kind === "exam" || (material.kind === "document" && !cuteWorksheet)) && <button onClick={() => downloadDocx("exam")} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">{material.kind === "exam" ? "ดาวน์โหลดข้อสอบ Word" : "ดาวน์โหลด Word (.docx)"}</button>}
             {material.kind === "exam" && <button onClick={() => downloadDocx("answer-key")} className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100">ดาวน์โหลดเฉลยสำหรับครู</button>}
-            {(material.kind === "exam" || (material.kind === "document" && cuteWorksheet)) && <button onClick={() => window.print()} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">{cuteWorksheet ? "พิมพ์ / บันทึกใบงาน PDF" : "พิมพ์ / บันทึกเป็น PDF"}</button>}
+            {(material.kind === "exam" || (material.kind === "document" && cuteWorksheet)) && <button onClick={() => material.kind === "exam" ? window.open(`/print/ai-materials/${material.id}`, "_blank", "noopener,noreferrer") : window.print()} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">{cuteWorksheet ? "พิมพ์ / บันทึกใบงาน PDF" : "ส่งออก PDF"}</button>}
             {(material.kind === "exam" || material.kind === "google_form") && <button onClick={() => router.push("/dashboard/google-forms")} className="rounded-lg border border-emerald-300 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">ไปจัดการ Google Forms</button>}
             {material.kind === "document" && material.document_type === "ใบงาน" && <p className="self-center text-xs text-slate-500">{cuteWorksheet ? "พิมพ์บนกระดาษ A4 แล้วเลือก “บันทึกเป็น PDF” เพื่อได้ใบงานพร้อมพิมพ์" : "ดาวน์โหลด Word เพื่อแก้ไขต่อ หรือพิมพ์เป็น PDF ได้เช่นกัน"}</p>}
           </>}
