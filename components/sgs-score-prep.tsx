@@ -91,6 +91,14 @@ export function SgsScorePrep() {
   function courseRows() {
     return students.map((student) => ([0, 1, 2] as Slot[]).map((slot) => scoreText(scoreForSlot(student, slot))));
   }
+  function copyCourseScores() {
+    if ([0, 1, 2].some((slot) => groups[slot as Slot].length === 0)) {
+      setMessage("เลือกงานให้ครบทั้ง 3 ช่องก่อนคัดลอก เพื่อป้องกันคะแนนเลื่อนไปลงผิดช่อง");
+      return;
+    }
+    if (!window.confirm("ยืนยันว่าหน้า SGS เลือกห้อง วิชา ภาคเรียน และเริ่มที่ช่องคะแนนแถวแรกแล้วใช่ไหม? คะแนนที่วางอาจแทนข้อมูลในช่องเดิม")) return;
+    void copy(courseRows(), "คะแนน 3 ช่อง");
+  }
   function copyExtra(key: "behavior" | "activity") {
     void copy(students.map((student) => [extraScores[student.id]?.[key] || ""]), key === "behavior" ? "คะแนนพฤติกรรม" : "คะแนนกิจกรรม");
   }
@@ -149,7 +157,7 @@ export function SgsScorePrep() {
         <section className="mt-5 overflow-hidden rounded-2xl border border-[#e2ddcf] bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4 sm:p-5">
             <div><h2 className="font-semibold">ตรวจคะแนนก่อนคัดลอก</h2><p className="mt-1 text-xs text-slate-500">{data?.classroom?.name} · {students.length} คน · เรียงตามเลขที่</p></div>
-            <button onClick={() => void copy(courseRows(), "คะแนน 3 ช่อง")} disabled={groups[0].length + groups[1].length + groups[2].length === 0} className="inline-flex items-center gap-2 rounded-xl bg-[#425a49] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"><Copy className="h-4 w-4" />คัดลอกคะแนน 3 ช่อง</button>
+            <button onClick={copyCourseScores} disabled={[0, 1, 2].some((slot) => groups[slot as Slot].length === 0)} className="inline-flex items-center gap-2 rounded-xl bg-[#425a49] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"><Copy className="h-4 w-4" />คัดลอกคะแนน 3 ช่อง</button>
           </div>
           <div className="max-w-full overflow-x-auto">
             <table className="min-w-full text-left text-sm">
