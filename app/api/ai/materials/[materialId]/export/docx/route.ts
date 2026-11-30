@@ -52,6 +52,7 @@ export async function GET(request: Request, { params }: RouteContext) {
           paragraphs.push({
             text: `ตอนที่ ${partNumber}  ${isChoice ? "แบบปรนัย เลือกคำตอบที่ถูกต้องที่สุด" : "แบบเขียนตอบ"}  จำนวน ${partQuestions.length} ข้อ  คะแนนเต็ม ${partPoints} คะแนน`,
             style: "Heading1",
+            fontSize: 16,
             pageBreakBefore: partNumber > 1,
             spaceBefore: 120,
             spaceAfter: 180,
@@ -60,6 +61,7 @@ export async function GET(request: Request, { params }: RouteContext) {
             paragraphs.push({
               text: `ข้อ ${question.number}. ${question.prompt}  (${question.points ?? 1} คะแนน)`,
               style: "Heading2",
+              fontSize: 16,
               keepNext: isChoice,
               spaceBefore: 100,
               spaceAfter: 80,
@@ -98,7 +100,10 @@ export async function GET(request: Request, { params }: RouteContext) {
       }
       paragraphs.push({ text: "สถานะ: ผ่านการตรวจสอบและอนุมัติโดยครู" });
     }
-    const buffer = createDocx(paragraphs);
+    const exportParagraphs = material.kind === "exam"
+      ? paragraphs.map((paragraph) => ({ ...paragraph, fontFamily: "TH SarabunPSK", fontSize: paragraph.fontSize ?? 16 }))
+      : paragraphs;
+    const buffer = createDocx(exportParagraphs);
     const answerKey = new URL(request.url).searchParams.get("version") === "answer-key";
     const fileTitle = material.kind === "exam" && answerKey ? `เฉลย-${material.title}` : material.title;
     const safeTitle = fileTitle.replace(/[\\/:*?"<>|]/g, "-").slice(0, 120);
