@@ -199,6 +199,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
     font-size: 16pt !important;
     line-height: 1 !important;
   }
+  .exam-paper .exam-part-title[data-page-break="true"] {
+    break-before: page;
+    page-break-before: always;
+  }
   .exam-paper .space-y-5 > div {
     margin-top: 5pt !important;
   }
