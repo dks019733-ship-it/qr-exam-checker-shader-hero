@@ -171,7 +171,7 @@ export function AttendanceManager() {
     } finally { setHistoryLoading(false); }
   }, [assignmentId]);
 
-  useEffect(() => { void loadAttendance(); }, [loadAttendance]);
+  useEffect(() => { if (!loadedSessionId) void loadAttendance(); }, [loadAttendance, loadedSessionId]);
   useEffect(() => { void loadHistory(1, false); }, [loadHistory]);
 
   const filteredStudents = useMemo(() => {
@@ -227,6 +227,7 @@ export function AttendanceManager() {
   function selectDate(value: string) {
     if (value === date) { setShowDatePicker(false); return; }
     if (dirty && !window.confirm("มีข้อมูลเช็กชื่อที่ยังไม่ได้บันทึก ต้องการเปลี่ยนวันและละทิ้งการแก้ไขนี้หรือไม่?")) return;
+    setLoadedSessionId(null);
     setDate(value);
     setShowDatePicker(false);
   }
@@ -234,12 +235,19 @@ export function AttendanceManager() {
   function selectPeriod(value: string) {
     const nextPeriod = Number(value);
     if (!Number.isInteger(nextPeriod) || nextPeriod < 1 || nextPeriod > 8 || nextPeriod === period) return;
+    if (loadedSessionId) {
+      setPeriod(nextPeriod);
+      setDirty(true);
+      setNotice("");
+      return;
+    }
     if (dirty && !window.confirm("มีข้อมูลเช็กชื่อที่ยังไม่ได้บันทึก ต้องการเปลี่ยนคาบและละทิ้งการแก้ไขนี้หรือไม่?")) return;
     setPeriod(nextPeriod);
   }
 
   function openHistory(item: AttendanceHistoryItem) {
     if (dirty && !window.confirm("มีข้อมูลเช็กชื่อที่ยังไม่ได้บันทึก ต้องการเปิดประวัติและละทิ้งการแก้ไขนี้หรือไม่?")) return;
+    setLoadedSessionId(null);
     setDate(item.date);
     setPeriod(item.period);
     setShowDatePicker(false);
@@ -260,6 +268,7 @@ export function AttendanceManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           teachingAssignmentId: assignmentId,
+          sessionId: loadedSessionId ?? undefined,
           date,
           period,
           topic,
@@ -353,6 +362,7 @@ export function AttendanceManager() {
                   const nextId = event.target.value;
                   if (nextId === assignmentId) return;
                   if (dirty && !window.confirm("มีข้อมูลเช็กชื่อที่ยังไม่ได้บันทึก ต้องการเปลี่ยนรายวิชาและละทิ้งการแก้ไขนี้หรือไม่?")) return;
+                  setLoadedSessionId(null);
                   setAssignmentId(nextId);
                 }}
                 disabled={loading && assignments.length === 0}
@@ -396,6 +406,8 @@ export function AttendanceManager() {
                 <span>{thaiDate(date)}</span>
                 <CalendarDays className={"h-4 w-4 " + (showDatePicker ? "text-[#2C3E32]" : "text-[#999999]")} />
               </button>
+
+              <p className="pl-1 text-[11px] text-[#999999]">เลือกวันย้อนหลังจากปฏิทินเพื่อเช็กชื่อย้อนหลัง</p>
 
               {showDatePicker && (
                 <div className="absolute right-0 top-full z-50 mt-3 w-[min(19rem,calc(100vw-2rem))] rounded-[1.75rem] border border-white/90 bg-white/95 p-5 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.18)] backdrop-blur-3xl">
@@ -442,7 +454,7 @@ export function AttendanceManager() {
               <select value={period} onChange={(event) => selectPeriod(event.target.value)} className="min-h-[50px] w-full rounded-2xl border border-[#EAE8E3] bg-[#F9F9F8] px-4 text-sm font-bold text-[#1A1A1A] shadow-inner outline-none transition focus:border-[#2C3E32] focus:bg-white focus:shadow-md">
                 {Array.from({ length: 8 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>คาบ {value}</option>)}
               </select>
-              <p className="pl-1 text-[11px] text-[#999999]">บันทึกแยกจากคาบอื่นในวันเดียวกัน</p>
+              <p className="pl-1 text-[11px] text-[#999999]">{loadedSessionId ? "เปลี่ยนคาบแล้วกดบันทึกเพื่อย้ายรายการเดิม" : "บันทึกแยกจากคาบอื่นในวันเดียวกัน"}</p>
             </label>
           </div>
 
@@ -532,7 +544,7 @@ export function AttendanceManager() {
 
         {loadedSessionId && !loading && (
           <div role="status" className="rounded-2xl border border-[#C9D8CC] bg-[#EFF5F0] px-4 py-3 text-xs font-semibold text-[#2C3E32]">
-            กำลังแก้ไขประวัติการเช็กชื่อวันที่ {thaiDate(date)} คาบ {period} · เปลี่ยนสถานะนักเรียนหรือหัวข้อ แล้วกดบันทึกเพื่ออัปเดตรายการเดิม
+            กำลังแก้ไขรายการเดิมวันที่ {thaiDate(date)} คาบ {period} · เปลี่ยนคาบ สถานะ หรือหัวข้อ แล้วกดบันทึกเพื่ออัปเดตรายการเดิม
           </div>
         )}
 
