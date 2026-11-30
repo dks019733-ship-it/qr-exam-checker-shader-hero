@@ -96,10 +96,10 @@ export default function MaterialReviewPage() {
 
       <article className={`worksheet-paper rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 print:rounded-none print:border-0 print:p-0 print:shadow-none ${material.kind === "exam" ? "exam-paper" : ""} ${cuteWorksheet ? "worksheet-paper-cute" : ""}`}>
         {material.kind === "exam" && (
-          <div className="mb-5 hidden text-center print:block">
+          <div className="exam-print-header mb-5 hidden text-center print:block">
             <h1 className="text-xl font-bold">แบบทดสอบปลายภาค</h1>
-            <p className="mt-1 text-lg font-bold">{title}</p>
-            <p className="mt-1 text-lg font-bold">{material.topic}</p>
+            <p className="exam-title-line mt-1 text-lg font-bold">{title}</p>
+            <p className="exam-topic-line mt-1 text-lg font-bold">{material.topic}</p>
             <p className="mt-1 text-base">วิชา {material.subject}  ระดับชั้น{material.grade_level}</p>
             <p className="mt-1 text-base font-bold">ภาคเรียนที่ ______  ปีการศึกษา ______  คะแนนเต็ม {content.questions?.length || 0} คะแนน</p>
           </div>
@@ -150,8 +150,8 @@ export default function MaterialReviewPage() {
                 const partItems = questions.slice(index, partEnd);
                 const partPoints = partItems.reduce((sum, item) => sum + (Number.isFinite(item.points) ? item.points : 1), 0);
                 return <div key={index}>
-                  {startsPart && <h2 className="hidden border-b border-slate-400 pb-2 pt-4 text-base font-bold print:block print:break-after-avoid">ตอนที่ {partNumber} · {isChoice ? "แบบปรนัย เลือกคำตอบที่ถูกต้องที่สุด" : "แบบเขียนตอบ"} · {partItems.length} ข้อ · {partPoints} คะแนน</h2>}
-                  <section className="rounded-xl border border-slate-200 p-4 print:break-inside-avoid print:border-0 print:p-0">
+                  {startsPart && <h2 className="exam-part-title hidden pt-4 text-base font-bold print:block">ตอนที่ {partNumber} · {isChoice ? "แบบปรนัย เลือกคำตอบที่ถูกต้องที่สุด" : "แบบเขียนตอบ"} · {partItems.length} ข้อ · {partPoints} คะแนน</h2>}
+                  <section className="exam-question rounded-xl border border-slate-200 p-4 print:break-inside-avoid print:border-0 print:p-0">
                     <label className="block text-sm font-semibold text-slate-800 print:hidden">ข้อ {question.number} · {question.type}<textarea disabled={locked} rows={3} value={question.prompt || ""} onChange={(e) => updateQuestion(index, { prompt: e.target.value })} className={`${inputClass} mt-1 font-normal`} /></label>
                     <p className="hidden text-base font-semibold print:block">ข้อ {question.number}. {question.prompt} ({question.points ?? 1} คะแนน)</p>
                     <div className="hidden print:block">{(question.choices || []).map((choice, choiceIndex) => <p key={choiceIndex} className="text-base">{choice}</p>)}</div>
