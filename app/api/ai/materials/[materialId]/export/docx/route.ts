@@ -34,10 +34,11 @@ export async function GET(request: Request, { params }: RouteContext) {
         }
       } else {
         paragraphs.push({ text: "แบบทดสอบปลายภาค", style: "Title", align: "center", fontSize: 20 });
-        paragraphs.push({ text: material.title, bold: true, align: "center", fontSize: 18 });
+        const examTitle = material.title.replace(/\\s+[—-]\\s+.*$/, "").trim();
+        paragraphs.push({ text: examTitle, bold: true, align: "center", fontSize: 18 });
         paragraphs.push({ text: material.topic, bold: true, align: "center", fontSize: 18 });
         paragraphs.push({ text: `วิชา ${material.subject}  ระดับชั้น${material.gradeLevel}`, align: "center" });
-        paragraphs.push({ text: `ภาคเรียนที่ ______  ปีการศึกษา ______  คะแนนเต็ม ${totalPoints} คะแนน`, bold: true, align: "center", spaceAfter: 180 });
+        paragraphs.push({ text: `ภาคเรียนที่ ${content.semester || "______"}  ปีการศึกษา ${content.academicYear || "______"}  คะแนนเต็ม ${totalPoints} คะแนน`, bold: true, align: "center", spaceAfter: 180 });
         paragraphs.push({ text: `คำชี้แจง : ${content.instructions || "ให้นักเรียนเลือกคำตอบที่ถูกต้องที่สุดสำหรับข้อสอบปรนัย และเขียนคำตอบให้ได้ใจความสมบูรณ์สำหรับข้อสอบอัตนัยลงในกระดาษคำตอบ"}`, style: "Heading2", spaceAfter: 120 });
 
         let partNumber = 0;
