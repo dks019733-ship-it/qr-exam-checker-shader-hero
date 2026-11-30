@@ -38,41 +38,41 @@ export async function GET(request: Request, { params }: RouteContext) {
         paragraphs.push({ text: `วิชา ${material.subject}  ·  ระดับชั้น ${material.gradeLevel}`, bold: true, align: "center" });
         paragraphs.push({ text: `ภาคเรียนที่ ______  ปีการศึกษา ______  คะแนนเต็ม ${totalPoints} คะแนน`, align: "center" });
         paragraphs.push({ text: `หัวข้อ: ${material.topic}`, align: "center", spaceAfter: 240 });
-        paragraphs.push({ text: "ชื่อ-นามสกุล ______________________________________  ชั้น __________  เลขที่ ______", bold: true, spaceAfter: 180 });
         paragraphs.push({ text: "คำชี้แจง", style: "Heading2", keepNext: true });
         paragraphs.push({ text: content.instructions || "ให้นักเรียนอ่านคำถามและเลือกหรือเขียนคำตอบให้ครบทุกข้อ", spaceAfter: 180 });
 
         let partNumber = 0;
-        let previousChoiceType: boolean | null = null;
-        for (const question of questions) {
-          const isChoice = Boolean(question.choices?.length);
-          if (previousChoiceType !== isChoice) {
-            partNumber += 1;
-            const partQuestions = questions.filter((item) => Boolean(item.choices?.length) === isChoice);
-            const partPoints = partQuestions.reduce((sum, item) => sum + (Number.isFinite(item.points) ? item.points : 1), 0);
-            paragraphs.push({
-              text: `ตอนที่ ${partNumber}  ${isChoice ? "แบบปรนัย เลือกคำตอบที่ถูกต้องที่สุด" : "แบบเขียนตอบ"}  จำนวน ${partQuestions.length} ข้อ  คะแนนเต็ม ${partPoints} คะแนน`,
-              style: "Heading1",
-              pageBreakBefore: partNumber > 1,
-              spaceBefore: 120,
-              spaceAfter: 180,
-            });
-            previousChoiceType = isChoice;
-          }
+        for (let start = 0; start < questions.length;) {
+          const isChoice = Boolean(questions[start].choices?.length);
+          let end = start + 1;
+          while (end < questions.length && Boolean(questions[end].choices?.length) === isChoice) end += 1;
+          const partQuestions = questions.slice(start, end);
+          const partPoints = partQuestions.reduce((sum, item) => sum + (Number.isFinite(item.points) ? item.points : 1), 0);
+          partNumber += 1;
           paragraphs.push({
-            text: `ข้อ ${question.number}. ${question.prompt}  (${question.points ?? 1} คะแนน)`,
-            style: "Heading2",
-            keepNext: Boolean(question.choices?.length),
-            spaceBefore: 100,
-            spaceAfter: 80,
+            text: `ตอนที่ ${partNumber}  ${isChoice ? "แบบปรนัย เลือกคำตอบที่ถูกต้องที่สุด" : "แบบเขียนตอบ"}  จำนวน ${partQuestions.length} ข้อ  คะแนนเต็ม ${partPoints} คะแนน`,
+            style: "Heading1",
+            pageBreakBefore: partNumber > 1,
+            spaceBefore: 120,
+            spaceAfter: 180,
           });
-          if (question.choices?.length) {
-            for (const choice of question.choices) paragraphs.push({ text: choice, indentLeft: 240, spaceAfter: 40 });
-            paragraphs.push({ text: "" , spaceAfter: 120 });
-          } else {
-            paragraphs.push({ text: "คำตอบ", bold: true, keepNext: true, spaceAfter: 40 });
-            for (let line = 0; line < 4; line++) paragraphs.push({ text: "________________________________________________________________________________", spaceAfter: 120 });
+          for (const question of partQuestions) {
+            paragraphs.push({
+              text: `ข้อ ${question.number}. ${question.prompt}  (${question.points ?? 1} คะแนน)`,
+              style: "Heading2",
+              keepNext: isChoice,
+              spaceBefore: 100,
+              spaceAfter: 80,
+            });
+            if (isChoice) {
+              for (const choice of question.choices || []) paragraphs.push({ text: choice, indentLeft: 240, spaceAfter: 40 });
+              paragraphs.push({ text: "", spaceAfter: 120 });
+            } else {
+              paragraphs.push({ text: "คำตอบ", bold: true, keepNext: true, spaceAfter: 40 });
+              for (let line = 0; line < 4; line++) paragraphs.push({ text: "________________________________________________________________________________", spaceAfter: 120 });
+            }
           }
+          start = end;
         }
       }
     } else {
