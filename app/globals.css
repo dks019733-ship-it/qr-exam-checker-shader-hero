@@ -157,20 +157,22 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 
-.exam-paper {
-  font-family: "TH SarabunPSK", "TH Sarabun New", "Sarabun", serif;
-}
-
 @media print {
+  @page exam-paper-page {
+    size: A4 portrait;
+    margin: 20mm;
+  }
+
   .exam-paper {
+    page: exam-paper-page;
     color: #111 !important;
     font-family: "TH SarabunPSK", "TH Sarabun New", "Sarabun", serif !important;
     font-size: 16pt !important;
-    line-height: 1.3 !important;
+    line-height: 1 !important;
   }
   .exam-paper h1 {
     font-size: 20pt !important;
-    line-height: 1.15 !important;
+    line-height: 1 !important;
   }
   .exam-paper h2,
   .exam-paper p,
@@ -178,7 +180,36 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .exam-paper input,
   .exam-paper textarea {
     font-size: 16pt !important;
-    line-height: 1.3 !important;
+    line-height: 1 !important;
+  }
+  .exam-paper .exam-title-line,
+  .exam-paper .exam-topic-line {
+    font-size: 18pt !important;
+    line-height: 1 !important;
+  }
+  .exam-paper .exam-print-header {
+    margin-bottom: 6pt !important;
+  }
+  .exam-paper .exam-print-header p {
+    margin: 0 !important;
+  }
+  .exam-paper .exam-part-title {
+    margin: 6pt 0 0 !important;
+    padding: 0 !important;
+    font-size: 16pt !important;
+    line-height: 1 !important;
+  }
+  .exam-paper .space-y-5 > div {
+    margin-top: 5pt !important;
+  }
+  .exam-paper .exam-question {
+    margin-top: 5pt !important;
+    border: 0 !important;
+    padding: 0 !important;
+    break-inside: avoid;
+  }
+  .exam-paper .exam-question .border-b {
+    height: 16pt !important;
   }
   .exam-paper input,
   .exam-paper textarea {
