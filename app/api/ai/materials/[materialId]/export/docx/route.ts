@@ -33,13 +33,12 @@ export async function GET(request: Request, { params }: RouteContext) {
           if (question.rationale) paragraphs.push({ text: `คำอธิบาย: ${question.rationale}`, spaceAfter: 160 });
         }
       } else {
-        paragraphs.push({ text: "แบบทดสอบปลายภาค", style: "Title", align: "center", fontSize: 20, spaceAfter: 80 });
-        paragraphs.push({ text: material.title, bold: true, align: "center", fontSize: 16 });
-        paragraphs.push({ text: `วิชา ${material.subject}  ·  ระดับชั้น ${material.gradeLevel}`, bold: true, align: "center" });
-        paragraphs.push({ text: `ภาคเรียนที่ ______  ปีการศึกษา ______  คะแนนเต็ม ${totalPoints} คะแนน`, align: "center" });
-        paragraphs.push({ text: `หัวข้อ: ${material.topic}`, align: "center", spaceAfter: 240 });
-        paragraphs.push({ text: "คำชี้แจง", style: "Heading2", keepNext: true });
-        paragraphs.push({ text: content.instructions || "ให้นักเรียนอ่านคำถามและเลือกหรือเขียนคำตอบให้ครบทุกข้อ", spaceAfter: 180 });
+        paragraphs.push({ text: "แบบทดสอบปลายภาค", style: "Title", align: "center", fontSize: 20 });
+        paragraphs.push({ text: material.title, bold: true, align: "center", fontSize: 18 });
+        paragraphs.push({ text: material.topic, bold: true, align: "center", fontSize: 18 });
+        paragraphs.push({ text: `วิชา ${material.subject}  ระดับชั้น${material.gradeLevel}`, align: "center" });
+        paragraphs.push({ text: `ภาคเรียนที่ ______  ปีการศึกษา ______  คะแนนเต็ม ${totalPoints} คะแนน`, bold: true, align: "center", spaceAfter: 180 });
+        paragraphs.push({ text: `คำชี้แจง : ${content.instructions || "ให้นักเรียนเลือกคำตอบที่ถูกต้องที่สุดสำหรับข้อสอบปรนัย และเขียนคำตอบให้ได้ใจความสมบูรณ์สำหรับข้อสอบอัตนัยลงในกระดาษคำตอบ"}`, style: "Heading2", spaceAfter: 120 });
 
         let partNumber = 0;
         for (let start = 0; start < questions.length;) {
@@ -54,8 +53,8 @@ export async function GET(request: Request, { params }: RouteContext) {
             style: "Heading1",
             fontSize: 16,
             pageBreakBefore: partNumber > 1,
-            spaceBefore: 120,
-            spaceAfter: 180,
+            spaceBefore: partNumber > 1 ? 120 : 0,
+            spaceAfter: 0,
           });
           for (const question of partQuestions) {
             paragraphs.push({
@@ -64,10 +63,10 @@ export async function GET(request: Request, { params }: RouteContext) {
               fontSize: 16,
               keepNext: isChoice,
               spaceBefore: 100,
-              spaceAfter: 80,
+              spaceAfter: 0,
             });
             if (isChoice) {
-              for (const choice of question.choices || []) paragraphs.push({ text: choice, indentLeft: 240, spaceAfter: 40 });
+              for (const choice of question.choices || []) paragraphs.push({ text: choice, indentLeft: 240, spaceAfter: 0 });
               paragraphs.push({ text: "", spaceAfter: 120 });
             } else {
               paragraphs.push({ text: "คำตอบ", bold: true, keepNext: true, spaceAfter: 40 });
@@ -101,7 +100,7 @@ export async function GET(request: Request, { params }: RouteContext) {
       paragraphs.push({ text: "สถานะ: ผ่านการตรวจสอบและอนุมัติโดยครู" });
     }
     const exportParagraphs = material.kind === "exam"
-      ? paragraphs.map((paragraph) => ({ ...paragraph, fontFamily: "TH SarabunPSK", fontSize: paragraph.fontSize ?? 16 }))
+      ? paragraphs.map((paragraph) => ({ ...paragraph, fontFamily: "TH SarabunPSK", fontSize: paragraph.fontSize ?? 16, lineSpacing: 1 }))
       : paragraphs;
     const buffer = createDocx(exportParagraphs);
     const answerKey = new URL(request.url).searchParams.get("version") === "answer-key";
