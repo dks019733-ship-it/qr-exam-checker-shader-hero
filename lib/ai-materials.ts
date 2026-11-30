@@ -49,7 +49,7 @@ export function normalizeContent(kind: MaterialKind, value: unknown): MaterialCo
   };
   if (raw.worksheetStyle === "cute" || raw.worksheetStyle === "editable") content.worksheetStyle = raw.worksheetStyle;
   if (typeof raw.semester === "string" && ["1", "2"].includes(raw.semester)) content.semester = raw.semester;
-  if (typeof raw.academicYear === "string" && /^25\\d{2}$/.test(raw.academicYear)) content.academicYear = raw.academicYear;
+  if (typeof raw.academicYear === "string" && /^25[0-9]{2}$/.test(raw.academicYear)) content.academicYear = raw.academicYear;
   if (kind !== "document") {
     if (!Array.isArray(raw.questions) || raw.questions.length === 0 || raw.questions.length > 40) throw new AIRequestError("AI ไม่ได้สร้างรายการข้อสอบที่ถูกต้อง กรุณาลองใหม่", 502);
     content.instructions = typeof raw.instructions === "string" ? raw.instructions : "";
@@ -87,7 +87,7 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
   for (const [label, value] of [["วิชา", input.subject], ["ระดับชั้น", input.gradeLevel], ["หัวข้อ", input.topic]] as const) {
     if (typeof value !== "string" || !value.trim() || value.length > 160) throw new AIRequestError(`กรุณากรอก${label} (ไม่เกิน 160 ตัวอักษร)`, 400);
   }
-  if (input.kind === "exam" && (!['1', '2'].includes(input.semester || '') || !/^25\\d{2}$/.test(input.academicYear || ''))) throw new AIRequestError("กรุณาระบุภาคเรียนและปีการศึกษา", 400);
+  if (input.kind === "exam" && (!['1', '2'].includes(input.semester || '') || !/^25[0-9]{2}$/.test(input.academicYear || ''))) throw new AIRequestError("กรุณาระบุภาคเรียนและปีการศึกษา", 400);
   if (input.learningObjectives !== undefined && (typeof input.learningObjectives !== "string" || input.learningObjectives.length > 3000)) throw new AIRequestError("ตัวชี้วัดหรือจุดประสงค์ไม่ถูกต้อง", 400);
   if (input.difficulty !== undefined && (typeof input.difficulty !== "string" || input.difficulty.length > 160)) throw new AIRequestError("รายละเอียดความยากไม่ถูกต้อง", 400);
   if (input.documentType !== undefined && (typeof input.documentType !== "string" || input.documentType.length > 100)) throw new AIRequestError("ประเภทเอกสารไม่ถูกต้อง", 400);
