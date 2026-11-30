@@ -155,3 +155,41 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .omr-preview-stage { background: #fff !important; padding: 0 !important; border-radius: 0 !important; }
   .omr-answer-sheet { box-shadow: none !important; outline: none !important; }
 }
+
+
+.exam-paper {
+  font-family: "TH SarabunPSK", "TH Sarabun New", "Sarabun", serif;
+}
+
+@media print {
+  .exam-paper {
+    color: #111 !important;
+    font-family: "TH SarabunPSK", "TH Sarabun New", "Sarabun", serif !important;
+    font-size: 16pt !important;
+    line-height: 1.3 !important;
+  }
+  .exam-paper h1 {
+    font-size: 20pt !important;
+    line-height: 1.15 !important;
+  }
+  .exam-paper h2,
+  .exam-paper p,
+  .exam-paper label,
+  .exam-paper input,
+  .exam-paper textarea {
+    font-size: 16pt !important;
+    line-height: 1.3 !important;
+  }
+  .exam-paper input,
+  .exam-paper textarea {
+    color: #111 !important;
+    font-family: inherit !important;
+    padding: 0 !important;
+  }
+  .exam-paper textarea {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    resize: none !important;
+  }
+}
