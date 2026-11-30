@@ -7,6 +7,7 @@ export interface DocxParagraph {
   align?: "left" | "center" | "right";
   fontSize?: number;
   fontFamily?: string;
+  lineSpacing?: number;
   pageBreakBefore?: boolean;
   keepNext?: boolean;
   spaceBefore?: number;
@@ -93,8 +94,8 @@ export function createDocx(paragraphs: DocxParagraph[]) {
       paragraph.style ? `<w:pStyle w:val="${paragraph.style}"/>` : "",
       paragraph.keepNext ? "<w:keepNext/>" : "",
       paragraph.pageBreakBefore ? "<w:pageBreakBefore/>" : "",
-      paragraph.spaceBefore !== undefined || paragraph.spaceAfter !== undefined
-        ? `<w:spacing${paragraph.spaceBefore !== undefined ? ` w:before="${paragraph.spaceBefore}"` : ""}${paragraph.spaceAfter !== undefined ? ` w:after="${paragraph.spaceAfter}"` : ""}/>`
+      paragraph.spaceBefore !== undefined || paragraph.spaceAfter !== undefined || paragraph.lineSpacing !== undefined
+        ? `<w:spacing${paragraph.spaceBefore !== undefined ? ` w:before="${paragraph.spaceBefore}"` : ""}${paragraph.spaceAfter !== undefined ? ` w:after="${paragraph.spaceAfter}"` : ""}${paragraph.lineSpacing !== undefined ? ` w:line="${Math.round(paragraph.lineSpacing * 240)}" w:lineRule="auto"` : ""}/>`
         : "",
       paragraph.indentLeft !== undefined ? `<w:ind w:left="${paragraph.indentLeft}"/>` : "",
       paragraph.align ? `<w:jc w:val="${paragraph.align}"/>` : "",
