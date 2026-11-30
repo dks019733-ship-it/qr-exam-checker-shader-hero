@@ -67,10 +67,10 @@ export default function MaterialReviewPage() {
     }
   }
 
-  async function downloadDocx() {
+  async function downloadDocx(version: "exam" | "answer-key" = "exam") {
     if (!material) return;
     try {
-      const blob = await materialsApi.exportDocx(material.id);
+      const blob = await materialsApi.exportDocx(material.id, version);
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -78,7 +78,7 @@ export default function MaterialReviewPage() {
       anchor.click();
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      setError(err.message || "ดาวน์โหลด Word ไม่สำเร็จ");
+      setError(err.message || (version === "answer-key" ? "ดาวน์โหลดเฉลยไม่สำเร็จ" : "ดาวน์โหลด Word ไม่สำเร็จ"));
     }
   }
 
@@ -94,6 +94,14 @@ export default function MaterialReviewPage() {
       </div>
 
       <article className={`worksheet-paper rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 print:rounded-none print:border-0 print:p-0 print:shadow-none ${cuteWorksheet ? "worksheet-paper-cute" : ""}`}>
+        {material.kind === "exam" && (
+          <div className="mb-5 hidden text-center print:block">
+            <h1 className="text-xl font-bold">แบบทดสอบปลายภาค</h1>
+            <p className="mt-1 text-base font-semibold">{material.subject} · {material.grade_level}</p>
+            <p className="mt-1 text-sm">ภาคเรียนที่ ______ ปีการศึกษา ______ · คะแนนเต็ม {content.questions?.length || 0} คะแนน</p>
+            <p className="mt-4 text-left text-sm font-semibold">ชื่อ-นามสกุล ____________________________________ ชั้น __________ เลขที่ ______</p>
+          </div>
+        )}
         {material.kind === "document" && material.document_type === "ใบงาน" && (
           <div className={`worksheet-banner no-print mb-5 rounded-2xl border p-4 ${cuteWorksheet ? "worksheet-banner-cute" : "worksheet-banner-formal"}`}>
             <p className="text-sm font-bold">{cuteWorksheet ? "ใบงานฉบับน่ารัก · สำหรับพิมพ์เป็น PDF" : "ใบงานฉบับจริงจัง · ดาวน์โหลด Word เพื่อแก้ไขต่อ"}</p>
@@ -118,7 +126,7 @@ export default function MaterialReviewPage() {
             </div>
           </div>
         )}
-        <p className={`mb-2 text-sm font-medium text-brand-700 ${cuteWorksheet ? "print:hidden" : ""}`}>{material.kind === "google_form" ? "แบบทดสอบออนไลน์" : material.kind === "exam" ? "ข้อสอบกระดาษ" : material.document_type || "เอกสาร"} · {material.subject} · {material.grade_level}</p>
+        <p className={`mb-2 text-sm font-medium text-brand-700 ${cuteWorksheet || material.kind === "exam" ? "print:hidden" : ""}`}>{material.kind === "google_form" ? "แบบทดสอบออนไลน์" : material.kind === "exam" ? "ข้อสอบกระดาษ" : material.document_type || "เอกสาร"} · {material.subject} · {material.grade_level}</p>
         {!cuteWorksheet && <input aria-label="ชื่อชิ้นงาน" disabled={locked} value={title} onChange={(e) => setTitle(e.target.value)} className={`${inputClass} mb-4 text-2xl font-semibold`} />}
         {!cuteWorksheet && <p className="mb-5 text-sm text-slate-500">หัวข้อ: {material.topic}</p>}
         {!!content.overview?.trim() && <label className="mb-5 block text-sm font-medium text-slate-700">ภาพรวม<textarea disabled={locked} rows={3} value={content.overview || ""} onChange={(e) => setContent((current) => ({ ...current, overview: e.target.value }))} className={`${inputClass} mt-1`} /></label>}
@@ -131,13 +139,14 @@ export default function MaterialReviewPage() {
                 <section key={index} className="rounded-xl border border-slate-200 p-4 print:break-inside-avoid print:border-0 print:p-0">
                   <label className="block text-sm font-semibold text-slate-800">ข้อ {question.number} · {question.type}<textarea disabled={locked} rows={3} value={question.prompt || ""} onChange={(e) => updateQuestion(index, { prompt: e.target.value })} className={`${inputClass} mt-1 font-normal`} /></label>
                   {(question.choices || []).map((choice, choiceIndex) => <input key={choiceIndex} aria-label={`ตัวเลือก ${choiceIndex + 1}`} disabled={locked} value={choice} onChange={(e) => updateQuestion(index, { choices: (question.choices || []).map((item, i) => i === choiceIndex ? e.target.value : item) })} className={`${inputClass} mt-2`} />)}
-                  <label className="mt-3 block text-sm font-medium text-slate-700">เฉลย<input disabled={locked} value={question.answer || ""} onChange={(e) => updateQuestion(index, { answer: e.target.value })} className={`${inputClass} mt-1`} /></label>
-                  <label className="mt-3 block text-sm font-medium text-slate-700">เหตุผล/คำอธิบาย<textarea disabled={locked} rows={2} value={question.rationale || ""} onChange={(e) => updateQuestion(index, { rationale: e.target.value })} className={`${inputClass} mt-1`} /></label>
-                  <p className="mt-3 text-sm text-slate-600">คะแนนข้อนี้: 1 คะแนน</p>
+                  <label className="mt-3 block text-sm font-medium text-slate-700 print:hidden">เฉลย<input disabled={locked} value={question.answer || ""} onChange={(e) => updateQuestion(index, { answer: e.target.value })} className={`${inputClass} mt-1`} /></label>
+                  <label className="mt-3 block text-sm font-medium text-slate-700 print:hidden">เหตุผล/คำอธิบาย<textarea disabled={locked} rows={2} value={question.rationale || ""} onChange={(e) => updateQuestion(index, { rationale: e.target.value })} className={`${inputClass} mt-1`} /></label>
+                  <p className="mt-3 text-sm text-slate-600 print:hidden">คะแนนข้อนี้: 1 คะแนน</p>
+                  {!question.choices?.length && <div className="hidden print:block"><p className="mt-2 text-sm font-semibold">คำตอบ</p>{Array.from({ length: 4 }, (_, line) => <div key={line} className="h-8 border-b border-dotted border-slate-400" />)}</div>}
                 </section>
               ))}
             </div>
-            <p className="mt-4 text-right text-sm font-semibold">คะแนนรวม: {content.questions?.length || 0} คะแนน (ข้อละ 1 คะแนน)</p>
+            <p className="mt-4 text-right text-sm font-semibold print:hidden">คะแนนรวม: {content.questions?.length || 0} คะแนน (ข้อละ 1 คะแนน)</p>
           </>
         ) : (
           <div className="space-y-5">
@@ -189,7 +198,8 @@ export default function MaterialReviewPage() {
             <button disabled={saving} onClick={() => save("pending_review")} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">{saving ? "กำลังบันทึก..." : "บันทึกฉบับตรวจแก้"}</button>
             <button disabled={saving} onClick={() => save("approved")} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">{saving ? "กำลังบันทึก..." : "ตรวจแล้ว อนุมัติและล็อกฉบับนี้"}</button>
           </> : <>
-            {(material.kind === "exam" || (material.kind === "document" && !cuteWorksheet)) && <button onClick={downloadDocx} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">ดาวน์โหลด Word (.docx)</button>}
+            {(material.kind === "exam" || (material.kind === "document" && !cuteWorksheet)) && <button onClick={() => downloadDocx("exam")} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">{material.kind === "exam" ? "ดาวน์โหลดข้อสอบ Word" : "ดาวน์โหลด Word (.docx)"}</button>}
+            {material.kind === "exam" && <button onClick={() => downloadDocx("answer-key")} className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100">ดาวน์โหลดเฉลยสำหรับครู</button>}
             {(material.kind === "exam" || (material.kind === "document" && cuteWorksheet)) && <button onClick={() => window.print()} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">{cuteWorksheet ? "พิมพ์ / บันทึกใบงาน PDF" : "พิมพ์ / บันทึกเป็น PDF"}</button>}
             {(material.kind === "exam" || material.kind === "google_form") && <button onClick={() => router.push("/dashboard/google-forms")} className="rounded-lg border border-emerald-300 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">ไปจัดการ Google Forms</button>}
             {material.kind === "document" && material.document_type === "ใบงาน" && <p className="self-center text-xs text-slate-500">{cuteWorksheet ? "พิมพ์บนกระดาษ A4 แล้วเลือก “บันทึกเป็น PDF” เพื่อได้ใบงานพร้อมพิมพ์" : "ดาวน์โหลด Word เพื่อแก้ไขต่อ หรือพิมพ์เป็น PDF ได้เช่นกัน"}</p>}
