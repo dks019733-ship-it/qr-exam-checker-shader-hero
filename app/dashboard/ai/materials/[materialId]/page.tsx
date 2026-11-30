@@ -18,7 +18,7 @@ export default function MaterialReviewPage() {
   const [error, setError] = useState("");
   const locked = material?.status === "approved";
   const cuteWorksheet = material?.kind === "document" && material.document_type === "ใบงาน" && content.worksheetStyle !== "editable";
-  const examDisplayTitle = material?.title.replace(/\\s+[—-]\\s+.*$/, "").trim() || title;
+  const examDisplayTitle = material?.title.replace(/\s+[—-]\\s+.*$/, "").trim() || title;
 
   useEffect(() => {
     materialsApi.get(params.materialId)
