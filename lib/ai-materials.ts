@@ -19,6 +19,8 @@ export interface MaterialContent {
   worksheetStyle?: "cute" | "editable";
   learningObjectives?: string[];
   totalPoints?: number;
+  semester?: string;
+  academicYear?: string;
   questions?: ExamQuestion[];
   sections?: { heading: string; body: string; items?: string[]; responseLines?: number }[];
 }
@@ -34,6 +36,8 @@ export interface GenerateMaterialInput {
   difficulty?: string;
   documentType?: string;
   worksheetStyle?: "cute" | "editable";
+  semester?: string;
+  academicYear?: string;
 }
 
 export function normalizeContent(kind: MaterialKind, value: unknown): MaterialContent {
@@ -44,6 +48,8 @@ export function normalizeContent(kind: MaterialKind, value: unknown): MaterialCo
     learningObjectives: Array.isArray(raw.learningObjectives) ? raw.learningObjectives.filter((item: unknown): item is string => typeof item === "string").slice(0, 30).map((item: string) => item.slice(0, 1000)) : [],
   };
   if (raw.worksheetStyle === "cute" || raw.worksheetStyle === "editable") content.worksheetStyle = raw.worksheetStyle;
+  if (typeof raw.semester === "string" && ["1", "2"].includes(raw.semester)) content.semester = raw.semester;
+  if (typeof raw.academicYear === "string" && /^25\\d{2}$/.test(raw.academicYear)) content.academicYear = raw.academicYear;
   if (kind !== "document") {
     if (!Array.isArray(raw.questions) || raw.questions.length === 0 || raw.questions.length > 40) throw new AIRequestError("AI ไม่ได้สร้างรายการข้อสอบที่ถูกต้อง กรุณาลองใหม่", 502);
     content.instructions = typeof raw.instructions === "string" ? raw.instructions : "";
@@ -81,6 +87,7 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
   for (const [label, value] of [["วิชา", input.subject], ["ระดับชั้น", input.gradeLevel], ["หัวข้อ", input.topic]] as const) {
     if (typeof value !== "string" || !value.trim() || value.length > 160) throw new AIRequestError(`กรุณากรอก${label} (ไม่เกิน 160 ตัวอักษร)`, 400);
   }
+  if (input.kind === "exam" && (!['1', '2'].includes(input.semester || '') || !/^25\\d{2}$/.test(input.academicYear || ''))) throw new AIRequestError("กรุณาระบุภาคเรียนและปีการศึกษา", 400);
   if (input.learningObjectives !== undefined && (typeof input.learningObjectives !== "string" || input.learningObjectives.length > 3000)) throw new AIRequestError("ตัวชี้วัดหรือจุดประสงค์ไม่ถูกต้อง", 400);
   if (input.difficulty !== undefined && (typeof input.difficulty !== "string" || input.difficulty.length > 160)) throw new AIRequestError("รายละเอียดความยากไม่ถูกต้อง", 400);
   if (input.documentType !== undefined && (typeof input.documentType !== "string" || input.documentType.length > 100)) throw new AIRequestError("ประเภทเอกสารไม่ถูกต้อง", 400);
@@ -135,6 +142,10 @@ ${input.kind === "google_form" ? "เน้นคำถามที่ตอบ�
   try { parsed = JSON.parse(text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")); }
   catch { throw new AIRequestError("AI สร้างเนื้อหาไม่เป็นรูปแบบที่ต้องการ กรุณาลองใหม่", 502); }
   const content = normalizeContent(input.kind, parsed);
+  if (input.kind === "exam") {
+    content.semester = input.semester;
+    content.academicYear = input.academicYear;
+  }
   if (input.kind === "document" && input.documentType === "ใบงาน") {
     content.worksheetStyle = input.worksheetStyle || "cute";
   }
