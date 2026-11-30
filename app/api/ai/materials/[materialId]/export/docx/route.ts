@@ -34,7 +34,7 @@ export async function GET(request: Request, { params }: RouteContext) {
         }
       } else {
         paragraphs.push({ text: "แบบทดสอบปลายภาค", style: "Title", align: "center", fontSize: 20 });
-        const examTitle = material.title.replace(/\s+[—-]\\s+.*$/, "").trim();
+        const examTitle = material.title.replace(/\s+[—-]\s+.*$/, "").trim();
         paragraphs.push({ text: examTitle, bold: true, align: "center", fontSize: 18 });
         paragraphs.push({ text: material.topic, bold: true, align: "center", fontSize: 18 });
         paragraphs.push({ text: `วิชา ${material.subject}  ระดับชั้น${material.gradeLevel}`, align: "center" });
