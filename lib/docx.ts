@@ -4,6 +4,13 @@ export interface DocxParagraph {
   text: string;
   style?: "Title" | "Heading1" | "Heading2";
   bold?: boolean;
+  align?: "left" | "center" | "right";
+  fontSize?: number;
+  pageBreakBefore?: boolean;
+  keepNext?: boolean;
+  spaceBefore?: number;
+  spaceAfter?: number;
+  indentLeft?: number;
 }
 
 function escapeXml(value: string) {
@@ -81,10 +88,24 @@ function zip(entries: Array<{ name: string; content: string }>) {
 
 export function createDocx(paragraphs: DocxParagraph[]) {
   const body = paragraphs.map((paragraph) => {
-    const style = paragraph.style ? `<w:pPr><w:pStyle w:val="${paragraph.style}"/></w:pPr>` : "";
-    const bold = paragraph.bold ? "<w:rPr><w:b/></w:rPr>" : "";
+    const pPr = [
+      paragraph.style ? `<w:pStyle w:val="${paragraph.style}"/>` : "",
+      paragraph.keepNext ? "<w:keepNext/>" : "",
+      paragraph.pageBreakBefore ? "<w:pageBreakBefore/>" : "",
+      paragraph.spaceBefore !== undefined || paragraph.spaceAfter !== undefined
+        ? `<w:spacing${paragraph.spaceBefore !== undefined ? ` w:before="${paragraph.spaceBefore}"` : ""}${paragraph.spaceAfter !== undefined ? ` w:after="${paragraph.spaceAfter}"` : ""}/>`
+        : "",
+      paragraph.indentLeft !== undefined ? `<w:ind w:left="${paragraph.indentLeft}"/>` : "",
+      paragraph.align ? `<w:jc w:val="${paragraph.align}"/>` : "",
+    ].filter(Boolean).join("");
+    const pProperties = pPr ? `<w:pPr>${pPr}</w:pPr>` : "";
+    const runProps = [
+      paragraph.bold ? "<w:b/>" : "",
+      paragraph.fontSize ? `<w:sz w:val="${paragraph.fontSize * 2}"/><w:szCs w:val="${paragraph.fontSize * 2}"/>` : "",
+    ].filter(Boolean).join("");
+    const runProperties = runProps ? `<w:rPr>${runProps}</w:rPr>` : "";
     const text = escapeXml(paragraph.text).replace(/\n/g, "</w:t><w:br/><w:t xml:space=\"preserve\">");
-    return `<w:p>${style}<w:r>${bold}<w:t xml:space="preserve">${text}</w:t></w:r></w:p>`;
+    return `<w:p>${pProperties}<w:r>${runProperties}<w:t xml:space="preserve">${text}</w:t></w:r></w:p>`;
   }).join("");
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="Arial"/><w:lang w:val="th-TH"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style></w:styles>`;
