@@ -6,7 +6,7 @@ import type { MaterialContent } from "@/lib/ai-materials";
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ materialId: string }> };
 
-export async function GET(_request: Request, { params }: RouteContext) {
+export async function GET(request: Request, { params }: RouteContext) {
   try {
     const ownerId = await requireAIUser();
     const { materialId } = await params;
@@ -16,27 +16,77 @@ export async function GET(_request: Request, { params }: RouteContext) {
     if (material.kind === "google_form") throw new AIRequestError("แบบทดสอบออนไลน์จัดการและเผยแพร่ผ่านหน้า Google Forms ไม่รองรับการส่งออกเป็น Word", 400);
 
     const content = material.content as MaterialContent;
-    const paragraphs: DocxParagraph[] = [
-      { text: material.title, style: "Title" },
-      { text: `วิชา ${material.subject} | ระดับชั้น ${material.gradeLevel}`, bold: true },
-      { text: `หัวข้อ: ${material.topic}` },
-    ];
-    if (material.kind === "document" && material.documentType === "ใบงาน") {
-      paragraphs.push({ text: "ชื่อ-นามสกุล ______________________________________  ชั้น __________  เลขที่ ______", bold: true });
-      paragraphs.push({ text: "วันที่ ______ / ______ / ______" });
-    }
-    if (content.overview) paragraphs.push({ text: content.overview });
-    for (const objective of content.learningObjectives || []) paragraphs.push({ text: `• ${objective}` });
+    const paragraphs: DocxParagraph[] = [];
     if (material.kind === "exam") {
-      if (content.instructions) paragraphs.push({ text: `คำชี้แจง: ${content.instructions}` });
-      for (const question of content.questions || []) {
-        paragraphs.push({ text: `${question.number}. ${question.prompt}`, style: "Heading2" });
-        for (const choice of question.choices || []) paragraphs.push({ text: choice });
-        paragraphs.push({ text: `เฉลย: ${question.answer}`, bold: true });
-        if (question.rationale) paragraphs.push({ text: `เหตุผล: ${question.rationale}` });
-        paragraphs.push({ text: `คะแนน: ${question.points}` });
+      const questions = content.questions || [];
+      const answerKey = new URL(request.url).searchParams.get("version") === "answer-key";
+      const totalPoints = questions.reduce((sum, question) => sum + (Number.isFinite(question.points) ? question.points : 1), 0);
+
+      if (answerKey) {
+        paragraphs.push({ text: "เฉลยข้อสอบสำหรับครู", style: "Title", align: "center", fontSize: 20, spaceAfter: 100 });
+        paragraphs.push({ text: material.title, bold: true, align: "center", fontSize: 16 });
+        paragraphs.push({ text: `วิชา ${material.subject}  ·  ${material.gradeLevel}  ·  หัวข้อ ${material.topic}`, align: "center", spaceAfter: 240 });
+        paragraphs.push({ text: "เอกสารเฉลยนี้สำหรับครู ไม่ใช่ฉบับแจกนักเรียน", bold: true, spaceAfter: 200 });
+        for (const question of questions) {
+          paragraphs.push({ text: `ข้อ ${question.number}. ${question.prompt}`, style: "Heading2", keepNext: true });
+          paragraphs.push({ text: `เฉลย: ${question.answer || "—"}  ·  ${question.points ?? 1} คะแนน`, bold: true });
+          if (question.rationale) paragraphs.push({ text: `คำอธิบาย: ${question.rationale}`, spaceAfter: 160 });
+        }
+      } else {
+        paragraphs.push({ text: "แบบทดสอบปลายภาค", style: "Title", align: "center", fontSize: 20, spaceAfter: 80 });
+        paragraphs.push({ text: material.title, bold: true, align: "center", fontSize: 16 });
+        paragraphs.push({ text: `วิชา ${material.subject}  ·  ระดับชั้น ${material.gradeLevel}`, bold: true, align: "center" });
+        paragraphs.push({ text: `ภาคเรียนที่ ______  ปีการศึกษา ______  คะแนนเต็ม ${totalPoints} คะแนน`, align: "center" });
+        paragraphs.push({ text: `หัวข้อ: ${material.topic}`, align: "center", spaceAfter: 240 });
+        paragraphs.push({ text: "ชื่อ-นามสกุล ______________________________________  ชั้น __________  เลขที่ ______", bold: true, spaceAfter: 180 });
+        paragraphs.push({ text: "คำชี้แจง", style: "Heading2", keepNext: true });
+        paragraphs.push({ text: content.instructions || "ให้นักเรียนอ่านคำถามและเลือกหรือเขียนคำตอบให้ครบทุกข้อ", spaceAfter: 180 });
+
+        let partNumber = 0;
+        let previousChoiceType: boolean | null = null;
+        for (const question of questions) {
+          const isChoice = Boolean(question.choices?.length);
+          if (previousChoiceType !== isChoice) {
+            partNumber += 1;
+            const partQuestions = questions.filter((item) => Boolean(item.choices?.length) === isChoice);
+            const partPoints = partQuestions.reduce((sum, item) => sum + (Number.isFinite(item.points) ? item.points : 1), 0);
+            paragraphs.push({
+              text: `ตอนที่ ${partNumber}  ${isChoice ? "แบบปรนัย เลือกคำตอบที่ถูกต้องที่สุด" : "แบบเขียนตอบ"}  จำนวน ${partQuestions.length} ข้อ  คะแนนเต็ม ${partPoints} คะแนน`,
+              style: "Heading1",
+              pageBreakBefore: partNumber > 1,
+              spaceBefore: 120,
+              spaceAfter: 180,
+            });
+            previousChoiceType = isChoice;
+          }
+          paragraphs.push({
+            text: `ข้อ ${question.number}. ${question.prompt}  (${question.points ?? 1} คะแนน)`,
+            style: "Heading2",
+            keepNext: Boolean(question.choices?.length),
+            spaceBefore: 100,
+            spaceAfter: 80,
+          });
+          if (question.choices?.length) {
+            for (const choice of question.choices) paragraphs.push({ text: choice, indentLeft: 240, spaceAfter: 40 });
+            paragraphs.push({ text: "" , spaceAfter: 120 });
+          } else {
+            paragraphs.push({ text: "คำตอบ", bold: true, keepNext: true, spaceAfter: 40 });
+            for (let line = 0; line < 4; line++) paragraphs.push({ text: "________________________________________________________________________________", spaceAfter: 120 });
+          }
+        }
       }
     } else {
+      paragraphs.push(
+        { text: material.title, style: "Title" },
+        { text: `วิชา ${material.subject} | ระดับชั้น ${material.gradeLevel}`, bold: true },
+        { text: `หัวข้อ: ${material.topic}` },
+      );
+      if (material.kind === "document" && material.documentType === "ใบงาน") {
+        paragraphs.push({ text: "ชื่อ-นามสกุล ______________________________________  ชั้น __________  เลขที่ ______", bold: true });
+        paragraphs.push({ text: "วันที่ ______ / ______ / ______" });
+      }
+      if (content.overview) paragraphs.push({ text: content.overview });
+      for (const objective of content.learningObjectives || []) paragraphs.push({ text: `• ${objective}` });
       if (content.instructions) paragraphs.push({ text: `คำชี้แจง: ${content.instructions}`, bold: true });
       for (const section of content.sections || []) {
         paragraphs.push({ text: section.heading, style: "Heading2" });
@@ -46,10 +96,12 @@ export async function GET(_request: Request, { params }: RouteContext) {
           for (let line = 0; line < Math.min(12, Math.max(0, section.responseLines ?? 3)); line++) paragraphs.push({ text: "________________________________________________________________________________" });
         }
       }
+      paragraphs.push({ text: "สถานะ: ผ่านการตรวจสอบและอนุมัติโดยครู" });
     }
-    paragraphs.push({ text: "สถานะ: ผ่านการตรวจสอบและอนุมัติโดยครู" });
     const buffer = createDocx(paragraphs);
-    const safeTitle = material.title.replace(/[\\/:*?"<>|]/g, "-").slice(0, 120);
+    const answerKey = new URL(request.url).searchParams.get("version") === "answer-key";
+    const fileTitle = material.kind === "exam" && answerKey ? `เฉลย-${material.title}` : material.title;
+    const safeTitle = fileTitle.replace(/[\\/:*?"<>|]/g, "-").slice(0, 120);
     return new Response(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
