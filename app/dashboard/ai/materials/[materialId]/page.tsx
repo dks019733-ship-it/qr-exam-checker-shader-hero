@@ -98,8 +98,10 @@ export default function MaterialReviewPage() {
         {material.kind === "exam" && (
           <div className="mb-5 hidden text-center print:block">
             <h1 className="text-xl font-bold">แบบทดสอบปลายภาค</h1>
-            <p className="mt-1 text-base font-semibold">{material.subject} · {material.grade_level}</p>
-            <p className="mt-1 text-sm">ภาคเรียนที่ ______ ปีการศึกษา ______ · คะแนนเต็ม {content.questions?.length || 0} คะแนน</p>
+            <p className="mt-1 text-lg font-bold">{title}</p>
+            <p className="mt-1 text-lg font-bold">{material.topic}</p>
+            <p className="mt-1 text-base">วิชา {material.subject}  ระดับชั้น{material.grade_level}</p>
+            <p className="mt-1 text-base font-bold">ภาคเรียนที่ ______  ปีการศึกษา ______  คะแนนเต็ม {content.questions?.length || 0} คะแนน</p>
           </div>
         )}
         {material.kind === "document" && material.document_type === "ใบงาน" && (
@@ -127,13 +129,14 @@ export default function MaterialReviewPage() {
           </div>
         )}
         <p className={`mb-2 text-sm font-medium text-brand-700 ${cuteWorksheet || material.kind === "exam" ? "print:hidden" : ""}`}>{material.kind === "google_form" ? "แบบทดสอบออนไลน์" : material.kind === "exam" ? "ข้อสอบกระดาษ" : material.document_type || "เอกสาร"} · {material.subject} · {material.grade_level}</p>
-        {!cuteWorksheet && <input aria-label="ชื่อชิ้นงาน" disabled={locked} value={title} onChange={(e) => setTitle(e.target.value)} className={`${inputClass} mb-4 text-2xl font-semibold`} />}
-        {!cuteWorksheet && <p className="mb-5 text-sm text-slate-500">หัวข้อ: {material.topic}</p>}
+        {!cuteWorksheet && <input aria-label="ชื่อชิ้นงาน" disabled={locked} value={title} onChange={(e) => setTitle(e.target.value)} className={`${inputClass} mb-4 text-2xl font-semibold ${material.kind === "exam" ? "print:hidden" : ""}`} />}
+        {!cuteWorksheet && <p className={`mb-5 text-sm text-slate-500 ${material.kind === "exam" ? "print:hidden" : ""}`}>หัวข้อ: {material.topic}</p>}
         {!!content.overview?.trim() && <label className="mb-5 block text-sm font-medium text-slate-700">ภาพรวม<textarea disabled={locked} rows={3} value={content.overview || ""} onChange={(e) => setContent((current) => ({ ...current, overview: e.target.value }))} className={`${inputClass} mt-1`} /></label>}
 
         {(material.kind === "exam" || material.kind === "google_form") ? (
           <>
-            <label className="mb-5 block text-sm font-medium text-slate-700">คำชี้แจง<textarea disabled={locked} rows={2} value={content.instructions || ""} onChange={(e) => setContent((current) => ({ ...current, instructions: e.target.value }))} className={`${inputClass} mt-1`} /></label>
+            <label className={`mb-5 block text-sm font-medium text-slate-700 ${material.kind === "exam" ? "print:hidden" : ""}`}>คำชี้แจง<textarea disabled={locked} rows={2} value={content.instructions || ""} onChange={(e) => setContent((current) => ({ ...current, instructions: e.target.value }))} className={`${inputClass} mt-1`} /></label>
+            <p className="mb-4 hidden text-base print:block">คำชี้แจง : {content.instructions || "ให้นักเรียนเลือกคำตอบที่ถูกต้องที่สุดสำหรับข้อสอบปรนัย และเขียนคำตอบให้ได้ใจความสมบูรณ์สำหรับข้อสอบอัตนัยลงในกระดาษคำตอบ"}</p>
             <div className="space-y-5">
               {(content.questions || []).map((question, index) => {
                 const questions = content.questions || [];
@@ -149,12 +152,14 @@ export default function MaterialReviewPage() {
                 return <div key={index}>
                   {startsPart && <h2 className="hidden border-b border-slate-400 pb-2 pt-4 text-base font-bold print:block print:break-after-avoid">ตอนที่ {partNumber} · {isChoice ? "แบบปรนัย เลือกคำตอบที่ถูกต้องที่สุด" : "แบบเขียนตอบ"} · {partItems.length} ข้อ · {partPoints} คะแนน</h2>}
                   <section className="rounded-xl border border-slate-200 p-4 print:break-inside-avoid print:border-0 print:p-0">
-                    <label className="block text-sm font-semibold text-slate-800">ข้อ {question.number} · {question.type}<textarea disabled={locked} rows={3} value={question.prompt || ""} onChange={(e) => updateQuestion(index, { prompt: e.target.value })} className={`${inputClass} mt-1 font-normal`} /></label>
+                    <label className="block text-sm font-semibold text-slate-800 print:hidden">ข้อ {question.number} · {question.type}<textarea disabled={locked} rows={3} value={question.prompt || ""} onChange={(e) => updateQuestion(index, { prompt: e.target.value })} className={`${inputClass} mt-1 font-normal`} /></label>
+                    <p className="hidden text-base font-semibold print:block">ข้อ {question.number}. {question.prompt} ({question.points ?? 1} คะแนน)</p>
+                    <div className="hidden print:block">{(question.choices || []).map((choice, choiceIndex) => <p key={choiceIndex} className="text-base">{choice}</p>)}</div>
                     {(question.choices || []).map((choice, choiceIndex) => <input key={choiceIndex} aria-label={`ตัวเลือก ${choiceIndex + 1}`} disabled={locked} value={choice} onChange={(e) => updateQuestion(index, { choices: (question.choices || []).map((item, i) => i === choiceIndex ? e.target.value : item) })} className={`${inputClass} mt-2`} />)}
                     <label className="mt-3 block text-sm font-medium text-slate-700 print:hidden">เฉลย<input disabled={locked} value={question.answer || ""} onChange={(e) => updateQuestion(index, { answer: e.target.value })} className={`${inputClass} mt-1`} /></label>
                     <label className="mt-3 block text-sm font-medium text-slate-700 print:hidden">เหตุผล/คำอธิบาย<textarea disabled={locked} rows={2} value={question.rationale || ""} onChange={(e) => updateQuestion(index, { rationale: e.target.value })} className={`${inputClass} mt-1`} /></label>
                     <p className="mt-3 text-sm text-slate-600 print:hidden">คะแนนข้อนี้: 1 คะแนน</p>
-                    {!isChoice && <div className="hidden print:block"><p className="mt-2 text-sm font-semibold">คำตอบ</p>{Array.from({ length: 4 }, (_, line) => <div key={line} className="h-8 border-b border-dotted border-slate-400" />)}</div>}
+                    {!isChoice && <div className="hidden print:block"><p className="mt-2 text-base font-semibold">คำตอบ</p>{Array.from({ length: 4 }, (_, line) => <div key={line} className="h-8 border-b border-dotted border-slate-400" />)}</div>}
                   </section>
                 </div>;
               })}
