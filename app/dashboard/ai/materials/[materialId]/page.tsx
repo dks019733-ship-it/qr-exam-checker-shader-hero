@@ -74,7 +74,8 @@ export default function MaterialReviewPage() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `${title.replace(/[\\/:*?"<>|]/g, "-")}.docx`;
+      const suffix = version === "answer-key" ? "-เฉลยสำหรับครู" : "";
+      anchor.download = `${title.replace(/[\\/:*?"<>|]/g, "-")}${suffix}.docx`;
       anchor.click();
       URL.revokeObjectURL(url);
     } catch (err: any) {
