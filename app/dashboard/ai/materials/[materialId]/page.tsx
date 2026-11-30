@@ -27,7 +27,7 @@ export default function MaterialReviewPage() {
         setTitle(row.title);
         const reviewedContent = row.content || {};
         setContent((row.kind === "exam" || row.kind === "google_form") && reviewedContent.questions
-          ? { ...reviewedContent, totalPoints: reviewedContent.questions.length, questions: reviewedContent.questions.map((question) => ({ ...question, points: 1 })) }
+          ? { ...reviewedContent, semester: reviewedContent.semester || "1", academicYear: reviewedContent.academicYear || String(new Date().getFullYear() + 543), totalPoints: reviewedContent.questions.length, questions: reviewedContent.questions.map((question) => ({ ...question, points: 1 })) }
           : row.kind === "document" && row.document_type === "ใบงาน"
             ? { ...reviewedContent, worksheetStyle: reviewedContent.worksheetStyle || "cute" }
             : reviewedContent);
