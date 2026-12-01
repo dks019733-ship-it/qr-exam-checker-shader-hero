@@ -114,7 +114,7 @@ export function SgsScorePrep() {
       <header className="mt-5 rounded-2xl border border-[#e2ddcf] bg-white p-5 shadow-sm sm:p-7">
         <p className="text-xs font-semibold uppercase tracking-widest text-[#718171]">SGS · เตรียมคะแนน</p>
         <h1 className="mt-2 text-2xl font-semibold">จัดคะแนนเพื่อวางลง SGS</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">เลือกงานเก็บคะแนนแยกลง 3 ช่อง ระบบคิดสัดส่วนให้เต็ม 10 คะแนน จากนั้นคัดลอกคะแนนพร้อมชื่อของช่องที่ต้องการ แล้วไปคลิกช่องคะแนนแถวแรกใน SGS และกด Ctrl+V</p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">เลือกงานเก็บคะแนนแยกลง 3 ช่อง ระบบคิดสัดส่วนให้เต็ม 10 คะแนน จากนั้นคัดลอกคะแนนพร้อมชื่อของช่องที่ต้องการ แล้วไปคลิกช่องคะแนนแถวแรกใน SGS และกด Ctrl+V</p>\n        <Link href="/dashboard/gradebook/sgs/mock" className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-[#cbd9ca] bg-[#f5f8f3] px-3 py-2 text-sm font-semibold text-[#35533d] transition hover:bg-[#edf4eb]">เปิด SGS Test Lab (ข้อมูลจำลอง)</Link>
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
           <label className="grid gap-1 text-xs font-semibold text-slate-600">ห้องเรียน
             <select className="rounded-xl border bg-white px-3 py-3 text-sm" value={classId} onChange={(event) => setClassId(event.target.value)}>
