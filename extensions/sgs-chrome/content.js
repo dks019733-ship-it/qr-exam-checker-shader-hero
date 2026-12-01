@@ -174,20 +174,30 @@
 
     for (const item of plan) {
       const input = item.input;
+      if (!table.isConnected || !input.isConnected || input.closest("table") !== table) {
+        show("หน้า SGS เปลี่ยนระหว่างกรอก อาจมีบางแถวถูกกรอกแล้ว โปรดตรวจทุกแถวก่อนทำซ้ำ", true);
+        return;
+      }
       const prototype = input.tagName === "TEXTAREA"
         ? HTMLTextAreaElement.prototype
         : HTMLInputElement.prototype;
       const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
       if (setter) setter.call(input, item.score);
       else input.value = item.score;
-    }
-    for (const item of plan) {
-      item.input.dispatchEvent(new Event("input", { bubbles: true }));
-      item.input.dispatchEvent(new Event("change", { bubbles: true }));
-      item.input.dispatchEvent(new Event("blur", { bubbles: true }));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      input.dispatchEvent(new Event("blur", { bubbles: true }));
+      if (!input.isConnected || input.closest("table") !== table ||
+          String(input.value ?? "") !== item.score) {
+        show("หน้า SGS เปลี่ยนหรือรับคะแนนไม่ครบระหว่างกรอก อาจมีบางแถวถูกกรอกแล้ว โปรดตรวจทุกแถวก่อนทำซ้ำ", true);
+        return;
+      }
     }
 
-    const accepted = plan.every((item) => String(item.input.value ?? "") === item.score);
+    const accepted = table.isConnected && plan.every((item) =>
+      item.input.isConnected && item.input.closest("table") === table &&
+      String(item.input.value ?? "") === item.score
+    );
     if (!accepted) {
       show("เบราว์เซอร์รับคะแนนไม่ครบ โปรดตรวจทุกแถวด้วยตนเองก่อนดำเนินการต่อ", true);
       return;
