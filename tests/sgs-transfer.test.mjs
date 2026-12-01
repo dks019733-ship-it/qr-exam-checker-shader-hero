@@ -5,7 +5,8 @@ import vm from "node:vm";
 
 const source = await readFile(new URL("../extensions/sgs-chrome/transfer-core.js", import.meta.url), "utf8");
 const sandbox = {};
-sandbox.globalThis = sandbox;\nsandbox.URL = URL;
+sandbox.globalThis = sandbox;
+sandbox.URL = URL;
 vm.runInNewContext(source, sandbox);
 const core = sandbox.SgsTransferCore;
 const mockOrigin = "https://ngankhongkhru-git-feature-sgs-chrome-e-c8def5-dks019733-ship-it.vercel.app";
