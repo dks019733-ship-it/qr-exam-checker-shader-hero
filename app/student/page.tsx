@@ -677,6 +677,7 @@ export default function StudentPortalPage() {
                     <div className="text-[10px] text-[#5e6e5e] font-bold flex items-center justify-center gap-1">
                       <Trophy className="h-3 w-3 text-emerald-600" /> คะแนนเก็บรวม
                     </div>
+                    <div className="mt-0.5 text-[9px] font-semibold text-[#7b8778]">คะแนนรวมดิบ · ก่อนหาร</div>
                     <div className="text-xl font-black text-emerald-800 mt-0.5">{student.courseworkScore}</div>
                     <div className="mt-0.5 text-[10px] font-bold text-amber-700">คะแนนพิเศษ +{student.courseworkBonusScore} คะแนน</div>
                   </div>
