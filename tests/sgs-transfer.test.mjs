@@ -8,13 +8,14 @@ const sandbox = {};
 sandbox.globalThis = sandbox;
 vm.runInNewContext(source, sandbox);
 const core = sandbox.SgsTransferCore;
+const mockOrigin = "https://ngankhongkhru-git-feature-sgs-chrome-e-c8def5-dks019733-ship-it.vercel.app";
 
 test("normalizes Unicode compatibility forms, zero-width characters and whitespace", () => {
-  assert.equal(core.normalizeName("  เด็กหญิง\u200B  ตัวอย่าง  "), "เด็กหญิง ตัวอย่าง");
+  assert.equal(core.normalizeName("  เด็กหญิง\\u200B  ตัวอย่าง  "), "เด็กหญิง ตัวอย่าง");
   assert.equal(core.normalizeName("ＡＢＣ"), "abc");
 });
 
-test("matches exact names and returns row indexes even when SGS row order differs", () => {
+test("matches exact names and returns row indexes even when target row order differs", () => {
   const students = [{ name: "นักเรียน ก" }, { name: "นักเรียน ข" }];
   const rows = [["นักเรียน ข"], ["นักเรียน ก"]];
   const result = core.matchStudentsByExactName(students, rows, 0);
@@ -23,8 +24,7 @@ test("matches exact names and returns row indexes even when SGS row order differ
 });
 
 test("does not fuzzy-match names with different characters", () => {
-  const students = [{ name: "นักเรียน ก" }];
-  assert.equal(core.matchStudentsByExactName(students, [["นักเรียน ก."]], 0).status, "not-found");
+  assert.equal(core.matchStudentsByExactName([{ name: "นักเรียน ก" }], [["นักเรียน ก."]], 0).status, "not-found");
 });
 
 test("rejects duplicate names in the copied score list", () => {
@@ -34,14 +34,14 @@ test("rejects duplicate names in the copied score list", () => {
   ).status, "duplicate-source-name");
 });
 
-test("rejects duplicate names in the SGS table", () => {
+test("rejects duplicate names in the target table", () => {
   assert.equal(core.matchStudentsByExactName(
     [{ name: "นักเรียน ก" }, { name: "นักเรียน ข" }],
     [["นักเรียน ก"], ["นักเรียน ก"]], 0
   ).status, "duplicate-target-name");
 });
 
-test("rejects missing, extra and blank SGS roster rows", () => {
+test("rejects missing, extra and blank target rows", () => {
   const students = [{ name: "นักเรียน ก" }, { name: "นักเรียน ข" }];
   assert.equal(core.matchStudentsByExactName(students, [["นักเรียน ก"]], 0).status, "not-found");
   assert.equal(core.matchStudentsByExactName(students, [["นักเรียน ก"], ["นักเรียน ค"]], 0).status, "not-found");
@@ -54,12 +54,33 @@ test("rejects invalid input and invalid name-column indexes", () => {
   assert.equal(core.matchStudentsByExactName([{ name: "นักเรียน ก" }], [["นักเรียน ก"]], -1).status, "invalid-column");
 });
 
-test("extension manifest is permission-minimal and restricted to SGS", async () => {
-  const manifestText = await readFile(new URL("../extensions/sgs-chrome/manifest.json", import.meta.url), "utf8");
-  const manifest = JSON.parse(manifestText);
+test("allows only the real SGS entry origin and the exact Preview Mock route", () => {
+  assert.equal(core.isAllowedTargetUrl("https://sgs.bopp-obec.info/sgs/teacher/score"), true);
+  assert.equal(core.isAllowedTargetUrl("http://sgs.bopp-obec.info/sgs/teacher/score"), false);
+  assert.equal(core.isAllowedTargetUrl("https://sgs.bopp-obec.info.evil.test/sgs/teacher/score"), false);
+  assert.equal(core.isAllowedTargetUrl(mockOrigin + "/dashboard/gradebook/sgs/mock"), true);
+  assert.equal(core.isAllowedTargetUrl(mockOrigin + "/dashboard/gradebook/sgs/mock?case=normal"), true);
+  assert.equal(core.isAllowedTargetUrl(mockOrigin + "/dashboard/gradebook/sgs/mock-evil"), false);
+  assert.equal(core.isAllowedTargetUrl("https://another-project.vercel.app/dashboard/gradebook/sgs/mock"), false);
+});
+
+test("manifest permissions and content-script matches are limited to SGS and the exact Preview Mock path", async () => {
+  const manifest = JSON.parse(await readFile(new URL("../extensions/sgs-chrome/manifest.json", import.meta.url), "utf8"));
   assert.equal(manifest.manifest_version, 3);
   assert.deepEqual(manifest.permissions, []);
-  assert.deepEqual(manifest.host_permissions, ["https://sgs.bopp-obec.info/sgs/*"]);
-  assert.deepEqual(manifest.content_scripts[0].matches, ["https://sgs.bopp-obec.info/sgs/*"]);
+  assert.deepEqual(manifest.host_permissions, [
+    "https://sgs.bopp-obec.info/sgs/*",
+    mockOrigin + "/dashboard/gradebook/sgs/mock*"
+  ]);
+  assert.deepEqual(manifest.content_scripts[0].matches, manifest.host_permissions);
   assert.deepEqual(manifest.content_scripts[0].js, ["transfer-core.js", "content.js"]);
+});
+
+test("Mock Lab uses synthetic data and does not call a score-writing API", async () => {
+  const page = await readFile(new URL("../components/sgs-mock-lab.tsx", import.meta.url), "utf8");
+  assert.match(page, /นักเรียนทดสอบ ก/);
+  assert.match(page, /navigator\\.clipboard\\.writeText/);
+  assert.match(page, /ข้อมูลจำลองเท่านั้น/);
+  assert.doesNotMatch(page, /fetch\\s*\\(/);
+  assert.doesNotMatch(page, /api\\/gradebook\\/scores/);
 });
