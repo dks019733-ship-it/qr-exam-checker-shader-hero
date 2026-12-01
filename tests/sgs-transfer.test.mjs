@@ -11,7 +11,7 @@ const core = sandbox.SgsTransferCore;
 const mockOrigin = "https://ngankhongkhru-git-feature-sgs-chrome-e-c8def5-dks019733-ship-it.vercel.app";
 
 test("normalizes Unicode compatibility forms, zero-width characters and whitespace", () => {
-  assert.equal(core.normalizeName("  เด็กหญิง\\u200B  ตัวอย่าง  "), "เด็กหญิง ตัวอย่าง");
+  assert.equal(core.normalizeName("  เด็กหญิง\u200B  ตัวอย่าง  "), "เด็กหญิง ตัวอย่าง");
   assert.equal(core.normalizeName("ＡＢＣ"), "abc");
 });
 
@@ -79,8 +79,8 @@ test("manifest permissions and content-script matches are limited to SGS and the
 test("Mock Lab uses synthetic data and does not call a score-writing API", async () => {
   const page = await readFile(new URL("../components/sgs-mock-lab.tsx", import.meta.url), "utf8");
   assert.match(page, /นักเรียนทดสอบ ก/);
-  assert.match(page, /navigator\\.clipboard\\.writeText/);
+  assert.match(page, /navigator\.clipboard\.writeText/);
   assert.match(page, /ข้อมูลจำลองเท่านั้น/);
-  assert.doesNotMatch(page, /fetch\\s*\\(/);
-  assert.doesNotMatch(page, /api\\/gradebook\\/scores/);
+  assert.doesNotMatch(page, /fetch\s*\(/);
+  assert.doesNotMatch(page, /api\/gradebook\/scores/);
 });
