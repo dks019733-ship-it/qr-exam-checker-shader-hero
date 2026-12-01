@@ -892,61 +892,90 @@ export default function StudentPortalPage() {
 
 
 
-                  <div className="bg-white/90 backdrop-blur-2xl rounded-3xl border border-white shadow-sm overflow-hidden">
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-[#FEF5ED] text-[#242e24] font-black border-b border-[#ADC2A9]/30">
-                          <tr>
-                            <th className="p-4">รายวิชา / ครูผู้สอน</th>
-                            <th className="p-4 text-center"><div>คะแนนเก็บรวม (ก่อน + หลังกลางภาค)</div><div className="mt-1 text-[10px] font-medium text-[#5e6e5e]">คะแนนรวมดิบก่อนหารปรับสัดส่วน</div></th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#e5ece2]">
-                          {scores.length === 0 ? (
-                            <tr>
-                              <td colSpan={2} className="p-8 text-center text-[#5e6e5e] text-xs">
-                                ยังไม่มีข้อมูลคะแนนที่บันทึกในระบบ
-                              </td>
-                            </tr>
-                          ) : (
-                            scores.map((score, idx) => (
-                              <tr key={idx} className="hover:bg-[#FEF5ED]/40 transition">
-                                <td className="p-4 space-y-1">
-                                  <div className="font-black text-[#242e24] text-sm">{score.subject}</div>
-                                  <div className="text-[11px] text-[#5e6e5e] font-medium">{score.teacher}</div>
-                                </td>
-                                <td className="p-4 text-center font-bold text-[#242e24]">
-                                  <div>{score.coursework}</div>
-                                  <div className="mt-1 text-[11px] font-bold text-amber-700">คะแนนพิเศษ +{score.courseworkBonus} คะแนน</div>
-                                  {!!score.courseworkItems?.length && (
-                                    <ul className="mt-3 space-y-2 text-left font-medium">
-                                      {score.courseworkItems.map((item) => (
-                                        <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FEF5ED]/70 px-3 py-2 text-[11px]">
-                                          <span className="min-w-0 flex-1 text-[#5e6e5e]">
-                                            {item.title}
-                                            <span className="ml-1 text-[10px] text-[#99A799]">
-                                              · {item.period === "AFTER_MIDTERM" ? "หลังกลางภาค" : "ก่อนกลางภาค"}
-                                            </span>
-                                          </span>
-                                          {item.score === null ? (
-                                            <span className="shrink-0 font-semibold text-amber-700">ยังไม่มีคะแนน · เต็ม {item.maxScore}</span>
-                                          ) : (
+                  <div className="space-y-4">
+                    {scores.length === 0 ? (
+                      <div className="rounded-3xl border border-dashed border-[#d9e2d3] bg-white/80 p-10 text-center shadow-sm">
+                        <PieChart className="mx-auto mb-3 h-8 w-8 text-[#99A799]" />
+                        <p className="text-sm font-bold text-[#425442]">ยังไม่มีข้อมูลคะแนนที่บันทึกในระบบ</p>
+                      </div>
+                    ) : (
+                      scores.map((score, idx) => {
+                        const items = score.courseworkItems || [];
+                        const periods = [
+                          { id: "before", label: "ก่อนกลางภาค", items: items.filter((item) => item.period !== "AFTER_MIDTERM") },
+                          { id: "after", label: "หลังกลางภาค", items: items.filter((item) => item.period === "AFTER_MIDTERM") },
+                        ];
+                        const formatScore = (value: number) => Number(value.toFixed(2)).toString();
+
+                        return (
+                          <article key={score.subject + idx} className="overflow-hidden rounded-3xl border border-[#e4e8dd] bg-white shadow-[0_8px_28px_-18px_rgba(36,46,36,0.3)]">
+                            <header className="flex flex-col gap-4 border-b border-[#e8ece4] bg-gradient-to-r from-white via-[#fbfaf6] to-[#f4f6f0] p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                              <div className="min-w-0">
+                                <span className="mb-2 inline-flex rounded-full bg-[#edf2e9] px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#52664f]">รายวิชา</span>
+                                <h4 className="break-words text-base font-black leading-snug text-[#263529] sm:text-lg">{score.subject}</h4>
+                                <p className="mt-1 text-xs font-medium text-[#788276]">{score.teacher}</p>
+                              </div>
+                              <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#dfe8d9] bg-white px-4 py-3 shadow-sm sm:min-w-52">
+                                <div>
+                                  <p className="text-[10px] font-bold text-[#788276]">คะแนนรวมทั้งหมด · ยังไม่หาร</p>
+                                  <p className="mt-0.5 text-xl font-black tracking-tight text-[#315c43]">{score.coursework}</p>
+                                </div>
+                                {score.courseworkBonus > 0 && (
+                                  <span className="shrink-0 rounded-xl bg-amber-50 px-2.5 py-1.5 text-[10px] font-extrabold text-amber-700">+{formatScore(score.courseworkBonus)} พิเศษ</span>
+                                )}
+                              </div>
+                            </header>
+
+                            <div className="grid gap-3 p-4 sm:p-5 md:grid-cols-2">
+                              {periods.map((period) => {
+                                const earned = period.items.reduce((total, item) => total + (item.score === null ? 0 : item.earnedScore), 0);
+                                const maximum = period.items.reduce((total, item) => total + item.maxScore, 0);
+                                const pending = period.items.filter((item) => item.score === null).length;
+                                const bonus = period.items.reduce((total, item) => total + item.bonusScore, 0);
+
+                                return (
+                                  <section key={period.id} className="min-w-0 rounded-2xl border border-[#e7ebe2] bg-[#fbfaf7] p-4 sm:p-5">
+                                    <div className="flex items-start justify-between gap-3 border-b border-[#e7ebe2] pb-3">
+                                      <div>
+                                        <h5 className="text-sm font-extrabold text-[#354639]">{period.label}</h5>
+                                        <p className="mt-1 text-[10px] font-medium text-[#899184]">{period.items.length} รายการ{pending > 0 ? ` · รอคะแนน ${pending} รายการ` : ""}</p>
+                                      </div>
+                                      <div className="shrink-0 rounded-xl bg-white px-3 py-2 text-right shadow-sm ring-1 ring-[#e7ebe2]">
+                                        <span className="block text-[9px] font-semibold text-[#899184]">คะแนนดิบ</span>
+                                        <span className="text-base font-black text-[#315c43]">{maximum ? `${formatScore(earned)}/${formatScore(maximum)}` : "—"}</span>
+                                      </div>
+                                    </div>
+
+                                    {period.items.length ? (
+                                      <ul className="mt-3 space-y-2">
+                                        {period.items.map((item) => (
+                                          <li key={item.id} className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-[#edf0e9] bg-white px-3 py-2.5">
+                                            <span className="min-w-0 flex-1 break-words text-[11px] leading-5 text-[#5f6c5d]">{item.title}</span>
                                             <span className="shrink-0 text-right">
-                                              <span className="block font-bold text-[#425a49]">{item.earnedScore}/{item.maxScore}</span>
-                                              {item.bonusScore > 0 && <span className="mt-0.5 block text-[10px] font-bold text-amber-700">+{item.bonusScore} คะแนนพิเศษ</span>}
+                                              {item.score === null ? (
+                                                <span className="text-[10px] font-semibold text-amber-700">รอคะแนน · เต็ม {formatScore(item.maxScore)}</span>
+                                              ) : (
+                                                <>
+                                                  <span className="block text-xs font-extrabold text-[#425a49]">{formatScore(item.earnedScore)}/{formatScore(item.maxScore)}</span>
+                                                  {item.bonusScore > 0 && <span className="mt-0.5 block text-[9px] font-bold text-amber-700">+{formatScore(item.bonusScore)} พิเศษ</span>}
+                                                </>
+                                              )}
                                             </span>
-                                          )}
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  )}
-                                </td>
-                              </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    ) : (
+                                      <p className="mt-4 rounded-xl border border-dashed border-[#e1e7dc] px-3 py-4 text-center text-[11px] text-[#929a8d]">ยังไม่มีรายการในช่วงนี้</p>
+                                    )}
+                                    {bonus > 0 && <p className="mt-3 text-right text-[10px] font-bold text-amber-700">คะแนนพิเศษช่วงนี้ +{formatScore(bonus)} คะแนน</p>}
+                                  </section>
+                                );
+                              })}
+                            </div>
+                          </article>
+                        );
+                      })
+                    )}
                   </div>
                 </div>
               )}
