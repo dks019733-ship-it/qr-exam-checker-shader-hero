@@ -7,8 +7,8 @@
 
   function normalizeName(value) {
     return String(value ?? "").normalize("NFKC")
-      .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
-      .replace(/\\s+/gu, " ").trim().toLocaleLowerCase("th");
+      .replace(/[\u200B-\u200D\uFEFF]/g, "")
+      .replace(/\s+/gu, " ").trim().toLocaleLowerCase("th");
   }
 
   function isMockTargetUrl(value) {
