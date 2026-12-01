@@ -39,7 +39,7 @@ No JSON import, extension popup, student-ID-column selection, or manual table se
 - All visible data rows in the table body are considered, including rows whose score inputs are disabled. The script fails closed on merged cells, irregular column counts, missing/extra/duplicate names, and non-editable destination cells.
 - Review panel shows old/new values and requires explicit teacher confirmation.
 - Before writing, the script revalidates page URL, table/row identity and order, names, destination cells, and original score values.
-- It dispatches input/change/blur events and verifies only the current browser input values. SGS server persistence remains unverified.
+- It dispatches input/change/blur events sequentially and stops with a warning if SGS replaces the DOM mid-transfer; some earlier rows may already have changed. It verifies only current browser input values. SGS server persistence remains unverified.
 - No credentials are stored, no Save/Submit action is invoked, and no production deployment is included.
 
 ## Required work before merge
