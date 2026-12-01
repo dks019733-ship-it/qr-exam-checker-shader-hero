@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Copy, Loader2 } from "lucide-react";
+import { ArrowLeft, Copy, Loader2 } from "lucide-react";
 import { compareByRollNo } from "@/lib/student-sort";
 
 type Period = "MIDTERM" | "AFTER_MIDTERM";
@@ -87,9 +87,6 @@ export function SgsScorePrep() {
     } catch {
       setMessage("คัดลอกไม่สำเร็จ กรุณาอนุญาตการใช้คลิปบอร์ดในเบราว์เซอร์");
     }
-  }
-  function courseRows() {
-    return students.map((student) => ([0, 1, 2] as Slot[]).map((slot) => scoreText(scoreForSlot(student, slot))));
   }
   async function copySgsSlot(slot: Slot) {
     if (groups[slot].length === 0) {
