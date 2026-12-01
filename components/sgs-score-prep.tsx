@@ -99,6 +99,47 @@ export function SgsScorePrep() {
     if (!window.confirm("ยืนยันว่าหน้า SGS เลือกห้อง วิชา ภาคเรียน และเริ่มที่ช่องคะแนนแถวแรกแล้วใช่ไหม? คะแนนที่วางอาจแทนข้อมูลในช่องเดิม")) return;
     void copy(courseRows(), "คะแนน 3 ช่อง");
   }
+  async function copySgsTransferPayload() {
+    if (subjectId === "all") {
+      setMessage("เลือกเพียงหนึ่งรายวิชาก่อนส่งคะแนนเข้า SGS เพื่อป้องกันการนำคะแนนต่างวิชามารวมกัน");
+      return;
+    }
+    if ([0, 1, 2].some((slot) => groups[slot as Slot].length === 0)) {
+      setMessage("เลือกงานให้ครบทั้ง 3 ช่องก่อนส่งข้อมูลไปยังส่วนขยาย SGS");
+      return;
+    }
+    const selectedAssignment = assignments.find((item) => item.id === subjectId);
+    if (!selectedAssignment) {
+      setMessage("ไม่พบข้อมูลรายวิชาที่เลือก กรุณาเลือกวิชาใหม่");
+      return;
+    }
+    const payload = {
+      schema: "ngankhongkhru.sgs-transfer.v1",
+      subjectId,
+      subjectLabel: selectedAssignment.subject.code + " · " + selectedAssignment.subject.name,
+      generatedAt: new Date().toISOString(),
+      className: data?.classroom?.name || "",
+      period,
+      periodLabel: periods.find((item) => item.value === period)?.label || period,
+      students: students.map((student) => ({
+        studentId: student.id,
+        rollNo: student.rollNo,
+        studentNo: student.studentNo,
+        name: student.name,
+        scores: {
+          slot1: scoreForSlot(student, 0) === null ? null : Number(scoreForSlot(student, 0)!.toFixed(2)),
+          slot2: scoreForSlot(student, 1) === null ? null : Number(scoreForSlot(student, 1)!.toFixed(2)),
+          slot3: scoreForSlot(student, 2) === null ? null : Number(scoreForSlot(student, 2)!.toFixed(2)),
+        },
+      })),
+    };
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(payload));
+      setMessage("คัดลอกชุดข้อมูลสำหรับ SGS แล้ว เปิดส่วนขยาย Chrome แล้ววางข้อมูลในช่อง JSON");
+    } catch {
+      setMessage("คัดลอกข้อมูลไม่สำเร็จ กรุณาอนุญาตการใช้คลิปบอร์ดในเบราว์เซอร์");
+    }
+  }
   function copyExtra(key: "behavior" | "activity") {
     void copy(students.map((student) => [extraScores[student.id]?.[key] || ""]), key === "behavior" ? "คะแนนพฤติกรรม" : "คะแนนกิจกรรม");
   }
@@ -117,12 +158,12 @@ export function SgsScorePrep() {
             </select>
           </label>
           <label className="grid gap-1 text-xs font-semibold text-slate-600">ช่วงคะแนน
-            <select className="rounded-xl border bg-white px-3 py-3 text-sm" value={period} onChange={(event) => setPeriod(event.target.value as Period)}>
+            <select className="rounded-xl border bg-white px-3 py-3 text-sm" value={period} onChange={(event) => { setPeriod(event.target.value as Period); setGroups({ 0: [], 1: [], 2: [] }); }}>
               {periods.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-xs font-semibold text-slate-600">รายวิชา
-            <select className="rounded-xl border bg-white px-3 py-3 text-sm" value={subjectId} onChange={(event) => setSubjectId(event.target.value)}>
+            <select className="rounded-xl border bg-white px-3 py-3 text-sm" value={subjectId} onChange={(event) => { setSubjectId(event.target.value); setGroups({ 0: [], 1: [], 2: [] }); }}>
               <option value="all">ทุกวิชา</option>
               {assignments.map((item) => <option key={item.id} value={item.id}>{item.subject.code} · {item.subject.name}</option>)}
             </select>
@@ -158,6 +199,7 @@ export function SgsScorePrep() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4 sm:p-5">
             <div><h2 className="font-semibold">ตรวจคะแนนก่อนคัดลอก</h2><p className="mt-1 text-xs text-slate-500">{data?.classroom?.name} · {students.length} คน · เรียงตามเลขที่</p></div>
             <button onClick={copyCourseScores} disabled={[0, 1, 2].some((slot) => groups[slot as Slot].length === 0)} className="inline-flex items-center gap-2 rounded-xl bg-[#425a49] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"><Copy className="h-4 w-4" />คัดลอกคะแนน 3 ช่อง</button>
+            <button onClick={copySgsTransferPayload} disabled={subjectId === "all" || [0, 1, 2].some((slot) => groups[slot as Slot].length === 0)} className="inline-flex items-center gap-2 rounded-xl border border-[#425a49] px-4 py-2.5 text-sm font-semibold text-[#425a49] disabled:opacity-40"><Copy className="h-4 w-4" />ส่งข้อมูลให้ส่วนขยาย SGS</button>
           </div>
           <div className="max-w-full overflow-x-auto">
             <table className="min-w-full text-left text-sm">

@@ -1,0 +1,77 @@
+(() => {
+  "use strict";
+
+  function normalizeDigits(value) {
+    return String(value ?? "")
+      .replace(/[๐-๙]/g, (digit) => String("๐๑๒๓๔๕๖๗๘๙".indexOf(digit)))
+      .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+  }
+
+  function normalizeIdentifier(value) {
+    return normalizeDigits(value).normalize("NFKC").trim().replace(/\s+/gu, "");
+  }
+
+  function matchStudentRow(student, rows, field, columnIndex) {
+    if (field !== "studentNo" && field !== "rollNo") return { status: "invalid-field" };
+    if (!Number.isInteger(columnIndex) || columnIndex < 0) return { status: "invalid-column" };
+    const key = normalizeIdentifier(student?.[field]);
+    if (!key) return { status: "missing-key" };
+    const matches = [];
+    rows.forEach((row, index) => {
+      if (normalizeIdentifier(row?.[columnIndex]) === key) matches.push(index);
+    });
+    if (matches.length > 1) return { status: "ambiguous" };
+    if (matches.length === 0) return { status: "not-found" };
+    return { status: "matched", rowIndex: matches[0], matchedBy: field };
+  }
+
+  function validatePayload(payload) {
+    if (!payload || payload.schema !== "ngankhongkhru.sgs-transfer.v1" ||
+        !Array.isArray(payload.students) || payload.students.length === 0 ||
+        payload.students.length > 1000) return "รูปแบบชุดคะแนนไม่ถูกต้อง";
+    if (payload.period !== "MIDTERM" && payload.period !== "AFTER_MIDTERM") {
+      return "ไม่พบข้อมูลภาคเรียนที่ถูกต้องในชุดคะแนน";
+    }
+    if (typeof payload.subjectId !== "string" || !payload.subjectId.trim() ||
+        payload.subjectId === "all" || typeof payload.subjectLabel !== "string" || !payload.subjectLabel.trim()) {
+      return "ต้องเลือกเพียงหนึ่งรายวิชาก่อนส่งคะแนนเข้า SGS";
+    }
+
+    const studentNos = new Set();
+    const rollNos = new Set();
+    for (const student of payload.students) {
+      if (!student || typeof student !== "object" ||
+          typeof student.name !== "string" || !student.name.trim() ||
+          !student.scores || typeof student.scores !== "object") {
+        return "ข้อมูลนักเรียนไม่ครบถ้วน";
+      }
+
+      const studentNo = normalizeIdentifier(student.studentNo);
+      const rollNo = normalizeIdentifier(student.rollNo);
+      if (!studentNo && !rollNo) return "พบนักเรียนที่ไม่มีทั้งรหัสนักเรียนและเลขที่";
+      if (studentNo && studentNos.has(studentNo)) return "พบรหัสนักเรียนซ้ำในชุดข้อมูล";
+      if (rollNo && rollNos.has(rollNo)) return "พบเลขที่ซ้ำในชุดข้อมูล";
+      if (studentNo) studentNos.add(studentNo);
+      if (rollNo) rollNos.add(rollNo);
+
+      for (const key of ["slot1", "slot2", "slot3"]) {
+        if (!Object.prototype.hasOwnProperty.call(student.scores, key)) {
+          return "ข้อมูลคะแนนไม่ครบทั้ง 3 ชุด";
+        }
+        const score = student.scores[key];
+        if (score !== null && score !== undefined &&
+            (typeof score !== "number" || !Number.isFinite(score) || score < 0 || score > 10)) {
+          return "พบคะแนนที่ไม่อยู่ในช่วง 0–10";
+        }
+      }
+    }
+    return null;
+  }
+
+  globalThis.SgsTransferCore = Object.freeze({
+    normalizeDigits,
+    normalizeIdentifier,
+    matchStudentRow,
+    validatePayload
+  });
+})();

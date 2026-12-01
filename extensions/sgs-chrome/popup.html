@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SGS Score Transfer</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <div class="eyebrow">SGS SCORE TRANSFER</div>
+    <h1>ส่งคะแนนเข้า SGS</h1>
+    <p class="hint">เปิดหน้าตารางกรอกคะแนน SGS ในแท็บนี้ แล้ววางชุดข้อมูลที่คัดลอกจากเว็บสมุดคะแนน</p>
+    <label for="payload">ข้อมูลคะแนน (JSON)</label>
+    <textarea id="payload" spellcheck="false" placeholder="วางข้อมูลคะแนนจากเว็บสมุดคะแนนที่นี่"></textarea>
+    <button id="inspect">ตรวจสอบตาราง SGS</button>
+    <p id="status" role="status"></p>
+    <p class="footnote">ส่วนขยายไม่อ่านหรือจัดเก็บรหัสผ่าน และจะไม่กดปุ่มบันทึกให้ครู</p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

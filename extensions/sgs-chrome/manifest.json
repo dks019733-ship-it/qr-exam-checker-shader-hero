@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "SGS Score Transfer",
+  "version": "0.1.0",
+  "description": "ช่วยจับคู่คะแนนจากสมุดคะแนนกับตาราง SGS ในเบราว์เซอร์ของครู",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://sgs.bopp-obec.info/sgs/*"
+  ],
+  "action": {
+    "default_title": "SGS Score Transfer",
+    "default_popup": "popup.html"
+  }
+}
