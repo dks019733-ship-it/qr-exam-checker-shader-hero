@@ -201,7 +201,11 @@
       show("เบราว์เซอร์รับคะแนนไม่ครบ โปรดตรวจทุกแถวด้วยตนเองก่อนดำเนินการต่อ", true);
       return;
     }
-    if (core.isMockTargetUrl(location.href)) {\n      show("Mock Test ผ่าน: ใส่คะแนนในตารางจำลองครบ " + plan.length + " คนแล้ว ข้อมูลนี้ไม่ถูกบันทึกและจะหายเมื่อรีเฟรช");\n    } else {\n      show("ใส่คะแนนในหน้าเว็บครบ " + plan.length + " คนแล้ว โปรดรอ SGS บันทึกและตรวจอีกครั้งหลังรีเฟรช");\n    }
+    if (core.isMockTargetUrl(location.href)) {
+      show("Mock Test ผ่าน: ใส่คะแนนในตารางจำลองครบ " + plan.length + " คนแล้ว ข้อมูลนี้ไม่ถูกบันทึกและจะหายเมื่อรีเฟรช");
+    } else {
+      show("ใส่คะแนนในหน้าเว็บครบ " + plan.length + " คนแล้ว โปรดรอ SGS บันทึกและตรวจอีกครั้งหลังรีเฟรช");
+    }
   }
 
   document.addEventListener("paste", (event) => {
