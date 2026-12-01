@@ -1,1 +1,0 @@
-// The extension listens for teacher-initiated paste events on SGS pages.
