@@ -23,8 +23,9 @@ test("normalizes exact student names without fuzzy matching", () => {
 test("matches names exactly and returns SGS row indexes even when row order differs", () => {
   const students = [{ name: "นักเรียน ก" }, { name: "นักเรียน ข" }];
   const rows = [["นักเรียน ข"], ["นักเรียน ก"]];
-  assert.deepEqual({ ...core.matchStudentsByExactName(students, rows, 0) },
-    { status: "matched", rowIndexes: [1, 0] });
+  const result = core.matchStudentsByExactName(students, rows, 0);
+  assert.equal(result.status, "matched");
+  assert.deepEqual(Array.from(result.rowIndexes), [1, 0]);
   assert.equal(core.matchStudentsByExactName(students, [["นักเรียน ก"], ["นักเรียน ข"]], 1).status, "not-found");
 });
 
