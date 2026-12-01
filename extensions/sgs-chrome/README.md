@@ -1,5 +1,15 @@
 # SGS Score Transfer (Chrome / Windows)
 
+## ติดตั้งส่วนขยายบน Chrome (Windows)
+1. ดาวน์โหลด ZIP ของ branch นี้: https://github.com/dks019733-ship-it/qr-exam-checker-shader-hero/archive/refs/heads/feature/sgs-chrome-extension.zip
+2. แตกไฟล์ ZIP ไว้ในเครื่อง
+3. เปิด Chrome ไปที่ `chrome://extensions`
+4. เปิด **Developer mode** ที่มุมขวาบน
+5. กด **Load unpacked** แล้วเลือกโฟลเดอร์ `extensions/sgs-chrome` ที่อยู่ภายในโฟลเดอร์ที่แตกไฟล์
+6. กลับไปหน้า SGS แล้วรีโหลดแท็บหนึ่งครั้ง
+
+เมื่อมีเวอร์ชันใหม่ ให้ดาวน์โหลดและแตก ZIP ใหม่ จากนั้นกด **Reload** บนการ์ดส่วนขยาย หรือเลือกโฟลเดอร์เวอร์ชันใหม่ผ่าน Load unpacked
+
 ## วิธีใช้สำหรับครู
 1. เปิดเว็บสมุดคะแนน เลือกห้องเรียน ช่วงคะแนน และรายวิชาให้ถูกต้อง
 2. เลือกงานเก็บคะแนนในช่อง SGS ที่ต้องการ แล้วตรวจคะแนนในตาราง
