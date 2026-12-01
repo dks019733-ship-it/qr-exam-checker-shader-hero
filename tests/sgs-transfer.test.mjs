@@ -39,6 +39,18 @@ test("rejects invalid identity fields and missing identifiers", () => {
   assert.equal(core.matchStudentRow({ studentNo: "" }, [["1"]], "studentNo", 0).status, "missing-key");
 });
 
+test("only permits finite selected scores from 0 through 10", () => {
+  assert.equal(core.isUsableScore(0), true);
+  assert.equal(core.isUsableScore(10), true);
+  assert.equal(core.isUsableScore(4.25), true);
+  assert.equal(core.isUsableScore(null), false);
+  assert.equal(core.isUsableScore(undefined), false);
+  assert.equal(core.isUsableScore("5"), false);
+  assert.equal(core.isUsableScore(Infinity), false);
+  assert.equal(core.isUsableScore(-0.01), false);
+  assert.equal(core.isUsableScore(10.01), false);
+});
+
 test("validates payload schema, period, identifiers and all score slots", () => {
   const base = {
     schema: "ngankhongkhru.sgs-transfer.v1",
