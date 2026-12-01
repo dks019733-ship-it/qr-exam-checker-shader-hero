@@ -10,6 +10,7 @@ Continue the existing implementation; do not rebuild it from scratch.
 - Target: SGS in Google Chrome on Windows.
 - Extension source: \`extensions/sgs-chrome/\`
 - Gradebook integration: \`components/sgs-score-prep.tsx\`
+- Mock page: \`components/sgs-mock-lab.tsx\`, route \`app/(dashboard)/dashboard/gradebook/sgs/mock/page.tsx\`
 - Unit tests: \`tests/sgs-transfer.test.mjs\`
 
 ## User-approved workflow
@@ -19,6 +20,15 @@ Continue the existing implementation; do not rebuild it from scratch.
 4. Extension identifies the table and destination column from that clicked cell, matches all students by exact normalized name, shows old/new values, and asks for confirmation.
 
 No JSON import, extension popup, student-ID-column selection, or manual table selector is part of this UX. Do not reintroduce those steps without asking the user.
+
+## Mock SGS Test Lab
+- Authenticated route: \`/dashboard/gradebook/sgs/mock\`, gated by the gradebook feature.
+- It uses eight synthetic names and sample scores only; it does not fetch student data or call any score-writing API.
+- The normal fixture deliberately shuffles row order to verify exact-name matching instead of positional matching.
+- Failure scenarios: duplicate target name, missing roster row, unexpected name, blank name, disabled score input, and merged cell.
+- Mock input changes exist only in the page DOM and reset on refresh; no database or SGS server persistence is involved.
+- The extension manifest allows only the real SGS URL pattern and one exact Vercel Preview origin/path for this Mock Lab. Do not broaden the host permission to all \`*.vercel.app\` or all websites.
+- If the Preview alias changes, update manifest, core allowlist, tests, and documentation together.
 
 ## Non-negotiable constraints
 1. Preserve existing gradebook calculations, filters, student ordering, and TSV clipboard workflow.
@@ -31,22 +41,11 @@ No JSON import, extension popup, student-ID-column selection, or manual table se
 8. Never click Save/Submit or claim server persistence from DOM input values.
 9. Preserve working code and fix root causes only.
 
-## Current implementation
-- Gradebook copies one selected score group as a TSV with \`ชื่อนักเรียน\` and \`คะแนน\` headers.
-- Manifest V3 has no extension permissions and scopes its content script to \`https://sgs.bopp-obec.info/sgs/*\`.
-- \`transfer-core.js\` normalizes names and performs strict one-to-one name matching; it also retains identifier/payload helpers for regression coverage.
-- \`content.js\` intercepts TSV paste only when focus is inside an SGS table, requires the first visible student row, detects one exact name column, and maps scores by name rather than row order.
-- All visible data rows in the table body are considered, including rows whose score inputs are disabled. The script fails closed on merged cells, irregular column counts, missing/extra/duplicate names, and non-editable destination cells.
-- Review panel shows old/new values and requires explicit teacher confirmation.
-- Before writing, the script revalidates page URL, table/row identity and order, names, destination cells, and original score values.
-- It dispatches input/change/blur events sequentially and stops with a warning if SGS replaces the DOM mid-transfer; some earlier rows may already have changed. It verifies only current browser input values. SGS server persistence remains unverified.
-- No credentials are stored, no Save/Submit action is invoked, and no production deployment is included.
-
 ## Required work before merge
 1. Review the complete PR diff against current \`main\`.
 2. Run \`npm ci\`, \`npm run test:sgs-transfer\`, \`npx tsc --noEmit\`, and \`npm run build\`, plus all CI regression tests. Record exact results.
-3. Inspect the real SGS score-entry DOM in a teacher-controlled session. Do not request credentials. If needed, request only a sanitized screenshot/DOM snapshot with student names, IDs, and scores redacted.
-4. Verify the table's body rows, multiple tables, hidden rows, disabled fields, merged headers/cells, Thai names, whitespace differences, and leading zeroes where relevant.
+3. Test the Mock Lab on the Preview URL using Chrome with the unpacked extension. Verify normal transfer and every failure scenario.
+4. Inspect the real SGS score-entry DOM in a teacher-controlled session only after SGS is open. Do not request credentials. If needed, request only a sanitized screenshot/DOM snapshot with student names, IDs, and scores redacted.
 5. Confirm the exact input/change/blur events that trigger autosave. Use a non-production/test class only.
 6. Verify persisted values survive refresh/reopen. If there is no safe test class, do not test against real student grades.
 7. Do not merge if live DOM/autosave behavior is unknown. Keep this PR Draft and state the missing evidence.
@@ -66,6 +65,7 @@ Do not change architecture or add features without evidence. Report findings by 
 ## Expected handoff report
 - Files changed and rationale.
 - Exact test commands and pass/fail results.
+- Mock Lab test evidence for normal and failure scenarios.
 - Live SGS integration evidence without personal data.
 - Autosave persistence evidence after reload.
 - Security/failure-mode review.
