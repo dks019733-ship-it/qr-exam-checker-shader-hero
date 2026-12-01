@@ -897,7 +897,7 @@ export default function StudentPortalPage() {
                         <thead className="bg-[#FEF5ED] text-[#242e24] font-black border-b border-[#ADC2A9]/30">
                           <tr>
                             <th className="p-4">รายวิชา / ครูผู้สอน</th>
-                            <th className="p-4 text-center">คะแนนเก็บ (ก่อน + หลังกลางภาค)</th>
+                            <th className="p-4 text-center"><div>คะแนนเก็บรวม (ก่อน + หลังกลางภาค)</div><div className="mt-1 text-[10px] font-medium text-[#5e6e5e]">คะแนนรวมดิบก่อนหารปรับสัดส่วน</div></th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#e5ece2]">
