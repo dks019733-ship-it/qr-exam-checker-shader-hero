@@ -25,6 +25,7 @@ const periods: { id: Period; label: string }[] = [
 ];
 const inputClass = "w-full rounded-xl border border-[#ddd7c9] bg-[#fffefa] px-3 py-2.5 text-sm text-[#303832] shadow-sm outline-none transition focus:border-[#9b8050] focus:ring-2 focus:ring-[#e8dfca] disabled:cursor-not-allowed disabled:bg-[#f2f0e9]";
 const keyOf = (columnId: string, studentId: string) => `${columnId}:${studentId}`;
+const normalScore = (score: number | null, maxScore: number) => Math.min(Math.max(score ?? 0, 0), maxScore);
 
 export function Gradebook() {
   const [payload, setPayload] = useState<Payload | null>(null);
@@ -115,9 +116,14 @@ export function Gradebook() {
   const periodColumns = useMemo(() => columns.filter((column) => column.period === period), [columns, period]);
   const unmatchedFormScores = useMemo(() => columns.flatMap((column) => column.pendingFormScores.map((pending) => ({ column, pending }))), [columns]);
   const scoreAt = (column: Column, studentId: string) => column.scores.find((score) => score.studentId === studentId)?.score ?? null;
-  const scoreValue = (column: Column, studentId: string) => draft[keyOf(column.id, studentId)] ?? (scoreAt(column, studentId)?.toString() ?? "");
+  const scoreValue = (column: Column, studentId: string) => {
+    const key = keyOf(column.id, studentId);
+    if (Object.prototype.hasOwnProperty.call(draft, key)) return draft[key];
+    const saved = scoreAt(column, studentId);
+    return saved === null ? "" : String(normalScore(saved, column.maxScore));
+  };
   const sum = (student: Student, subset: Column[]) => subset.reduce(
-    (total, column) => total + Math.min(Math.max(scoreAt(column, student.id) ?? 0, 0), column.maxScore),
+    (total, column) => total + normalScore(scoreAt(column, student.id), column.maxScore),
     0,
   );
   const bonusSum = (student: Student, subset: Column[]) => subset.reduce(
@@ -169,7 +175,8 @@ export function Gradebook() {
 
   async function saveScore(column: Column, student: Student) {
     const key = keyOf(column.id, student.id);
-    const raw = scoreValue(column, student.id).trim();
+    if (!Object.prototype.hasOwnProperty.call(draft, key)) return;
+    const raw = draft[key].trim();
     const score = raw === "" ? null : Number(raw);
     if (score !== null && !Number.isFinite(score)) {
       setMessage(`กรุณากรอกคะแนนของ ${student.name} เป็นตัวเลข`); return;
@@ -258,7 +265,7 @@ export function Gradebook() {
   function exportCsv() {
     const safe = (value: unknown) => { const text = String(value ?? ""); return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`; };
     const rows: unknown[][] = [["เลขที่", "รหัสนักเรียน", "ชื่อ-นามสกุล", ...columns.map((column) => `${column.title} (${periods.find((item) => item.id === column.period)?.label}, เต็ม ${column.maxScore})`), ...periods.map((item) => `${item.label} (รวมเต็ม ${maxSum(columns.filter((column) => column.period === item.id))})`), "รวมคะแนนเก็บ (ไม่รวมพิเศษ)", "คะแนนเต็ม", "คะแนนพิเศษ"]];
-    for (const student of sortedStudents) rows.push([student.rollNo, student.studentNo, student.name, ...columns.map((column) => scoreAt(column, student.id) ?? ""), ...periods.map((item) => sum(student, columns.filter((column) => column.period === item.id))), sum(student, columns), maxSum(columns), bonusSum(student, columns)]);
+    for (const student of sortedStudents) rows.push([student.rollNo, student.studentNo, student.name, ...columns.map((column) => { const score = scoreAt(column, student.id); return score === null ? "" : normalScore(score, column.maxScore); }), ...periods.map((item) => sum(student, columns.filter((column) => column.period === item.id))), sum(student, columns), maxSum(columns), bonusSum(student, columns)]);
     const blob = new Blob(["\uFEFF" + rows.map((row) => row.map(safe).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `คะแนน-${payload?.classroom?.name || "ห้องเรียน"}.csv`; anchor.click(); URL.revokeObjectURL(url);
   }
