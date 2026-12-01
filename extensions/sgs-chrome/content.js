@@ -4,7 +4,6 @@
   globalThis.__sgsPasteHelperInstalled = true;
 
   const core = globalThis.SgsTransferCore;
-  const SGS_PREFIX = "https://sgs.bopp-obec.info/sgs/";
 
   function visible(element) {
     return Boolean(element && element.getClientRects().length);
@@ -104,7 +103,7 @@
   }
 
   function revalidateBeforeWrite(table, rows, plan, targetColumn) {
-    if (!table.isConnected || !String(location.href).startsWith(SGS_PREFIX)) {
+    if (!table.isConnected || !core.isAllowedTargetUrl(location.href)) {
       throw new Error("หน้า SGS เปลี่ยนไประหว่างยืนยัน กรุณาเริ่มขั้นตอนใหม่");
     }
     const currentRows = getVisibleDataRows(table);
@@ -202,11 +201,11 @@
       show("เบราว์เซอร์รับคะแนนไม่ครบ โปรดตรวจทุกแถวด้วยตนเองก่อนดำเนินการต่อ", true);
       return;
     }
-    show("ใส่คะแนนในหน้าเว็บครบ " + plan.length + " คนแล้ว โปรดรอ SGS บันทึกและตรวจอีกครั้งหลังรีเฟรช");
+    if (core.isMockTargetUrl(location.href)) {\n      show("Mock Test ผ่าน: ใส่คะแนนในตารางจำลองครบ " + plan.length + " คนแล้ว ข้อมูลนี้ไม่ถูกบันทึกและจะหายเมื่อรีเฟรช");\n    } else {\n      show("ใส่คะแนนในหน้าเว็บครบ " + plan.length + " คนแล้ว โปรดรอ SGS บันทึกและตรวจอีกครั้งหลังรีเฟรช");\n    }
   }
 
   document.addEventListener("paste", (event) => {
-    if (!String(location.href).startsWith(SGS_PREFIX)) return;
+    if (!core?.isAllowedTargetUrl(location.href)) return;
     const text = event.clipboardData?.getData("text/plain");
     if (!text || !text.includes("\t")) return;
 
