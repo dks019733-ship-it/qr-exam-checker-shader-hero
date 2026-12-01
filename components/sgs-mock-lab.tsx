@@ -48,7 +48,7 @@ export function SgsMockLab() {
       ...sourceStudents.map((student) => [student.name, student.score]),
     ];
     try {
-      await navigator.clipboard.writeText(rows.map((row) => row.join("\\t")).join("\\n"));
+      await navigator.clipboard.writeText(rows.map((row) => row.join("\t")).join("\n"));
       setMessage("คัดลอกข้อมูลทดสอบแล้ว คลิกช่องคะแนนแถวแรกในตารางด้านล่าง แล้วกด Ctrl+V");
     } catch {
       setMessage("คัดลอกไม่สำเร็จ กรุณาอนุญาต Clipboard ใน Chrome แล้วลองอีกครั้ง");
