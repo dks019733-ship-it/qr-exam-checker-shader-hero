@@ -83,5 +83,5 @@ test("Mock Lab uses synthetic data and does not call a score-writing API", async
   assert.match(page, /navigator\.clipboard\.writeText/);
   assert.match(page, /ข้อมูลจำลองเท่านั้น/);
   assert.doesNotMatch(page, /fetch\s*\(/);
-  assert.doesNotMatch(page, /api\/gradebook\/scores/);
+  assert.doesNotMatch(page, /api\/gradebook\/scores/);\n  assert.match(page, /disabled=\{scenario === "disabled" && index === 3\}/);\n  assert.match(page, /colSpan=\{scenario === "merged" && index === 0 \? 2 : 1\}/);
 });
