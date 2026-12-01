@@ -132,7 +132,7 @@ export function SgsMockLab() {
                         disabled={scenario === "disabled" && index === 3}
                         className="min-h-10 w-32 rounded-lg border border-[#dce5dc] px-3 py-2 tabular-nums outline-none focus:border-[#6e9274] focus:ring-2 focus:ring-[#dce9d9] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
                       />
-                    </td>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
