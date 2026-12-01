@@ -283,12 +283,12 @@
         }
         seenRows.add(match.rowIndex);
         const score = student.scores[slot];
-        if (score === null || score === undefined) {
+        if (!core.isUsableScore(score)) {
           skipped += 1;
           hasBlockingIssue = true;
           const item = make("div", undefined, "item");
           item.append(make("span", student.name, "name"),
-            make("span", "ไม่มีคะแนนในชุดนี้ — ต้องแก้ข้อมูลก่อน", "detail"));
+            make("span", "คะแนนไม่ครบหรือไม่ถูกต้อง — ต้องแก้ข้อมูลก่อน", "detail"));
           list.append(item);
           return;
         }
