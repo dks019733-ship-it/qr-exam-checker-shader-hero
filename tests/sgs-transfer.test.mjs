@@ -87,3 +87,9 @@ test("Mock Lab uses synthetic data and does not call a score-writing API", async
   assert.match(page, /disabled=\{scenario === "disabled" && index === 3\}/);
   assert.match(page, /colSpan=\{scenario === "merged" && index === 0 \? 2 : 1\}/);
 });
+test("Mock Lab route is public and has no auth or feature-gate dependency", async () => {
+  const route = await readFile(new URL("../app/(dashboard)/dashboard/gradebook/sgs/mock/page.tsx", import.meta.url), "utf8");
+  assert.match(route, /SgsMockLab/);
+  assert.doesNotMatch(route, /auth\\s*\\(/);
+  assert.doesNotMatch(route, /FeatureAvailabilityGate/);
+});
