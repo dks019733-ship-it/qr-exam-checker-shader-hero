@@ -25,6 +25,10 @@
     return { status: "matched", rowIndex: matches[0], matchedBy: field };
   }
 
+  function isUsableScore(score) {
+    return typeof score === "number" && Number.isFinite(score) && score >= 0 && score <= 10;
+  }
+
   function validatePayload(payload) {
     if (!payload || payload.schema !== "ngankhongkhru.sgs-transfer.v1" ||
         !Array.isArray(payload.students) || payload.students.length === 0 ||
@@ -72,6 +76,7 @@
     normalizeDigits,
     normalizeIdentifier,
     matchStudentRow,
+    isUsableScore,
     validatePayload
   });
 })();
