@@ -91,54 +91,21 @@ export function SgsScorePrep() {
   function courseRows() {
     return students.map((student) => ([0, 1, 2] as Slot[]).map((slot) => scoreText(scoreForSlot(student, slot))));
   }
-  function copyCourseScores() {
-    if ([0, 1, 2].some((slot) => groups[slot as Slot].length === 0)) {
-      setMessage("เลือกงานให้ครบทั้ง 3 ช่องก่อนคัดลอก เพื่อป้องกันคะแนนเลื่อนไปลงผิดช่อง");
+  async function copySgsSlot(slot: Slot) {
+    if (groups[slot].length === 0) {
+      setMessage("เลือกงานคะแนนในช่อง " + (slot + 1) + " ก่อนคัดลอก");
       return;
     }
-    if (!window.confirm("ยืนยันว่าหน้า SGS เลือกห้อง วิชา ภาคเรียน และเริ่มที่ช่องคะแนนแถวแรกแล้วใช่ไหม? คะแนนที่วางอาจแทนข้อมูลในช่องเดิม")) return;
-    void copy(courseRows(), "คะแนน 3 ช่อง");
-  }
-  async function copySgsTransferPayload() {
-    if (subjectId === "all") {
-      setMessage("เลือกเพียงหนึ่งรายวิชาก่อนส่งคะแนนเข้า SGS เพื่อป้องกันการนำคะแนนต่างวิชามารวมกัน");
+    const missing = students.filter((student) => scoreForSlot(student, slot) === null);
+    if (missing.length) {
+      setMessage("ยังไม่มีคะแนนช่อง " + (slot + 1) + " ของนักเรียน " + missing.length + " คน กรุณาตรวจคะแนนก่อน");
       return;
     }
-    if ([0, 1, 2].some((slot) => groups[slot as Slot].length === 0)) {
-      setMessage("เลือกงานให้ครบทั้ง 3 ช่องก่อนส่งข้อมูลไปยังส่วนขยาย SGS");
-      return;
-    }
-    const selectedAssignment = assignments.find((item) => item.id === subjectId);
-    if (!selectedAssignment) {
-      setMessage("ไม่พบข้อมูลรายวิชาที่เลือก กรุณาเลือกวิชาใหม่");
-      return;
-    }
-    const payload = {
-      schema: "ngankhongkhru.sgs-transfer.v1",
-      subjectId,
-      subjectLabel: selectedAssignment.subject.code + " · " + selectedAssignment.subject.name,
-      generatedAt: new Date().toISOString(),
-      className: data?.classroom?.name || "",
-      period,
-      periodLabel: periods.find((item) => item.value === period)?.label || period,
-      students: students.map((student) => ({
-        studentId: student.id,
-        rollNo: student.rollNo,
-        studentNo: student.studentNo,
-        name: student.name,
-        scores: {
-          slot1: scoreForSlot(student, 0) === null ? null : Number(scoreForSlot(student, 0)!.toFixed(2)),
-          slot2: scoreForSlot(student, 1) === null ? null : Number(scoreForSlot(student, 1)!.toFixed(2)),
-          slot3: scoreForSlot(student, 2) === null ? null : Number(scoreForSlot(student, 2)!.toFixed(2)),
-        },
-      })),
-    };
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(payload));
-      setMessage("คัดลอกชุดข้อมูลสำหรับ SGS แล้ว เปิดส่วนขยาย Chrome แล้ววางข้อมูลในช่อง JSON");
-    } catch {
-      setMessage("คัดลอกข้อมูลไม่สำเร็จ กรุณาอนุญาตการใช้คลิปบอร์ดในเบราว์เซอร์");
-    }
+    const rows = [
+      ["ชื่อนักเรียน", "คะแนน"],
+      ...students.map((student) => [student.name, scoreText(scoreForSlot(student, slot))])
+    ];
+    await copy(rows, "คะแนนช่อง " + (slot + 1) + " พร้อมชื่อ");
   }
   function copyExtra(key: "behavior" | "activity") {
     void copy(students.map((student) => [extraScores[student.id]?.[key] || ""]), key === "behavior" ? "คะแนนพฤติกรรม" : "คะแนนกิจกรรม");
@@ -150,7 +117,7 @@ export function SgsScorePrep() {
       <header className="mt-5 rounded-2xl border border-[#e2ddcf] bg-white p-5 shadow-sm sm:p-7">
         <p className="text-xs font-semibold uppercase tracking-widest text-[#718171]">SGS · เตรียมคะแนน</p>
         <h1 className="mt-2 text-2xl font-semibold">จัดคะแนนเพื่อวางลง SGS</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">เลือกงานเก็บคะแนนแยกลง 3 ช่อง ระบบคิดสัดส่วนของแต่ละกลุ่มให้เต็ม 10 คะแนน แล้วคัดลอกคะแนนเรียงตามเลขที่เพื่อวางใน SGS</p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">เลือกงานเก็บคะแนนแยกลง 3 ช่อง ระบบคิดสัดส่วนให้เต็ม 10 คะแนน จากนั้นคัดลอกคะแนนพร้อมชื่อของช่องที่ต้องการ แล้วไปคลิกช่องคะแนนแถวแรกใน SGS และกด Ctrl+V</p>
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
           <label className="grid gap-1 text-xs font-semibold text-slate-600">ห้องเรียน
             <select className="rounded-xl border bg-white px-3 py-3 text-sm" value={classId} onChange={(event) => setClassId(event.target.value)}>
@@ -198,8 +165,7 @@ export function SgsScorePrep() {
         <section className="mt-5 overflow-hidden rounded-2xl border border-[#e2ddcf] bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4 sm:p-5">
             <div><h2 className="font-semibold">ตรวจคะแนนก่อนคัดลอก</h2><p className="mt-1 text-xs text-slate-500">{data?.classroom?.name} · {students.length} คน · เรียงตามเลขที่</p></div>
-            <button onClick={copyCourseScores} disabled={[0, 1, 2].some((slot) => groups[slot as Slot].length === 0)} className="inline-flex items-center gap-2 rounded-xl bg-[#425a49] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"><Copy className="h-4 w-4" />คัดลอกคะแนน 3 ช่อง</button>
-            <button onClick={copySgsTransferPayload} disabled={subjectId === "all" || [0, 1, 2].some((slot) => groups[slot as Slot].length === 0)} className="inline-flex items-center gap-2 rounded-xl border border-[#425a49] px-4 py-2.5 text-sm font-semibold text-[#425a49] disabled:opacity-40"><Copy className="h-4 w-4" />ส่งข้อมูลให้ส่วนขยาย SGS</button>
+            {([0, 1, 2] as Slot[]).map((slot) => <button key={slot} onClick={() => void copySgsSlot(slot)} disabled={groups[slot].length === 0} className="inline-flex items-center gap-2 rounded-xl border border-[#425a49] px-3 py-2.5 text-sm font-semibold text-[#425a49] disabled:opacity-40"><Copy className="h-4 w-4" />คัดลอกช่อง {slot + 1} พร้อมชื่อ</button>)}
           </div>
           <div className="max-w-full overflow-x-auto">
             <table className="min-w-full text-left text-sm">
@@ -210,7 +176,7 @@ export function SgsScorePrep() {
               </tr>)}</tbody>
             </table>
           </div>
-          <p className="border-t bg-[#faf9f5] p-4 text-xs leading-5 text-slate-600">คัดลอกเฉพาะตัวเลข 3 ช่อง ไม่มีหัวตารางหรือชื่อ เพื่อไม่ให้ข้อมูลเลื่อนไปผิดช่อง ให้ตรวจห้อง/วิชา/ภาคเรียนใน SGS และคลิกช่องคะแนนแถวแรกก่อนวาง ระบบไม่ส่งหรือบันทึกคะแนนเข้า SGS เอง</p>
+          <p className="border-t bg-[#faf9f5] p-4 text-xs leading-5 text-slate-600">เลือกคัดลอกทีละช่อง โดยข้อมูลจะมีชื่อและคะแนน ระบบส่วนขยายจะจับคู่ชื่อกับแถวใน SGS ให้อัตโนมัติ ครูเพียงคลิกช่องคะแนนแถวแรกของคอลัมน์ปลายทางแล้วกด Ctrl+V ตรวจสอบข้อมูลก่อนยืนยันทุกครั้ง</p>
         </section>
 
         <section className="mt-5 rounded-2xl border border-[#e2ddcf] bg-white p-4 shadow-sm sm:p-5">
