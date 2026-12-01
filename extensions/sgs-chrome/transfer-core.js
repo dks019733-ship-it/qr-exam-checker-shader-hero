@@ -1,10 +1,35 @@
 (() => {
   "use strict";
 
+  const SGS_ORIGIN = "https://sgs.bopp-obec.info";
+  const MOCK_ORIGIN = "https://ngankhongkhru-git-feature-sgs-chrome-e-c8def5-dks019733-ship-it.vercel.app";
+  const MOCK_PATH = "/dashboard/gradebook/sgs/mock";
+
   function normalizeName(value) {
     return String(value ?? "").normalize("NFKC")
-      .replace(/[\u200B-\u200D\uFEFF]/g, "")
-      .replace(/\s+/gu, " ").trim().toLocaleLowerCase("th");
+      .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
+      .replace(/\\s+/gu, " ").trim().toLocaleLowerCase("th");
+  }
+
+  function isMockTargetUrl(value) {
+    try {
+      const url = new URL(String(value));
+      return url.origin === MOCK_ORIGIN &&
+        (url.pathname === MOCK_PATH || url.pathname.startsWith(MOCK_PATH + "/"));
+    } catch {
+      return false;
+    }
+  }
+
+  function isAllowedTargetUrl(value) {
+    try {
+      const url = new URL(String(value));
+      if (url.protocol !== "https:") return false;
+      if (url.origin === SGS_ORIGIN) return url.pathname.startsWith("/sgs/");
+      return isMockTargetUrl(url.href);
+    } catch {
+      return false;
+    }
   }
 
   function matchStudentsByExactName(students, rows, columnIndex) {
@@ -43,6 +68,8 @@
 
   globalThis.SgsTransferCore = Object.freeze({
     normalizeName,
+    isMockTargetUrl,
+    isAllowedTargetUrl,
     matchStudentsByExactName
   });
 })();
