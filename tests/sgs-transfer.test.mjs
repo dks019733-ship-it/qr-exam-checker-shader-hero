@@ -15,6 +15,37 @@ test("normalizes Thai/Arabic digits, Unicode compatibility forms and whitespace"
   assert.equal(core.normalizeIdentifier(" 12  345 "), "12345");
 });
 
+test("normalizes exact student names without fuzzy matching", () => {
+  assert.equal(core.normalizeName("  เด็กหญิง  ตัวอย่าง  "), "เด็กหญิง ตัวอย่าง");
+  assert.equal(core.normalizeName("ＡＢＣ"), "abc");
+});
+
+test("matches names exactly and returns SGS row indexes even when row order differs", () => {
+  const students = [{ name: "นักเรียน ก" }, { name: "นักเรียน ข" }];
+  const rows = [["นักเรียน ข"], ["นักเรียน ก"]];
+  assert.deepEqual({ ...core.matchStudentsByExactName(students, rows, 0) },
+    { status: "matched", rowIndexes: [1, 0] });
+  assert.equal(core.matchStudentsByExactName(students, [["นักเรียน ก"], ["นักเรียน ข"]], 1).status, "not-found");
+});
+
+test("rejects duplicate source names and duplicate names in the SGS table", () => {
+  assert.equal(core.matchStudentsByExactName(
+    [{ name: "นักเรียน ก" }, { name: " นักเรียน  ก " }],
+    [["นักเรียน ก"], ["นักเรียน ข"]], 0
+  ).status, "duplicate-source-name");
+  assert.equal(core.matchStudentsByExactName(
+    [{ name: "นักเรียน ก" }, { name: "นักเรียน ข" }],
+    [["นักเรียน ก"], ["นักเรียน ก"]], 0
+  ).status, "duplicate-target-name");
+});
+
+test("rejects missing, extra and blank SGS roster rows", () => {
+  const students = [{ name: "นักเรียน ก" }, { name: "นักเรียน ข" }];
+  assert.equal(core.matchStudentsByExactName(students, [["นักเรียน ก"]], 0).status, "not-found");
+  assert.equal(core.matchStudentsByExactName(students, [["นักเรียน ก"], ["นักเรียน ค"]], 0).status, "not-found");
+  assert.equal(core.matchStudentsByExactName(students, [["นักเรียน ก"], [""]], 0).status, "missing-target-name");
+});
+
 test("matches only the teacher-selected identity column", () => {
   const rows = [["1", "12345", "นักเรียน ก"], ["2", "67890", "นักเรียน ข"]];
   assert.deepEqual({ ...core.matchStudentRow({ studentNo: "12345" }, rows, "studentNo", 1) },
@@ -88,5 +119,6 @@ test("extension manifest is valid and restricted to SGS", async () => {
   const manifest = JSON.parse(manifestText);
   assert.equal(manifest.manifest_version, 3);
   assert.ok(manifest.host_permissions.includes("https://sgs.bopp-obec.info/sgs/*"));
-  assert.deepEqual(manifest.permissions, ["activeTab", "scripting"]);
+  assert.deepEqual(manifest.permissions, []);
+  assert.deepEqual(manifest.content_scripts[0].js, ["transfer-core.js", "content.js"]);
 });
