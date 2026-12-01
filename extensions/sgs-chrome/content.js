@@ -285,9 +285,10 @@
         const score = student.scores[slot];
         if (score === null || score === undefined) {
           skipped += 1;
+          hasBlockingIssue = true;
           const item = make("div", undefined, "item");
           item.append(make("span", student.name, "name"),
-            make("span", "ไม่มีคะแนนในชุดนี้ — ไม่กรอก", "detail"));
+            make("span", "ไม่มีคะแนนในชุดนี้ — ต้องแก้ข้อมูลก่อน", "detail"));
           list.append(item);
           return;
         }
@@ -334,7 +335,7 @@
         (extraRows ? " · พบแถวที่มีรหัสเกินชุดข้อมูล " + (tableIdentityCount - expected) : "");
       warning.className = "warning" + (hasBlockingIssue ? " error" : "");
       warning.textContent = hasBlockingIssue
-        ? "จำนวนรายชื่อในตารางต้องตรงกับชุดข้อมูล และต้องจับคู่ได้ครบโดยไม่ซ้ำ ระบบจะไม่อนุญาตให้กรอกคะแนน"
+        ? "จำนวนรายชื่อต้องตรงกัน จับคู่ได้ครบโดยไม่ซ้ำ และนักเรียนทุกคนต้องมีคะแนน ระบบจะไม่อนุญาตให้กรอกเมื่อข้อมูลไม่ครบ"
         : "ตรวจสอบรายการทุกคน รวมถึงค่าก่อนและหลังกรอก หากห้อง วิชา ภาคเรียน หรือคอลัมน์ไม่ตรง ห้ามยืนยัน";
       apply.disabled = hasBlockingIssue || plan.length === 0;
     }
