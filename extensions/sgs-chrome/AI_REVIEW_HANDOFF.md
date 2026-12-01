@@ -22,7 +22,7 @@ Continue the existing implementation; do not rebuild it from scratch.
 No JSON import, extension popup, student-ID-column selection, or manual table selector is part of this UX. Do not reintroduce those steps without asking the user.
 
 ## Mock SGS Test Lab
-- Authenticated route: \`/dashboard/gradebook/sgs/mock\`, gated by the gradebook feature.
+- Public route: \`/dashboard/gradebook/sgs/mock\`, intentionally unauthenticated because it contains only synthetic fixtures and has no data-writing API. Do not add real roster/API data to this route.
 - It uses eight synthetic names and sample scores only; it does not fetch student data or call any score-writing API.
 - The normal fixture deliberately shuffles row order to verify exact-name matching instead of positional matching.
 - Failure scenarios: duplicate target name, missing roster row, unexpected name, blank name, disabled score input, and merged cell.
