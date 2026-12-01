@@ -140,34 +140,34 @@ export function SgsScorePrep() {
 
       {message && <p role="status" className="mt-4 rounded-xl border bg-white p-3 text-sm">{message}</p>}
       {loading ? <div className="mt-6 flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />กำลังโหลดคะแนน</div> : !students.length ? <div className="mt-5 rounded-2xl border bg-white p-6 text-sm">ห้องนี้ยังไม่มีรายชื่อนักเรียน</div> : <>
-        <section className="mt-5 grid gap-4 lg:grid-cols-3">
+        <section aria-label="แบ่งงานเก็บคะแนนลงช่อง SGS" className="mt-5 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {([0, 1, 2] as Slot[]).map((slot) => {
             const selected = columns.filter((column) => groups[slot].includes(column.id));
-            return <article key={slot} className="rounded-2xl border border-[#e2ddcf] bg-white p-4 shadow-sm">
-              <div className="flex items-start justify-between gap-2">
-                <div><h2 className="font-semibold">ช่อง SGS {slot + 1}</h2><p className="text-xs text-slate-500">เต็ม 10 คะแนน</p></div>
-                <span className="rounded-full bg-[#edf2e9] px-3 py-1 text-xs font-bold">{selected.length} งาน</span>
+            return <article key={slot} className="flex min-w-0 flex-col rounded-2xl border border-[#e2ddcf] bg-white p-4 shadow-[0_8px_24px_-20px_rgba(48,56,50,.35)] sm:p-5">
+              <div className="flex items-center justify-between gap-3">
+                <div><h2 className="text-base font-semibold text-[#263b2b] sm:text-lg">ช่อง SGS {slot + 1}</h2><p className="mt-0.5 text-xs text-slate-500">เต็ม 10 คะแนน</p></div>
+                <span className="shrink-0 rounded-full bg-[#edf2e9] px-3 py-1.5 text-xs font-semibold text-[#425a49]">{selected.length} งาน</span>
               </div>
-              <div className="mt-3 max-h-64 space-y-2 overflow-y-auto rounded-xl bg-[#f8f7f2] p-3">
+              <div className="mt-4 max-h-72 min-h-28 space-y-1.5 overflow-y-auto overscroll-contain rounded-2xl border border-[#ebe8de] bg-[#f8f7f2] p-2 sm:p-3">
                 {!columns.length ? <p className="text-xs text-slate-500">ไม่มีช่องคะแนนในช่วงนี้</p> : columns.map((column) => {
                   const assignedElsewhere = ([0, 1, 2] as Slot[]).some((other) => other !== slot && groups[other].includes(column.id));
-                  return <label key={column.id} className="flex cursor-pointer items-start gap-2 text-sm">
-                    <input type="checkbox" checked={groups[slot].includes(column.id)} disabled={assignedElsewhere} onChange={() => toggleColumn(slot, column.id)} className="mt-1" />
-                    <span className={assignedElsewhere ? "text-slate-400" : ""}>{column.title}<small className="block text-xs text-slate-500">เต็ม {column.maxScore} · {column.teachingAssignment?.subject.code || "ไม่ระบุวิชา"}</small></span>
+                  return <label key={column.id} className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border p-2.5 text-sm transition sm:p-3 ${groups[slot].includes(column.id) ? "border-[#b8c9b5] bg-white shadow-sm" : "border-transparent hover:border-[#dce4d9] hover:bg-white"} ${assignedElsewhere ? "cursor-not-allowed opacity-50" : ""}`}>
+                    <input type="checkbox" checked={groups[slot].includes(column.id)} disabled={assignedElsewhere} onChange={() => toggleColumn(slot, column.id)} className="mt-0.5 !h-4 !w-4 !min-w-4 shrink-0 accent-[#425a49]" />
+                    <span className="min-w-0 flex-1 break-words leading-5 text-[#354239]">{column.title}<small className="mt-0.5 block text-xs leading-4 text-slate-500">เต็ม {column.maxScore} · {column.teachingAssignment?.subject.code || "ไม่ระบุวิชา"}</small></span>
                   </label>;
                 })}
               </div>
-              <p className="mt-3 text-xs leading-5 text-slate-500">คะแนนช่องนี้ = คะแนนงานที่เลือก ÷ คะแนนเต็มรวม × 10</p>
+              <p className="mt-3 rounded-xl bg-[#f7f6f1] px-3 py-2 text-xs leading-5 text-slate-600">คะแนนช่องนี้ = คะแนนที่ได้ ÷ คะแนนเต็มรวม × 10</p>
             </article>;
           })}
         </section>
 
         <section className="mt-5 overflow-hidden rounded-2xl border border-[#e2ddcf] bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4 sm:p-5">
+          <div className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div><h2 className="font-semibold">ตรวจคะแนนก่อนคัดลอก</h2><p className="mt-1 text-xs text-slate-500">{data?.classroom?.name} · {students.length} คน · เรียงตามเลขที่</p></div>
-            {([0, 1, 2] as Slot[]).map((slot) => <button key={slot} onClick={() => void copySgsSlot(slot)} disabled={groups[slot].length === 0} className="inline-flex items-center gap-2 rounded-xl border border-[#425a49] px-3 py-2.5 text-sm font-semibold text-[#425a49] disabled:opacity-40"><Copy className="h-4 w-4" />คัดลอกช่อง {slot + 1} พร้อมชื่อ</button>)}
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">{([0, 1, 2] as Slot[]).map((slot) => <button key={slot} onClick={() => void copySgsSlot(slot)} disabled={groups[slot].length === 0} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#425a49] px-3 py-2.5 text-sm font-semibold text-[#425a49] transition hover:bg-[#f2f6f0] disabled:cursor-not-allowed disabled:opacity-40"><Copy className="h-4 w-4" />คัดลอกช่อง {slot + 1} พร้อมชื่อ</button>)}</div>
           </div>
-          <div className="max-w-full overflow-x-auto">
+          <div className="hidden max-w-full overflow-x-auto sm:block">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-[#f4f2eb] text-xs text-slate-600"><tr><th className="p-3">เลขที่</th><th className="min-w-48 p-3">นักเรียน</th>{([0, 1, 2] as Slot[]).map((slot) => <th key={slot} className="min-w-28 p-3">ช่อง {slot + 1}<br/>เต็ม 10</th>)}</tr></thead>
               <tbody>{students.map((student) => <tr key={student.id} className="border-t">
@@ -176,24 +176,34 @@ export function SgsScorePrep() {
               </tr>)}</tbody>
             </table>
           </div>
+          <div className="space-y-2 p-3 sm:hidden">{students.map((student) => <article key={student.id} className="rounded-xl border border-[#e9e5db] bg-white p-3">
+            <div className="mb-2 flex items-start justify-between gap-3"><span className="text-xs text-slate-500">เลขที่ {student.rollNo || student.studentNo}</span><span className="min-w-0 break-words text-right text-sm font-medium text-[#303832]">{student.name}</span></div>
+            <div className="grid grid-cols-3 gap-2">{([0, 1, 2] as Slot[]).map((slot) => <div key={slot} className="rounded-lg bg-[#f7f6f1] px-2 py-2 text-center"><span className="block text-[10px] text-slate-500">ช่อง {slot + 1}</span><strong className="text-sm tabular-nums">{scoreText(scoreForSlot(student, slot)) || "—"} / 10</strong></div>)}</div>
+          </article>)}</div>
           <p className="border-t bg-[#faf9f5] p-4 text-xs leading-5 text-slate-600">เลือกคัดลอกทีละช่อง โดยข้อมูลจะมีชื่อและคะแนน ระบบส่วนขยายจะจับคู่ชื่อกับแถวใน SGS ให้อัตโนมัติ ครูเพียงคลิกช่องคะแนนแถวแรกของคอลัมน์ปลายทางแล้วกด Ctrl+V ตรวจสอบข้อมูลก่อนยืนยันทุกครั้ง</p>
         </section>
 
         <section className="mt-5 rounded-2xl border border-[#e2ddcf] bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div><h2 className="font-semibold">คะแนนพฤติกรรมและกิจกรรม (ถ้าต้องการ)</h2><p className="mt-1 text-xs text-slate-500">กรอกคะแนนเรียงตามนักเรียน แล้วคัดลอกแยกไปวางในหน้าที่ตรงกันของ SGS</p></div>
-            <div className="flex flex-wrap gap-3 text-sm">
-              <label className="flex items-center gap-2"><input type="checkbox" checked={includeBehavior} onChange={(event) => setIncludeBehavior(event.target.checked)} />พฤติกรรม</label>
-              <label className="flex items-center gap-2"><input type="checkbox" checked={includeActivity} onChange={(event) => setIncludeActivity(event.target.checked)} />กิจกรรม</label>
+            <div className="flex flex-wrap gap-2 text-sm">
+              <label className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e9e5db] px-3"><input className="!h-4 !w-4 !min-w-4 accent-[#425a49]" type="checkbox" checked={includeBehavior} onChange={(event) => setIncludeBehavior(event.target.checked)} />พฤติกรรม</label>
+              <label className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e9e5db] px-3"><input className="!h-4 !w-4 !min-w-4 accent-[#425a49]" type="checkbox" checked={includeActivity} onChange={(event) => setIncludeActivity(event.target.checked)} />กิจกรรม</label>
             </div>
           </div>
-          {(includeBehavior || includeActivity) && <div className="mt-4 max-w-full overflow-x-auto"><table className="min-w-full text-left text-sm">
+          {(includeBehavior || includeActivity) && <div className="mt-4 hidden max-w-full overflow-x-auto sm:block"><table className="min-w-full text-left text-sm">
             <thead className="bg-[#f4f2eb] text-xs"><tr><th className="p-3">เลขที่</th><th className="p-3">นักเรียน</th>{includeBehavior && <th className="min-w-32 p-3">พฤติกรรม</th>}{includeActivity && <th className="min-w-32 p-3">กิจกรรม</th>}</tr></thead>
             <tbody>{students.map((student) => <tr key={student.id} className="border-t"><td className="p-3">{student.rollNo || student.studentNo}</td><td className="p-3">{student.name}</td>
               {includeBehavior && <td className="p-2"><input aria-label={"คะแนนพฤติกรรม " + student.name} type="number" min="0" step="0.01" className="w-28 rounded-lg border px-3 py-2" value={extraScores[student.id]?.behavior || ""} onChange={(event) => setExtraScores((current) => ({ ...current, [student.id]: { behavior: event.target.value, activity: current[student.id]?.activity || "" } }))} /></td>}
               {includeActivity && <td className="p-2"><input aria-label={"คะแนนกิจกรรม " + student.name} type="number" min="0" step="0.01" className="w-28 rounded-lg border px-3 py-2" value={extraScores[student.id]?.activity || ""} onChange={(event) => setExtraScores((current) => ({ ...current, [student.id]: { behavior: current[student.id]?.behavior || "", activity: event.target.value } }))} /></td>}
             </tr>)}</tbody>
-          </table><div className="flex flex-wrap gap-2 border-t p-3">
+          </table></div>
+          <div className="mt-4 space-y-2 sm:hidden">{students.map((student) => <article key={student.id} className="grid grid-cols-[minmax(0,1fr)_minmax(92px,auto)_minmax(92px,auto)] items-center gap-2 rounded-xl border p-2.5">
+            <div className="min-w-0"><span className="block text-[10px] text-slate-500">เลขที่ {student.rollNo || student.studentNo}</span><span className="block break-words text-xs font-medium">{student.name}</span></div>
+            {includeBehavior && <input aria-label={"คะแนนพฤติกรรม " + student.name} type="number" min="0" step="0.01" placeholder="พฤติกรรม" className="!min-w-0 rounded-lg border px-2 py-2 text-xs" value={extraScores[student.id]?.behavior || ""} onChange={(event) => setExtraScores((current) => ({ ...current, [student.id]: { behavior: event.target.value, activity: current[student.id]?.activity || "" } }))} />}
+            {includeActivity && <input aria-label={"คะแนนกิจกรรม " + student.name} type="number" min="0" step="0.01" placeholder="กิจกรรม" className="!min-w-0 rounded-lg border px-2 py-2 text-xs" value={extraScores[student.id]?.activity || ""} onChange={(event) => setExtraScores((current) => ({ ...current, [student.id]: { behavior: current[student.id]?.behavior || "", activity: event.target.value } }))} />}
+          </article>)}</div>
+          <div className="flex flex-wrap gap-2 border-t p-3">
             {includeBehavior && <button onClick={() => copyExtra("behavior")} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><Copy className="h-4 w-4" />คัดลอกพฤติกรรม</button>}
             {includeActivity && <button onClick={() => copyExtra("activity")} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><Copy className="h-4 w-4" />คัดลอกกิจกรรม</button>}
           </div></div>}
