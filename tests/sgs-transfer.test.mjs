@@ -26,7 +26,7 @@ test("matches names exactly and returns SGS row indexes even when row order diff
   const result = core.matchStudentsByExactName(students, rows, 0);
   assert.equal(result.status, "matched");
   assert.deepEqual(Array.from(result.rowIndexes), [1, 0]);
-  assert.equal(core.matchStudentsByExactName(students, [["นักเรียน ก"], ["นักเรียน ข"]], 1).status, "not-found");
+  assert.equal(core.matchStudentsByExactName(students, [["นักเรียน ก"], ["นักเรียน ข"]], 1).status, "missing-target-name");
 });
 
 test("rejects duplicate source names and duplicate names in the SGS table", () => {
