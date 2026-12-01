@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SGS Score Transfer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "วางคะแนนพร้อมชื่อจากเว็บสมุดคะแนนลง SGS โดยจับคู่ชื่อนักเรียนอัตโนมัติ",
   "permissions": [],
   "host_permissions": [
@@ -10,7 +10,7 @@
   "content_scripts": [
     {
       "matches": ["https://sgs.bopp-obec.info/sgs/*"],
-      "js": ["content.js"],
+      "js": ["transfer-core.js", "content.js"],
       "run_at": "document_idle"
     }
   ],
