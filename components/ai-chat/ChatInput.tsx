@@ -40,12 +40,12 @@ export function ChatInput({ onSend, disabled }: Props) {
   }
 
   return (
-    <div className="border-t border-[#e5dfd3] bg-[#fbfaf6] p-3 sm:px-8 sm:py-4">
-      <div className="mx-auto max-w-4xl rounded-[1.65rem] border border-[#ded8ca] bg-[#fffefa] p-2 shadow-[0_4px_18px_rgba(54,63,51,0.08)] transition focus-within:border-[#98aa97] focus-within:shadow-[0_8px_28px_rgba(54,63,51,0.12)]">
+    <div className="border-t border-[#dce8df] bg-white/85 p-3 sm:px-8 sm:py-4">
+      <div className="mx-auto max-w-4xl rounded-[1.65rem] border border-[#cfe0d6] bg-white p-2 shadow-[0_4px_18px_rgba(54,63,51,0.08)] transition focus-within:border-[#6e9b7b] focus-within:ring-4 focus-within:ring-[#d6e8de]/60 focus-within:shadow-[0_8px_28px_rgba(17,42,30,0.12)]">
         {files.length > 0 && (
           <ul aria-label="ไฟล์ที่แนบ" className="flex flex-wrap gap-2 px-2 pt-2">
             {files.map((file, index) => (
-              <li key={`${file.name}-${index}`} className="flex max-w-full items-center gap-1.5 rounded-xl bg-[#f2f1e9] px-2.5 py-1.5 text-xs text-[#536352]">
+              <li key={`${file.name}-${index}`} className="flex max-w-full items-center gap-1.5 rounded-xl bg-[#edf4ef] px-2.5 py-1.5 text-xs text-[#3f604a]">
                 <FileText aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                 <span className="max-w-40 truncate">{file.name}</span>
                 <button type="button" aria-label={`นำไฟล์ ${file.name} ออก`} onClick={() => setFiles((current) => current.filter((_, fileIndex) => fileIndex !== index))} className="rounded-full p-0.5 hover:bg-white">
@@ -57,7 +57,7 @@ export function ChatInput({ onSend, disabled }: Props) {
         )}
         <div className="flex items-end gap-2">
           <input ref={fileInput} type="file" multiple accept={ACCEPTED_FILES} onChange={addFiles} className="sr-only" aria-label="เลือกไฟล์แนบ" />
-          <button type="button" onClick={() => fileInput.current?.click()} disabled={disabled || files.length >= 4} aria-label="แนบไฟล์" title="แนบ PDF, รูปภาพ, TXT หรือ CSV (ไม่เกิน 4 ไฟล์)" className="mb-0.5 rounded-full p-3 text-[#667365] transition hover:bg-[#f1f0e9] disabled:opacity-40">
+          <button type="button" onClick={() => fileInput.current?.click()} disabled={disabled || files.length >= 4} aria-label="แนบไฟล์" title="แนบ PDF, รูปภาพ, TXT หรือ CSV (ไม่เกิน 4 ไฟล์)" className="mb-0.5 rounded-full p-3 text-[#527362] transition hover:bg-[#eff5f1] disabled:opacity-40">
             <Paperclip aria-hidden="true" className="h-5 w-5" />
           </button>
           <textarea
@@ -70,20 +70,20 @@ export function ChatInput({ onSend, disabled }: Props) {
             aria-label="ข้อความถึงผู้ช่วย AI"
             className="max-h-36 min-h-12 flex-1 resize-y border-0 bg-transparent px-2 py-3 text-sm leading-6 outline-none focus:ring-0 disabled:opacity-60"
           />
-          <button onClick={handleSend} disabled={disabled || (!value.trim() && files.length === 0)} aria-label="ส่งข้อความ" title="ส่งข้อความ" className="mb-0.5 rounded-full bg-[#39483c] p-3 text-white transition hover:bg-[#28372d] disabled:cursor-not-allowed disabled:opacity-40">
+          <button onClick={handleSend} disabled={disabled || (!value.trim() && files.length === 0)} aria-label="ส่งข้อความ" title="ส่งข้อความ" className="mb-0.5 rounded-full bg-[#143d29] p-3 text-white transition hover:bg-[#1e563b] disabled:cursor-not-allowed disabled:opacity-40">
             <Send aria-hidden="true" className="h-[18px] w-[18px]" />
           </button>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#efede6] px-2 pt-2">
-          <label className="flex items-center gap-2 text-xs font-medium text-[#687267]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e3ede7] px-2 pt-2">
+          <label className="flex items-center gap-2 text-xs font-medium text-[#526b58]">
             <span>โหมด AI</span>
-            <select value={mode} onChange={(event) => setMode(event.target.value as ChatMode)} disabled={disabled} className="rounded-full border-0 bg-[#f2f1e9] py-1.5 pl-3 pr-7 text-xs font-medium text-[#465548] outline-none focus:ring-2 focus:ring-[#98aa97]">
+            <select value={mode} onChange={(event) => setMode(event.target.value as ChatMode)} disabled={disabled} className="rounded-full border-0 bg-[#eff5f1] py-1.5 pl-3 pr-7 text-xs font-medium text-[#3b5949] outline-none focus:ring-2 focus:ring-[#91b09a]">
               <option value="chat">Gemini · แชททั่วไป</option>
               <option value="worksheet">Gemini · สร้างใบงานข้อความ</option>
               <option value="image">Gemini Nano Banana 2.1 · สร้างภาพใบงาน</option>
             </select>
           </label>
-          <span className="flex items-center gap-1 text-[10px] text-[#898c83]">
+          <span className="flex items-center gap-1 text-[10px] text-[#748378]">
             <Image aria-hidden="true" className="h-3.5 w-3.5" />
             {mode === "image" ? "แนบภาพ PNG / JPG / WebP เพื่อใช้เป็นภาพอ้างอิงได้" : "รองรับแนบ PDF / รูป / TXT / CSV"}
           </span>
