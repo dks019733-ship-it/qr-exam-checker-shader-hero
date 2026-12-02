@@ -397,7 +397,7 @@ export default function StudentPortalPage() {
 
   if (initialChecking) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#FEF5ED] p-4 text-[#242e24]">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#f4f6f2] p-4 text-[#242e24]">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#ADC2A9] border-t-transparent" />
         <p className="mt-4 text-xs font-bold text-[#5e6e5e]">กำลังเชื่อมต่อระบบข้อมูลนักเรียน...</p>
       </div>
@@ -405,7 +405,7 @@ export default function StudentPortalPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FEF5ED] text-[#242e24] font-sans selection:bg-[#D3E4CD] selection:text-[#242e24] flex flex-col justify-between p-4 sm:p-6 lg:p-8 relative overflow-hidden">
+    <div className="min-h-screen bg-[#f4f6f2] text-[#243027] font-sans selection:bg-[#d9e7d4] selection:text-[#243027] flex flex-col justify-between p-4 sm:p-6 lg:p-8 relative overflow-hidden">
       {/* Background ambient mesh glow */}
       <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-br from-[#D3E4CD]/50 via-[#ADC2A9]/20 to-transparent rounded-full blur-3xl -translate-y-1/3 translate-x-1/4 pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-[550px] h-[550px] bg-gradient-to-tr from-[#ADC2A9]/30 via-[#D3E4CD]/20 to-transparent rounded-full blur-3xl translate-y-1/3 -translate-x-1/4 pointer-events-none" />
@@ -624,12 +624,12 @@ export default function StudentPortalPage() {
               className="max-w-4xl w-full mx-auto space-y-6"
             >
               {/* Profile Card Showcase */}
-              <div className="bg-white/90 backdrop-blur-2xl rounded-[3rem] p-6 sm:p-8 border border-white shadow-[0_20px_50px_-15px_rgba(153,167,153,0.2)] flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
+              <div className="bg-white rounded-[2rem] p-5 sm:p-7 border border-[#e4ebe0] shadow-[0_16px_40px_-22px_rgba(36,48,39,0.32)] flex flex-col md:flex-row md:items-center justify-between gap-5 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-[#D3E4CD]/40 via-transparent to-transparent rounded-full blur-2xl pointer-events-none" />
 
                 <div className="flex items-center gap-5 relative z-10">
                   <div className="relative">
-                    <div className="h-16 w-16 rounded-3xl bg-gradient-to-br from-[#D3E4CD] to-[#ADC2A9] text-[#242e24] font-black flex items-center justify-center text-xl shadow-md border-2 border-white">
+                    <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-[#dce9d8] to-[#b8cbb4] text-[#242e24] font-black flex items-center justify-center text-xl shadow-md border-2 border-white">
                       {student.no ? student.no : "№"}
                     </div>
                     <span className="absolute -bottom-1 -right-1 h-5 w-5 bg-emerald-500 border-2 border-white rounded-full flex items-center justify-center text-[9px] text-white font-black">
@@ -646,7 +646,7 @@ export default function StudentPortalPage() {
                       </span>
                     </div>
                     <p className="text-xs text-[#5e6e5e] font-medium">
-                      รหัสประจำตัว: {student.id} • เลขที่ {student.no} • {student.school}
+                      รหัสประจำตัว: {student.id} <span aria-hidden="true" className="mx-1 text-[#c4cdc0]">•</span> เลขที่ {student.no}
                     </p>
                   </div>
                 </div>
@@ -671,12 +671,12 @@ export default function StudentPortalPage() {
 
                   <div
                     onClick={() => setDashTab("scores")}
-                    className="cursor-pointer bg-[#FEF5ED]/90 backdrop-blur-md px-4 py-3 rounded-2xl border border-[#ADC2A9]/30 text-center min-w-[100px] shadow-sm hover:border-[#99A799] transition"
+                    className="cursor-pointer bg-[#f7faf5] px-4 py-3 rounded-2xl border border-[#dfe8da] text-center min-w-[170px] shadow-sm hover:border-[#a3bfa0] transition"
                   >
                     <div className="text-[10px] text-[#5e6e5e] font-bold flex items-center justify-center gap-1">
                       <Trophy className="h-3 w-3 text-emerald-600" /> คะแนนเก็บรวม
                     </div>
-                    <div className="mt-0.5 text-[9px] font-semibold text-[#7b8778]">คะแนนรวมทั้งหมด (ยังไม่หาร)</div>
+                    <div className="mt-0.5 text-[9px] font-semibold text-[#7b8778]">คะแนนรวมทั้งหมดที่ยังไม่นำไปหาร</div>
                     <div className="text-xl font-black text-emerald-800 mt-0.5">{student.courseworkScore}</div>
                     <div className="mt-0.5 text-[10px] font-bold text-amber-700">คะแนนพิเศษ +{student.courseworkBonusScore} คะแนน</div>
                   </div>
@@ -907,7 +907,7 @@ export default function StudentPortalPage() {
                         const formatScore = (value: number) => Number(value.toFixed(2)).toString();
 
                         return (
-                          <article key={score.subject + idx} className="overflow-hidden rounded-3xl border border-[#e4e8dd] bg-white shadow-[0_8px_28px_-18px_rgba(36,46,36,0.3)]">
+                          <article key={score.subject + idx} className="overflow-hidden rounded-2xl border border-[#e4e8dd] bg-white shadow-[0_10px_28px_-20px_rgba(36,46,36,0.28)]">
                             <header className="flex flex-col gap-4 border-b border-[#e8ece4] bg-gradient-to-r from-white via-[#fbfaf6] to-[#f4f6f0] p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                               <div className="min-w-0">
                                 <span className="mb-2 inline-flex rounded-full bg-[#edf2e9] px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#52664f]">รายวิชา</span>
@@ -916,7 +916,7 @@ export default function StudentPortalPage() {
                               </div>
                               <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#dfe8d9] bg-white px-4 py-3 shadow-sm sm:min-w-52">
                                 <div>
-                                  <p className="text-[10px] font-bold text-[#788276]">คะแนนรวมทั้งหมด · ยังไม่หาร</p>
+                                  <p className="text-[10px] font-bold text-[#788276]">คะแนนรวมทั้งหมดที่ยังไม่นำไปหาร</p>
                                   <p className="mt-0.5 text-xl font-black tracking-tight text-[#315c43]">{score.coursework}</p>
                                 </div>
                                 {score.courseworkBonus > 0 && (
