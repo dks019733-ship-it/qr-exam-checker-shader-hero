@@ -195,9 +195,13 @@ export default function StudentPortalPage() {
 
     try {
       // Load the student dashboard and assignment list concurrently to avoid a network waterfall.
-      const [res, taskResponse] = await Promise.all([
+      const dismissalRequest = hasShownWelcomeRef.current
+        ? Promise.resolve(null)
+        : fetch("/api/student/welcome-dismissal", { cache: "no-store" }).catch(() => null);
+      const [res, taskResponse, dismissalResponse] = await Promise.all([
         fetch("/api/student/portal", { cache: "no-store" }),
         fetch("/api/student/assignments", { cache: "no-store" }).catch(() => null),
+        dismissalRequest,
       ]);
       if (res.status === 401) {
         setStudent(null);
@@ -281,15 +285,10 @@ export default function StudentPortalPage() {
           hasShownWelcomeRef.current = true;
 
           // The dismissal is stored server-side so it follows the student across devices.
-          try {
-            const dismissalResponse = await fetch("/api/student/welcome-dismissal", { cache: "no-store" });
-            if (dismissalResponse.ok) {
-              const dismissalData = await dismissalResponse.json();
-              if (!dismissalData.dismissed) setWelcomeMessage(nextMessage);
-            } else if (dismissalResponse.status !== 401) {
-              setWelcomeMessage(nextMessage);
-            }
-          } catch {
+          if (dismissalResponse?.ok) {
+            const dismissalData = await dismissalResponse.json();
+            if (!dismissalData.dismissed) setWelcomeMessage(nextMessage);
+          } else if (dismissalResponse?.status !== 401) {
             // Keep the portal usable during a transient network failure.
             setWelcomeMessage(nextMessage);
           }
