@@ -7,16 +7,16 @@ export function MessageBubble({ message, profile }: { message: ChatMessage; prof
 
   return (
     <div className={`flex items-end gap-2.5 ${isUser ? "justify-end" : "justify-start"}`}>
-      {!isUser && <TeacherAvatar profile={profile} size={34} />}
+      {!isUser && <TeacherAvatar profile={profile} size={38} />}
       <div className={`max-w-[min(82%,42rem)] sm:max-w-[75%] ${isUser ? "text-right" : "text-left"}`}>
-        <p className="mb-1 px-1 text-[11px] font-medium text-[#87897f]">{isUser ? "คุณครู" : profile.name}</p>
-        <div className={`whitespace-pre-wrap rounded-[1.25rem] px-4 py-3 text-sm leading-7 shadow-sm ${isUser ? "rounded-br-md bg-[#596f5d] text-white" : "rounded-bl-md border border-[#e7e1d5] bg-[#fffefa] text-[#343c35]"}`}>
+        <p className="mb-1 px-1 text-[11px] font-medium text-[#748378]">{isUser ? "คุณครู" : profile.name}</p>
+        <div className={`whitespace-pre-wrap rounded-[1.45rem] px-4 py-3.5 text-sm leading-7 shadow-[0_8px_24px_-15px_rgba(17,42,30,0.28)] ${isUser ? "rounded-br-md bg-[#143d29] text-white" : "rounded-bl-md border border-[#dce8df] bg-white text-[#243b2d]"}`}>
           {message.content}
         </div>
         {message.image && (
-          <div className="mt-2 overflow-hidden rounded-2xl border border-[#e7e1d5] bg-white p-2 shadow-sm">
+          <div className="mt-2 overflow-hidden rounded-2xl border border-[#dce8df] bg-white p-2 shadow-sm">
             <img src={`data:${message.image.mimeType};base64,${message.image.data}`} alt="ภาพประกอบใบงานที่สร้างด้วย Gemini" className="max-h-[32rem] w-full rounded-xl object-contain" />
-            <a href={`data:${message.image.mimeType};base64,${message.image.data}`} download={`worksheet-illustration.${message.image.mimeType === "image/jpeg" ? "jpg" : message.image.mimeType === "image/webp" ? "webp" : "png"}`} className="mt-2 inline-flex rounded-lg bg-[#f2f1e9] px-3 py-2 text-xs font-medium text-[#465548] hover:bg-[#e8e8dd]">
+            <a href={`data:${message.image.mimeType};base64,${message.image.data}`} download={`worksheet-illustration.${message.image.mimeType === "image/jpeg" ? "jpg" : message.image.mimeType === "image/webp" ? "webp" : "png"}`} className="mt-2 inline-flex rounded-lg bg-[#edf4ef] px-3 py-2 text-xs font-semibold text-[#3b5949] hover:bg-[#dfece3]">
               ดาวน์โหลดภาพ
             </a>
           </div>
