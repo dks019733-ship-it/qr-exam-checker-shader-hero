@@ -72,18 +72,18 @@ export default function ChatSessionPage() {
   }
 
   return (
-    <div className="flex h-[100dvh] overflow-hidden bg-[#f3f1e9] text-[#303832]">
+    <div className="flex h-[calc(100dvh-5rem)] min-h-[28rem] overflow-hidden bg-[#f7faf8] text-[#183126] lg:h-[100dvh]">
       <Sidebar sessions={sessions} activeSessionId={sessionId} onNewSession={handleNewSession} />
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex min-h-16 items-center justify-between gap-3 border-b border-[#e4dfd3] bg-[#fbfaf6] px-3 pl-28 sm:px-6 sm:pl-28 md:pl-6">
-          <div className="flex min-w-0 items-center gap-3"><span className="hidden h-9 w-9 items-center justify-center rounded-xl bg-[#e7eee6] text-[#526d57] sm:flex"><Sparkles className="h-4 w-4" /></span><div className="min-w-0"><p className="truncate text-sm font-semibold text-[#39483c]">แชทกับ {profile.name}</p><p className="hidden text-xs text-[#85877f] sm:block">ผู้ช่วย AI สำหรับครู · ตรวจทานคำตอบก่อนนำไปใช้</p></div></div>
+        <header className="flex min-h-16 items-center justify-between gap-3 border-b border-[#dce8df] bg-white/90 px-3 pl-28 sm:px-6 sm:pl-28 md:pl-6">
+          <div className="flex min-w-0 items-center gap-3"><span className="hidden h-9 w-9 items-center justify-center rounded-xl bg-[#eaf3ec] text-[#286044] sm:flex"><Sparkles className="h-4 w-4" /></span><div className="min-w-0"><p className="truncate text-sm font-semibold text-[#244532]">แชทกับ {profile.name}</p><p className="hidden text-xs text-[#748378] sm:block">ผู้ช่วย AI สำหรับครู · ตรวจทานคำตอบก่อนนำไปใช้</p></div></div>
           <div className="flex shrink-0 items-center gap-2">
             <TeacherMemorySettings />
-            <Link href="/dashboard/ai/profile" className="flex items-center gap-2 rounded-xl border border-[#e1dbcf] bg-[#fffefa] py-1.5 pl-1.5 pr-3 text-xs font-medium text-[#59675c] hover:bg-[#f4f1e9]"><TeacherAvatar profile={profile} size={32} /><span className="hidden sm:inline">ตั้งค่าตัวละคร</span><UserRound className="h-3.5 w-3.5 sm:hidden" /></Link>
+            <Link href="/dashboard/ai/profile" className="flex items-center gap-2 rounded-xl border border-[#dce8df] bg-white py-1.5 pl-1.5 pr-3 text-xs font-medium text-[#526b58] hover:bg-[#eff6f1]"><TeacherAvatar profile={profile} size={32} /><span className="hidden sm:inline">ตั้งค่าตัวละคร</span><UserRound className="h-3.5 w-3.5 sm:hidden" /></Link>
           </div>
         </header>
-        <ChatWindow messages={messages} isReplying={isReplying} profile={profile} />
+        <ChatWindow messages={messages} isReplying={isReplying} profile={profile} onPrompt={(content, files, mode) => void handleSend(content, files, mode)} />
 
         {error && <p className="px-4 pb-2 text-sm text-red-600">{error}</p>}
 
