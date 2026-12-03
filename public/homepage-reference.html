@@ -375,6 +375,39 @@
         box-shadow 0.35s ease,
         background-color 0.35s ease;
     }
+    #mainNavbar nav[aria-label="เมนูหลัก"] a,
+    #mainNavbar nav[aria-label="เมนูหลัก"] button {
+      transform: translateY(0);
+      transition: color .22s ease, background-color .28s ease, transform .28s cubic-bezier(.22, 1, .36, 1), box-shadow .28s ease;
+    }
+    #mainNavbar nav[aria-label="เมนูหลัก"] a:hover,
+    #mainNavbar nav[aria-label="เมนูหลัก"] button:hover {
+      transform: translateY(-1px);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #mainNavbar nav[aria-label="เมนูหลัก"] a,
+      #mainNavbar nav[aria-label="เมนูหลัก"] button,
+      #mobileMenu {
+        transition-duration: .01ms !important;
+      }
+    }
+    #mobileMenu {
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      opacity: 0;
+      overflow: hidden;
+      transform: translateY(-8px);
+      border-color: transparent;
+      transition: max-height .34s cubic-bezier(.22, 1, .36, 1), opacity .22s ease, transform .28s cubic-bezier(.22, 1, .36, 1), padding .28s ease;
+    }
+    #mobileMenu[data-open="true"] {
+      max-height: 30rem;
+      padding-top: .75rem;
+      padding-bottom: 1.25rem;
+      opacity: 1;
+      transform: translateY(0);
+    }
     .navbar-hidden {
       transform: translateY(-105%);
       opacity: 0;
@@ -1028,9 +1061,12 @@
   <!-- ===================================================================== -->
   <div id="topStatusBar" class="bg-brand-950 dark:bg-night-950 text-white border-b border-brand-900 dark:border-brand-900/60">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 text-xs sm:text-[13px]">
-      <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-brand-800/90 border border-brand-500/40 text-brand-200 font-medium tracking-wide shrink-0">
-        <span class="w-1.5 h-1.5 rounded-full bg-brand-300 animate-pulse"></span>
-        พื้นที่ทำงานครู
+      <span id="announcementLabel" aria-live="polite" class="inline-flex max-w-full items-center gap-1.5 px-3 py-0.5 rounded-full bg-brand-800/90 border border-brand-500/40 text-brand-200 font-medium tracking-wide shrink-0">
+        <span class="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
+          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-300 opacity-70"></span>
+          <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-300"></span>
+        </span>
+        <span id="announcementMessage" class="max-w-[min(70vw,32rem)] truncate">งานของครู · ระบบพร้อมใช้งาน</span>
       </span>
       <p class="text-slate-100 text-center sm:text-left font-normal">
         จัดการห้องเรียน ข้อสอบ และคะแนนได้ในที่เดียว
@@ -1227,7 +1263,7 @@
     </div>
 
     <!-- Mobile Navigation Drawer -->
-    <div id="mobileMenu" class="hidden lg:hidden border-t border-slate-200 dark:border-brand-900/80 bg-white dark:bg-[#020E0B] px-4 pt-3 pb-5 space-y-1.5 shadow-xl">
+    <div id="mobileMenu" data-open="false" aria-hidden="true" inert class="lg:hidden border-t border-slate-200 dark:border-brand-900/80 bg-white dark:bg-[#020E0B] px-4 pt-3 pb-5 space-y-1.5 shadow-xl">
       <a href="#top" onclick="toggleMobileMenu()" class="block px-4 py-2.5 rounded-full text-sm font-semibold text-brand-900 dark:text-white bg-brand-50 dark:bg-brand-900/80">
         หน้าแรก
       </a>
@@ -2937,10 +2973,16 @@
       const openIcon = document.getElementById('menuIconOpen');
       const closeIcon = document.getElementById('menuIconClose');
       if (!menu) return;
-      const isHidden = menu.classList.toggle('hidden');
-      if (btn) btn.setAttribute('aria-expanded', String(!isHidden));
-      if (openIcon) openIcon.classList.toggle('hidden', !isHidden);
-      if (closeIcon) closeIcon.classList.toggle('hidden', isHidden);
+      const isOpening = menu.dataset.open !== 'true';
+      menu.dataset.open = String(isOpening);
+      menu.setAttribute('aria-hidden', String(!isOpening));
+      menu.inert = !isOpening;
+      if (btn) {
+        btn.setAttribute('aria-expanded', String(isOpening));
+        btn.setAttribute('aria-label', isOpening ? 'ปิดเมนูนำทาง' : 'เปิดเมนูนำทาง');
+      }
+      if (openIcon) openIcon.classList.toggle('hidden', isOpening);
+      if (closeIcon) closeIcon.classList.toggle('hidden', !isOpening);
     }
 
     function handleLoginSubmit(event) {
@@ -3806,7 +3848,7 @@
 
       const updateNavbarOnScroll = () => {
         const currentScrollY = window.scrollY;
-        const isMobileDrawerOpen = mobileMenu && !mobileMenu.classList.contains('hidden');
+        const isMobileDrawerOpen = mobileMenu?.dataset.open === 'true';
 
         if (navbar && !isMobileDrawerOpen) {
           if (currentScrollY <= TOP_REVEAL_THRESHOLD) {
@@ -3984,6 +4026,16 @@
 
       parentSignedIn = Boolean(data.signedIn);
       parentAvailability = data.availability && typeof data.availability === "object" ? data.availability : {};
+      const announcementLabel = document.getElementById("announcementLabel");
+      const announcementMessage = document.getElementById("announcementMessage");
+      if (announcementLabel && announcementMessage && data.announcement && typeof data.announcement === "object") {
+        const nextAnnouncement = data.announcement;
+        if (typeof nextAnnouncement.active === "boolean" && typeof nextAnnouncement.message === "string") {
+          announcementLabel.classList.toggle("hidden", !nextAnnouncement.active);
+          announcementMessage.textContent = nextAnnouncement.message;
+          announcementMessage.title = nextAnnouncement.message;
+        }
+      }
       document.body.dataset.signedIn = parentSignedIn ? "true" : "false";
       if (typeof data.dark === "boolean") applyThemeState(data.dark);
       if (Number.isFinite(Number(data.brightness))) setWebBrightness(Number(data.brightness), true);
