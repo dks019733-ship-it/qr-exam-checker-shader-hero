@@ -6,5 +6,6 @@ import { SgsScorePrep } from "@/components/sgs-score-prep";
 export default async function SgsScorePrepPage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/");
-  return <FeatureAvailabilityGate feature="gradebook"><SgsScorePrep /></FeatureAvailabilityGate>;
+  const canAccessTestLab = session.user.email?.trim().toLowerCase() === "dkso19733@gmail.com";
+  return <FeatureAvailabilityGate feature="gradebook"><SgsScorePrep canAccessTestLab={canAccessTestLab} /></FeatureAvailabilityGate>;
 }
