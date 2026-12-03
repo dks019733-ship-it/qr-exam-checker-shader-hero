@@ -22,15 +22,15 @@ Continue the existing implementation; do not rebuild it from scratch.
 No JSON import, extension popup, student-ID-column selection, or manual table selector is part of this UX. Do not reintroduce those steps without asking the user.
 
 ## Mock SGS Test Lab
-- Public route: \`/dashboard/gradebook/sgs/mock\`, intentionally unauthenticated because it contains only synthetic fixtures and has no data-writing API. Do not add real roster/API data to this route.
+- Owner-only route: `/dashboard/gradebook/sgs/mock`. The server calls NextAuth `auth()` and returns 404 unless the normalized signed-in Google email exactly matches the project owner's allowlisted account. The navigation link is conditionally rendered only when the server passes `canAccessTestLab=true`. Keep both protections; client-side link hiding alone is not access control.
 - It uses eight synthetic names and sample scores only; it does not fetch student data or call any score-writing API.
 - The normal fixture deliberately shuffles row order to verify exact-name matching instead of positional matching.
 - Failure scenarios: duplicate target name, missing roster row, unexpected name, blank name, disabled score input, and merged cell.
 - Mock input changes exist only in the page DOM and reset on refresh; no database or SGS server persistence is involved.
-- The extension manifest allows only the real SGS URL pattern and one exact Vercel Preview origin/path for this Mock Lab. Do not broaden the host permission to all \`*.vercel.app\` or all websites.
+- The extension manifest allows only the real SGS URL pattern and one exact Vercel Preview origin/path for this Mock Lab. Do not broaden the host permission to all `*.vercel.app` or all websites.
 - If the Preview alias changes, update manifest, core allowlist, tests, and documentation together.
 
-- The navigation link is conditionally rendered only when the server passes `canAccessTestLab=true`; retain both the UI condition and server route guard.\n\n## Non-negotiable constraints
+## Non-negotiable constraints
 1. Preserve existing gradebook calculations, filters, student ordering, and TSV clipboard workflow.
 2. Do not merge or deploy until required CI and live SGS integration tests pass.
 3. Do not create paid services, subscriptions, API usage, staging databases, or infrastructure.
