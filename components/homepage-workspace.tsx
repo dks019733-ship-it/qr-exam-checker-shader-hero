@@ -26,7 +26,7 @@ import {
 type FeatureKey = "answer_sheet" | "attendance" | "assignments" | "exams" | "gradebook" | "ai";
 type FeatureState = "AVAILABLE" | "UNAVAILABLE" | "MAINTENANCE";
 
-type Availability = Record<FeatureKey, {
+export type HomepageAvailability = Record<FeatureKey, {
   status: FeatureState;
   reason: string;
   untilAt: string | null;
@@ -46,7 +46,7 @@ type Tool = {
 
 type Props = {
   signedIn: boolean;
-  availability: Availability;
+  availability: HomepageAvailability;
   signInAction: (formData: FormData) => void | Promise<void>;
   signOutSlot?: ReactNode;
   ownerPanel?: ReactNode;
@@ -222,7 +222,7 @@ function WorkspaceAction({ signedIn, href, action, label, className }: {
 
 function StatusLabel({ feature, availability }: {
   feature?: FeatureKey;
-  availability: Availability;
+  availability: HomepageAvailability;
 }) {
   if (!feature) {
     return <span className="rounded-full border border-[#d6e8dc] bg-[#edf6ef] px-2.5 py-1 text-[10px] font-semibold text-[#286044]">พร้อมใช้งาน</span>;
