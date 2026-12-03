@@ -87,9 +87,18 @@ test("Mock Lab uses synthetic data and does not call a score-writing API", async
   assert.match(page, /disabled=\{scenario === "disabled" && index === 3\}/);
   assert.match(page, /colSpan=\{scenario === "merged" && index === 0 \? 2 : 1\}/);
 });
-test("Mock Lab route is public and has no auth or feature-gate dependency", async () => {
+test("Mock Lab route is server-restricted to the owner account", async () => {
   const route = await readFile(new URL("../app/(dashboard)/dashboard/gradebook/sgs/mock/page.tsx", import.meta.url), "utf8");
   assert.match(route, /SgsMockLab/);
-  assert.doesNotMatch(route, /auth\s*\(/);
+  assert.match(route, /await auth\\(\\)/);
+  assert.match(route, /session\\?\\.user\\?\\.email\\?\\.trim\\(\\)\\.toLowerCase\\(\\)/);
+  assert.match(route, /email !== ALLOWED_EMAIL/);
+  assert.match(route, /notFound\\(\\)/);
   assert.doesNotMatch(route, /FeatureAvailabilityGate/);
+});
+
+test("SGS Test Lab link is hidden unless the server grants owner access", async () => {
+  const page = await readFile(new URL("../components/sgs-score-prep.tsx", import.meta.url), "utf8");
+  assert.match(page, /canAccessTestLab = false/);
+  assert.match(page, /canAccessTestLab && <Link href="\\/dashboard\\/gradebook\\/sgs\\/mock"/);
 });
