@@ -45,7 +45,10 @@ Independently review PR #62 as a senior Next.js / application-security / fronten
 ## Known limitations at handoff
 - The supplied HTML loads Tailwind CSS from its CDN and Google Fonts externally, as authored in the reference. Review whether a local compiled stylesheet is required before Production.
 - The static HTML is isolated in an iframe for fidelity; a later production-hardening pass may convert it to first-class React components if the owner requests it.
-- Browser-level interaction and responsive checks are still required. A successful Next.js build alone is not sufficient.
+- Latest tested source head at handoff: `c25ba453d8ddb9fc656d43a13a59ee06c393b005`.
+- Vercel Preview deployment for that head: READY; combined Vercel status: success.
+- Guardian PR checks run #499 completed successfully: Prisma validation/migration checks, TypeScript, Guardian/OMR/attendance/concurrency/spreadsheet/Storage regression tests, and Production build all passed.
+- Browser-level interaction and responsive checks are still required. A successful build alone is not sufficient.
 
 ## Required reviewer output
 - Findings grouped by Critical / High / Medium / Low with file and line references.
