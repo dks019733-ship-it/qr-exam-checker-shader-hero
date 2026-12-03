@@ -384,6 +384,22 @@
     #mainNavbar nav[aria-label="เมนูหลัก"] button:hover {
       transform: translateY(-1px);
     }
+    .hero-tab-btn {
+      transition: color .2s ease, background-color .28s ease, transform .28s cubic-bezier(.22, 1, .36, 1), box-shadow .28s ease;
+    }
+    .hero-tab-btn:hover {
+      transform: translateY(-1px);
+    }
+    @keyframes heroPanelEnter {
+      from { opacity: 0; transform: translateY(7px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hero-panel-enter {
+      animation: heroPanelEnter .3s cubic-bezier(.22, 1, .36, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-panel-enter { animation-duration: .01ms !important; }
+    }
     @media (prefers-reduced-motion: reduce) {
       #mainNavbar nav[aria-label="เมนูหลัก"] a,
       #mainNavbar nav[aria-label="เมนูหลัก"] button,
@@ -407,11 +423,6 @@
       padding-bottom: 1.25rem;
       opacity: 1;
       transform: translateY(0);
-    }
-    .navbar-hidden {
-      transform: translateY(-105%);
-      opacity: 0;
-      pointer-events: none;
     }
     .navbar-visible {
       transform: translateY(0);
@@ -2495,7 +2506,14 @@
         const panel = document.getElementById(`hero-panel-${key}`);
         const btn = document.getElementById(`tab-btn-${key}`);
         const isActive = key === tabKey;
-        if (panel) panel.classList.toggle('hidden', !isActive);
+        if (panel) {
+          panel.classList.toggle('hidden', !isActive);
+          if (isActive) {
+            panel.classList.remove('hero-panel-enter');
+            void panel.offsetWidth;
+            panel.classList.add('hero-panel-enter');
+          }
+        }
         if (btn) {
           btn.className = isActive
             ? 'hero-tab-btn flex-1 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold bg-brand-800 text-white shadow-xs whitespace-nowrap transition-all inline-flex items-center justify-center gap-1.5'
@@ -3840,32 +3858,12 @@
 
       document.querySelectorAll('.reveal-on-scroll').forEach((el) => observer.observe(el));
 
-      // Top-Proximity Navbar Animation: Hides on scroll down, smoothly reveals only near top
+      // Keep the navigation pinned and add a soft surface shadow while scrolling.
       const navbar = document.getElementById('mainNavbar');
-      const mobileMenu = document.getElementById('mobileMenu');
-      const TOP_REVEAL_THRESHOLD = 180;
       let scrollTicking = false;
 
       const updateNavbarOnScroll = () => {
-        const currentScrollY = window.scrollY;
-        const isMobileDrawerOpen = mobileMenu?.dataset.open === 'true';
-
-        if (navbar && !isMobileDrawerOpen) {
-          if (currentScrollY <= TOP_REVEAL_THRESHOLD) {
-            // Near top of page: smoothly glide navbar back into view
-            navbar.classList.remove('navbar-hidden');
-            navbar.classList.add('navbar-visible');
-            if (currentScrollY > 24) {
-              navbar.classList.add('shadow-md');
-            } else {
-              navbar.classList.remove('shadow-md');
-            }
-          } else {
-            // Below top threshold: keep navbar smoothly tucked away
-            navbar.classList.add('navbar-hidden');
-            navbar.classList.remove('navbar-visible', 'shadow-md');
-          }
-        }
+        if (navbar) navbar.classList.toggle('shadow-md', window.scrollY > 24);
         scrollTicking = false;
       };
 
@@ -4013,11 +4011,6 @@
       });
     }
 
-    function sendHeight() {
-      const height = Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight || 0);
-      window.parent.postMessage({ type: "ngankhongkhru-height", height }, "*");
-    }
-
     window.addEventListener("message", (event) => {
       const parentOrigin = new URL(document.referrer || window.location.href).origin;
       if (event.source !== window.parent || event.origin !== parentOrigin) return;
@@ -4040,7 +4033,6 @@
       if (typeof data.dark === "boolean") applyThemeState(data.dark);
       if (Number.isFinite(Number(data.brightness))) setWebBrightness(Number(data.brightness), true);
       applyParentAvailability();
-      sendHeight();
     });
 
     const originalApplyThemeState = window.applyThemeState;
@@ -4060,11 +4052,6 @@
       };
     }
 
-    const resizeObserver = new ResizeObserver(() => requestAnimationFrame(sendHeight));
-    resizeObserver.observe(document.documentElement);
-    window.addEventListener("load", sendHeight);
-    window.addEventListener("resize", sendHeight, { passive: true });
-    requestAnimationFrame(sendHeight);
   })();
 </script>
 </body>
