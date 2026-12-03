@@ -9,11 +9,21 @@ import { getFeatureAvailabilitySnapshot } from "@/lib/feature-availability";
 async function startGoogleSignIn(formData: FormData) {
   "use server";
   const requested = formData.get("redirectTo");
-  const redirectTo =
-    typeof requested === "string" &&
-    (requested === "/" || requested === "/student" || (requested.startsWith("/dashboard/") && !requested.startsWith("//")))
-      ? requested
-      : "/";
+  const allowedRedirects = new Set([
+    "/",
+    "/student",
+    "/dashboard/classes",
+    "/dashboard/attendance",
+    "/dashboard/assignments",
+    "/dashboard/subjects",
+    "/dashboard/exams",
+    "/dashboard/scan",
+    "/dashboard/answer-sheet",
+    "/dashboard/google-forms",
+    "/dashboard/gradebook",
+    "/dashboard/ai",
+  ]);
+  const redirectTo = typeof requested === "string" && allowedRedirects.has(requested) ? requested : "/";
   await signIn("google", { redirectTo });
 }
 
