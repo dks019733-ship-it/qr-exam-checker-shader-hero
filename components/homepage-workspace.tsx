@@ -19,11 +19,23 @@ type Props = {
   ownerPanel?: ReactNode;
 };
 
+const ALLOWED_APP_ROUTES = new Set([
+  "/",
+  "/student",
+  "/dashboard/classes",
+  "/dashboard/attendance",
+  "/dashboard/assignments",
+  "/dashboard/subjects",
+  "/dashboard/exams",
+  "/dashboard/scan",
+  "/dashboard/answer-sheet",
+  "/dashboard/google-forms",
+  "/dashboard/gradebook",
+  "/dashboard/ai",
+]);
+
 function safeLocalRoute(value: unknown): string {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) return "/";
-  if (value === "/" || value === "/student") return value;
-  if (value.startsWith("/dashboard/")) return value;
-  return "/";
+  return typeof value === "string" && ALLOWED_APP_ROUTES.has(value) ? value : "/";
 }
 
 export function HomepageWorkspace({
