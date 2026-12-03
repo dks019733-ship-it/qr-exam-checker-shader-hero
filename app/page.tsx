@@ -8,8 +8,13 @@ import { getFeatureAvailabilitySnapshot } from "@/lib/feature-availability";
 
 async function startGoogleSignIn(formData: FormData) {
   "use server";
-  void formData;
-  await signIn("google", { redirectTo: "/" });
+  const requested = formData.get("redirectTo");
+  const redirectTo =
+    typeof requested === "string" &&
+    (requested === "/" || requested === "/student" || (requested.startsWith("/dashboard/") && !requested.startsWith("//")))
+      ? requested
+      : "/";
+  await signIn("google", { redirectTo });
 }
 
 export default async function HomePage() {
@@ -38,7 +43,7 @@ export default async function HomePage() {
         signedIn={signedIn}
         availability={clientAvailability as HomepageAvailability}
         signInAction={startGoogleSignIn}
-        signOutSlot={signedIn ? <SignOutButton className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-[#d2e2da] bg-white px-4 py-2 text-xs font-semibold text-[#526b58] transition hover:border-[#8ab99a] hover:bg-[#f0f7f4]" /> : undefined}
+        signOutSlot={signedIn ? <SignOutButton className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-[#d2e2da] bg-white px-4 py-2 text-xs font-semibold text-[#526b58] shadow-sm transition hover:border-[#8ab99a] hover:bg-[#f0f7f4] dark:border-[#0e513b] dark:bg-[#041712] dark:text-emerald-100 dark:hover:bg-[#06281f]" /> : undefined}
         ownerPanel={systemOwner ? <SystemGuardianPanel /> : undefined}
       />
     </>
