@@ -161,6 +161,8 @@ Only the configured `LINE_OWNER_USER_ID` can change the announcement. The public
 
 ### Automatic Vercel deployment status
 
-The `.github/workflows/site-announcement-deploy.yml` workflow listens for GitHub deployment events in the Production environment and updates the same banner to show deployment-in-progress, success, or failure. It calls the server-side endpoint with the existing `CRON_SECRET`. Add the same secret to GitHub Actions and Vercel (never commit it). This automation depends on the Vercel GitHub integration emitting Production `deployment` / `deployment_status` events; verify one real deployment in the Actions tab after setup. Preview deployments are ignored.
+The `.github/workflows/site-announcement-deploy.yml` workflow listens for GitHub deployment events in the Production environment. It reads the deployed commit title and changed paths, then publishes the project name, update/feature label, and affected areas to the same banner while deployment is in progress and after it completes. The homepage refreshes this announcement every five seconds. Preview deployments are ignored.
+
+The workflow calls the server-side endpoint with the existing `CRON_SECRET`. Add the same secret to GitHub Actions and Vercel (never commit or share it). This automation depends on the Vercel GitHub integration emitting Production `deployment` / `deployment_status` events; verify one real deployment in the Actions tab after setup.
 
 The additive migration `prisma/migrations/20261106_site_announcement/migration.sql` must be applied to the production PostgreSQL database before the feature can persist announcements. Back up and review the SQL, then apply through the project's approved Prisma migration process. Do not use `prisma db push` as a production shortcut.
