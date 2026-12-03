@@ -36,20 +36,42 @@ export function HomepageWorkspace({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const redirectRef = useRef<HTMLInputElement>(null);
+  const initializedRef = useRef(false);
   const [frameHeight, setFrameHeight] = useState(900);
 
   const sendFrameState = useCallback(() => {
+    let dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    let brightness = 100;
+    try {
+      const savedTheme = window.localStorage.getItem("ngankhongkhru-theme");
+      if (savedTheme === "dark" || savedTheme === "light") dark = savedTheme === "dark";
+      const savedBrightness = Number(window.localStorage.getItem("ngankhongkhru-brightness"));
+      if (Number.isFinite(savedBrightness) && savedBrightness >= 50 && savedBrightness <= 115) brightness = savedBrightness;
+    } catch {
+      // Use system theme and default brightness when storage is unavailable.
+    }
+    initializedRef.current = true;
     frameRef.current?.contentWindow?.postMessage({
       type: "ngankhongkhru-init",
       signedIn,
       availability,
-    }, window.location.origin);
+      dark,
+      brightness,
+    }, "*");
   }, [signedIn, availability]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.source !== frameRef.current?.contentWindow) return;
-      const data = event.data as { type?: string; height?: number; href?: string; redirectTo?: string; dark?: boolean } | null;
+      // The iframe has an opaque sandbox origin. Its WindowProxy is the trust boundary.
+      if (event.origin !== "null" || event.source !== frameRef.current?.contentWindow) return;
+      const data = event.data as {
+        type?: string;
+        height?: number;
+        href?: string;
+        redirectTo?: string;
+        dark?: boolean;
+        brightness?: number;
+      } | null;
       if (!data) return;
 
       if (data.type === "ngankhongkhru-height" && typeof data.height === "number") {
@@ -58,7 +80,24 @@ export function HomepageWorkspace({
       }
 
       if (data.type === "ngankhongkhru-theme" && typeof data.dark === "boolean") {
+        if (!initializedRef.current) return;
         document.documentElement.classList.toggle("dark", data.dark);
+        try {
+          window.localStorage.setItem("ngankhongkhru-theme", data.dark ? "dark" : "light");
+        } catch {
+          // Keep the theme for the current page session.
+        }
+        return;
+      }
+
+      if (data.type === "ngankhongkhru-brightness" && typeof data.brightness === "number") {
+        if (!initializedRef.current) return;
+        const brightness = Math.min(115, Math.max(50, Math.round(data.brightness)));
+        try {
+          window.localStorage.setItem("ngankhongkhru-brightness", String(brightness));
+        } catch {
+          // Keep the brightness for the current page session.
+        }
         return;
       }
 
@@ -97,7 +136,7 @@ export function HomepageWorkspace({
           ref={frameRef}
           src="/homepage-reference.html"
           title="งานของครู · พื้นที่ทำงานและระบบจัดการงานสอน"
-          sandbox="allow-scripts allow-same-origin allow-forms"
+          sandbox="allow-scripts allow-forms"
           onLoad={sendFrameState}
           className="block w-full border-0"
           style={{ height: frameHeight, minHeight: "100vh" }}
