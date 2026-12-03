@@ -2329,7 +2329,7 @@
     let currentToolId = null;
 
     function requestParentSignIn(redirectTo = '/') {
-      window.parent.postMessage({ type: 'ngankhongkhru-signin', redirectTo }, window.location.origin);
+      window.parent.postMessage({ type: 'ngankhongkhru-signin', redirectTo }, '*');
     }
 
     function openToolRoute(toolId) {
@@ -2342,7 +2342,7 @@
         return;
       }
       if (parentSignedIn) {
-        window.parent.postMessage({ type: 'ngankhongkhru-navigate', href: route }, window.location.origin);
+        window.parent.postMessage({ type: 'ngankhongkhru-navigate', href: route }, '*');
       } else {
         requestParentSignIn(route);
       }
@@ -2469,7 +2469,7 @@
     function applyThemeState(dark) {
       isDarkMode = dark;
       document.documentElement.classList.toggle('dark', dark);
-      window.parent.postMessage({ type: 'ngankhongkhru-theme', dark }, window.location.origin);
+      window.parent.postMessage({ type: 'ngankhongkhru-theme', dark }, '*');
       try {
         localStorage.setItem('ngankhongkhru-theme', dark ? 'dark' : 'light');
       } catch (_) {}
@@ -2595,6 +2595,7 @@
     function setWebBrightness(percent, immediate = false) {
       const clamped = Math.min(115, Math.max(50, Math.round(percent)));
       targetBrightness = clamped;
+      window.parent.postMessage({ type: 'ngankhongkhru-brightness', brightness: clamped }, '*');
       try {
         localStorage.setItem('ngankhongkhru-brightness', String(clamped));
       } catch (_) {}
@@ -2881,7 +2882,7 @@
         return;
       }
       if (id === 'studentModal') {
-        window.parent.postMessage({ type: 'ngankhongkhru-navigate', href: '/student' }, window.location.origin);
+        window.parent.postMessage({ type: 'ngankhongkhru-navigate', href: '/student' }, '*');
         return;
       }
       const modal = document.getElementById(id);
@@ -3813,11 +3814,12 @@
     (() => {
       const sendHeight = () => {
         const height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
-        window.parent.postMessage({ type: 'ngankhongkhru-height', height }, window.location.origin);
+        window.parent.postMessage({ type: 'ngankhongkhru-height', height }, '*');
       };
 
       window.addEventListener('message', (event) => {
-        if (event.source !== window.parent || event.origin !== window.location.origin) return;
+        const parentOrigin = new URL(document.referrer || window.location.href).origin;
+        if (event.source !== window.parent || event.origin !== parentOrigin) return;
         const data = event.data || {};
         if (data.type !== 'ngankhongkhru-init') return;
         parentSignedIn = Boolean(data.signedIn);
@@ -3826,6 +3828,8 @@
         document.querySelectorAll('button[onclick*="openModal(\'loginModal\')"]').forEach((button) => {
           button.classList.toggle('hidden', parentSignedIn);
         });
+        if (typeof data.dark === 'boolean') applyThemeState(data.dark);
+        if (Number.isFinite(Number(data.brightness))) setWebBrightness(Number(data.brightness), true);
         applyParentAvailability();
         sendHeight();
       });
