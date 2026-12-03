@@ -5,7 +5,31 @@ import { isValidCronSecret } from "@/lib/system-guardian";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const DEFAULT_MESSAGE = "อัปเดตระบบแล้ว · ตรวจคำตอบ Google Forms แยกห้อง พร้อมตรวจคะแนนรายข้อแบบเรียลไทม์";
+const DEFAULT_MESSAGE = "งานของครู · ระบบพร้อมใช้งาน";
+
+function cleanText(value: unknown, maxLength: number): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLength);
+}
+
+function fitMessage(parts: string[]): string {
+  const message = parts.filter(Boolean).join(" · ");
+  return Array.from(message).slice(0, 240).join("");
+}
+
+function buildReleaseMessage(input: Record<string, unknown>, state: string): string {
+  const projectName = cleanText(input.projectName, 40) || "งานของครู";
+  const releaseTitle = cleanText(input.releaseTitle, 100);
+  const releaseType = input.releaseType === "FEATURE" ? "ฟีเจอร์ใหม่" : "ปรับปรุงระบบ";
+  const rawAreas = Array.isArray(input.changedAreas) ? input.changedAreas : [];
+  const changedAreas = rawAreas.map((area) => cleanText(area, 36)).filter(Boolean).slice(0, 5);
+  const status = state === "in_progress" ? "กำลังอัปเดต" : state === "success" ? releaseType : "อัปเดตไม่สำเร็จ";
+  const parts = [projectName, status];
+  if (releaseTitle) parts.push(releaseTitle);
+  if (changedAreas.length) parts.push("ส่วนที่เปลี่ยน: " + changedAreas.join(", "));
+  if (state === "failure" || state === "error") parts.push("กำลังตรวจสอบ");
+  return fitMessage(parts);
+}
 
 export async function GET() {
   try {
@@ -33,14 +57,12 @@ export async function POST(request: Request) {
   if (!isValidCronSecret(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-
   let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
-
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
@@ -72,20 +94,21 @@ export async function POST(request: Request) {
       const previousId = BigInt(current.deploymentId);
       const incomingId = BigInt(deploymentId);
       if (incomingId < previousId) return NextResponse.json({ ok: true, ignored: "stale_deployment" });
-      if (
-        incomingId === previousId
-        && current.deploymentStatus !== "in_progress"
-        && state === "in_progress"
-      ) {
+      if (incomingId === previousId && current.deploymentStatus !== "in_progress" && state === "in_progress") {
         return NextResponse.json({ ok: true, ignored: "stale_status" });
       }
     }
 
-    const message = state === "in_progress"
-      ? "กำลังอัปเดตระบบ · กำลัง Deploy เวอร์ชันใหม่"
-      : state === "success"
-        ? DEFAULT_MESSAGE
-        : "อัปเดตระบบไม่สำเร็จ · กำลังตรวจสอบปัญหา";
+    const hasReleaseDetails = typeof input.projectName === "string"
+      || typeof input.releaseTitle === "string"
+      || Array.isArray(input.changedAreas);
+    const message = hasReleaseDetails
+      ? buildReleaseMessage(input, String(state))
+      : state === "in_progress"
+        ? "งานของครู · กำลังอัปเดตระบบ"
+        : state === "success"
+          ? DEFAULT_MESSAGE
+          : "งานของครู · อัปเดตไม่สำเร็จ · กำลังตรวจสอบ";
 
     await prisma.siteAnnouncement.upsert({
       where: { id: "global" },
@@ -107,7 +130,6 @@ export async function POST(request: Request) {
         deploymentUrl,
       },
     });
-
     return NextResponse.json({ ok: true, state });
   } catch {
     return NextResponse.json({ error: "Unable to update deployment status" }, { status: 503 });
