@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
+type HomepageAnnouncement = { active: boolean; message: string };
 type FeatureKey = "answer_sheet" | "attendance" | "assignments" | "exams" | "gradebook" | "ai";
 type FeatureState = "AVAILABLE" | "UNAVAILABLE" | "MAINTENANCE";
 
@@ -50,6 +51,40 @@ export function HomepageWorkspace({
   const redirectRef = useRef<HTMLInputElement>(null);
   const initializedRef = useRef(false);
   const [frameHeight, setFrameHeight] = useState(900);
+  const [announcement, setAnnouncement] = useState<HomepageAnnouncement>({
+    active: true,
+    message: "งานของครู · ระบบพร้อมใช้งาน",
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    const refreshAnnouncement = async () => {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const response = await fetch("/api/site-announcement", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json() as Partial<HomepageAnnouncement>;
+        if (!cancelled && typeof data.active === "boolean" && typeof data.message === "string") {
+          setAnnouncement((current) =>
+            current.active === data.active && current.message === data.message
+              ? current
+              : { active: data.active, message: data.message },
+          );
+        }
+      } catch {
+        // Keep the last announcement while the network is unavailable.
+      }
+    };
+
+    void refreshAnnouncement();
+    const interval = window.setInterval(() => void refreshAnnouncement(), 15_000);
+    window.addEventListener("focus", refreshAnnouncement);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshAnnouncement);
+    };
+  }, []);
 
   const sendFrameState = useCallback(() => {
     let dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -67,10 +102,15 @@ export function HomepageWorkspace({
       type: "ngankhongkhru-init",
       signedIn,
       availability,
+      announcement,
       dark,
       brightness,
     }, "*");
-  }, [signedIn, availability]);
+  }, [signedIn, availability, announcement]);
+
+  useEffect(() => {
+    if (frameRef.current?.contentWindow) sendFrameState();
+  }, [sendFrameState]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
