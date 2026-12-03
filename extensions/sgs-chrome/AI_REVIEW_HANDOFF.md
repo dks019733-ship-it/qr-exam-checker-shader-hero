@@ -30,7 +30,7 @@ No JSON import, extension popup, student-ID-column selection, or manual table se
 - The extension manifest allows only the real SGS URL pattern and one exact Vercel Preview origin/path for this Mock Lab. Do not broaden the host permission to all \`*.vercel.app\` or all websites.
 - If the Preview alias changes, update manifest, core allowlist, tests, and documentation together.
 
-## Non-negotiable constraints
+- The navigation link is conditionally rendered only when the server passes `canAccessTestLab=true`; retain both the UI condition and server route guard.\n\n## Non-negotiable constraints
 1. Preserve existing gradebook calculations, filters, student ordering, and TSV clipboard workflow.
 2. Do not merge or deploy until required CI and live SGS integration tests pass.
 3. Do not create paid services, subscriptions, API usage, staging databases, or infrastructure.
@@ -41,7 +41,7 @@ No JSON import, extension popup, student-ID-column selection, or manual table se
 8. Never click Save/Submit or claim server persistence from DOM input values.
 9. Preserve working code and fix root causes only.
 
-## Required work before merge
+## Current verification state (2026-12-03)\n- PR #60 head `f141106e973df7052a452d347f2db247830baad6` had a READY Vercel Preview deployment.\n- Guardian CI failed at `SGS transfer matching tests` because the test still asserted that the Mock Lab route was public after owner-only route protection was added. The regression test must assert the server-side owner guard and conditional link.\n- Keep the PR Draft; the real SGS DOM and server-side persistence remain unverified.\n\n## Required work before merge
 1. Review the complete PR diff against current \`main\`.
 2. Run \`npm ci\`, \`npm run test:sgs-transfer\`, \`npx tsc --noEmit\`, and \`npm run build\`, plus all CI regression tests. Record exact results.
 3. Test the Mock Lab on the Preview URL using Chrome with the unpacked extension. Verify normal transfer and every failure scenario.
