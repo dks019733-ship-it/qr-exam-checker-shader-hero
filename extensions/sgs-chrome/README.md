@@ -1,6 +1,6 @@
 # SGS Score Transfer (Chrome / Windows)
 
-## ทดสอบก่อน SGS เปิดจริง
+## ทดสอบก่อน SGS เปิดจริง\n\nหน้า Mock Test Lab จำกัดสิทธิ์ฝั่ง Server ให้เฉพาะบัญชีเจ้าของระบบที่ได้รับอนุญาตเท่านั้น หากใช้บัญชีอื่นหรือยังไม่ได้เข้าสู่ระบบจะไม่สามารถเปิดหน้าได้
 
 1. ดาวน์โหลด ZIP ของ branch นี้: https://github.com/dks019733-ship-it/qr-exam-checker-shader-hero/archive/refs/heads/feature/sgs-chrome-extension.zip
 2. แตกไฟล์ ZIP ไว้ในเครื่อง
