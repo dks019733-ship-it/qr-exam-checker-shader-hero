@@ -19,6 +19,8 @@ import {
   ScanLine,
   Search,
   ShieldCheck,
+  Moon,
+  Sun,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -367,6 +369,233 @@ function HeroPreview({ activeTab, onTabChange }: {
   );
 }
 
+
+function ThemeControl() {
+  const [darkMode, setDarkMode] = useState(false);
+  const [brightness, setBrightness] = useState(100);
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const longPressTimer = useRef<number | null>(null);
+  const longPressed = useRef(false);
+
+  useEffect(() => {
+    let savedTheme: string | null = null;
+    let savedBrightness = 100;
+    try {
+      savedTheme = window.localStorage.getItem("ngankhongkhru-theme");
+      const rawBrightness = Number(window.localStorage.getItem("ngankhongkhru-brightness"));
+      if (Number.isFinite(rawBrightness) && rawBrightness >= 50 && rawBrightness <= 115) {
+        savedBrightness = rawBrightness;
+      }
+    } catch {
+      // Storage can be unavailable in private browsing contexts.
+    }
+    const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+    const initialDark = savedTheme ? savedTheme === "dark" : prefersDark;
+    setDarkMode(initialDark);
+    setBrightness(savedBrightness);
+    document.documentElement.classList.toggle("dark", initialDark);
+    document.documentElement.style.setProperty("--homepage-brightness", String(Math.max(1, savedBrightness) / 100));
+  }, []);
+
+  const setWebBrightness = (value: number) => {
+    const next = Math.min(115, Math.max(50, Math.round(value)));
+    setBrightness(next);
+    document.documentElement.style.setProperty("--homepage-brightness", String(Math.max(100, next) / 100));
+    try {
+      window.localStorage.setItem("ngankhongkhru-brightness", String(next));
+    } catch {
+      // Keep the current session preference when storage is unavailable.
+    }
+  };
+
+  const toggleTheme = () => {
+    const nextDark = !darkMode;
+    const apply = () => {
+      setDarkMode(nextDark);
+      document.documentElement.classList.toggle("dark", nextDark);
+      try {
+        window.localStorage.setItem("ngankhongkhru-theme", nextDark ? "dark" : "light");
+      } catch {
+        // Theme still works for the current session.
+      }
+    };
+
+    const button = document.getElementById("homepage-theme-toggle");
+    const rect = button?.getBoundingClientRect();
+    if (rect && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      const ring = document.createElement("div");
+      ring.className = "theme-shockwave-ring";
+      ring.style.left = `${x}px`;
+      ring.style.top = `${y}px`;
+      ring.style.width = `${radius * 2}px`;
+      ring.style.height = `${radius * 2}px`;
+      document.body.appendChild(ring);
+      window.setTimeout(() => ring.remove(), 820);
+    }
+
+    if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.startViewTransition(apply);
+    } else {
+      apply();
+    }
+    setPopoverOpen(false);
+  };
+
+  return (
+    <>
+      <div
+        className="relative z-[60] shrink-0"
+        onMouseEnter={() => setPopoverOpen(true)}
+        onMouseLeave={() => setPopoverOpen(false)}
+      >
+        <button
+          id="homepage-theme-toggle"
+          type="button"
+          aria-label="สลับโหมดมืด/สว่าง หรือกดค้างเพื่อปรับความสว่าง"
+          aria-expanded={popoverOpen}
+          title="คลิกเพื่อสลับโหมดมืด/สว่าง · กดค้างเพื่อปรับความสว่าง"
+          className="theme-toggle-button inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 py-2 font-mono text-[11px] font-semibold tabular-nums transition"
+          onPointerDown={() => {
+            longPressed.current = false;
+            if (longPressTimer.current !== null) window.clearTimeout(longPressTimer.current);
+            longPressTimer.current = window.setTimeout(() => {
+              longPressed.current = true;
+              setPopoverOpen(true);
+            }, 260);
+          }}
+          onPointerUp={() => {
+            if (longPressTimer.current !== null) window.clearTimeout(longPressTimer.current);
+          }}
+          onPointerCancel={() => {
+            if (longPressTimer.current !== null) window.clearTimeout(longPressTimer.current);
+          }}
+          onClick={() => {
+            if (longPressed.current) {
+              longPressed.current = false;
+              return;
+            }
+            toggleTheme();
+          }}
+        >
+          {darkMode ? <Moon className="h-4 w-4 text-emerald-300" aria-hidden="true" /> : <Sun className="h-4 w-4 text-amber-500" aria-hidden="true" />}
+          <span>{brightness}%</span>
+        </button>
+
+        <div
+          id="brightnessPopover"
+          role="dialog"
+          aria-label="แถบปรับความสว่างหน้าเว็บ"
+          className={"theme-brightness-popover absolute right-0 mt-2.5 w-64 rounded-3xl border p-4 shadow-2xl backdrop-blur-2xl " + (popoverOpen ? "is-open" : "")}
+          onMouseEnter={() => setPopoverOpen(true)}
+          onMouseLeave={() => setPopoverOpen(false)}
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <span className="text-xs font-bold">ความสว่างหน้าเว็บ</span>
+            <span className="rounded-full px-2 py-0.5 font-mono text-xs font-bold tabular-nums">{brightness}%</span>
+          </div>
+          <input
+            type="range"
+            min="50"
+            max="115"
+            step="1"
+            value={brightness}
+            aria-label="ระดับความสว่างหน้าเว็บ"
+            onChange={(event) => setWebBrightness(Number(event.target.value))}
+            className="brightness-range w-full"
+            style={{
+              background: `linear-gradient(to right, ${darkMode ? "#34D399" : "#064E3B"} 0%, ${darkMode ? "#34D399" : "#064E3B"} ${((brightness - 50) / 65) * 100}%, ${darkMode ? "#05261D" : "#DCECE5"} ${((brightness - 50) / 65) * 100}%, ${darkMode ? "#05261D" : "#DCECE5"} 100%)`,
+            }}
+          />
+          <div className="mt-3 grid grid-cols-4 gap-1.5">
+            {[60, 80, 100, 115].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setWebBrightness(preset)}
+                className={"rounded-full py-1 font-mono text-[10px] transition " + (brightness === preset ? "bg-[#064e3b] font-semibold text-white" : "theme-brightness-preset")}
+              >
+                {preset}%
+              </button>
+            ))}
+          </div>
+          <p className="mt-2.5 text-center text-[10px]">คลิกเพื่อสลับโหมด · กดค้างหรือชี้เมาส์เพื่อปรับแสง</p>
+        </div>
+      </div>
+      {brightness < 100 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[45]"
+          style={{ backgroundColor: "#000403", opacity: ((100 - brightness) / 50) * 0.68 }}
+        />
+      )}
+      <style jsx global>{`
+        html.dark body { background: #010D0A; color: #E2F5EE; }
+        .homepage-root { filter: brightness(var(--homepage-brightness, 1)); transition: filter .24s cubic-bezier(.22,1,.36,1), background-color .24s ease, color .24s ease; }
+        html.dark .homepage-root { background: #010D0A !important; color: #E2F5EE !important; }
+        html.dark .homepage-root [class~="bg-white"],
+        html.dark .homepage-root [class*="bg-[#f"],
+        html.dark .homepage-root [class*="bg-[#e"],
+        html.dark .homepage-root [class*="bg-[#d"],
+        html.dark .homepage-root [class*="bg-[#c"],
+        html.dark .homepage-root [class*="bg-slate-50"],
+        html.dark .homepage-root [class*="bg-slate-100"] {
+          background-color: #041712 !important;
+          background-image: none !important;
+        }
+        html.dark .homepage-root [class*="text-[#"],
+        html.dark .homepage-root [class*="text-slate-"],
+        html.dark .homepage-root [class*="text-gray-"] { color: #D8EDE4 !important; }
+        html.dark .homepage-root [class*="border-[#"],
+        html.dark .homepage-root [class*="border-slate-"] { border-color: rgba(14,81,59,.72) !important; }
+        html.dark .homepage-root input,
+        html.dark .homepage-root select,
+        html.dark .homepage-root textarea {
+          color: #E2F5EE !important;
+          background-color: #020C09 !important;
+          border-color: #0E513B !important;
+        }
+        html.dark .homepage-root footer { background: #010A08 !important; border-color: rgba(6,78,59,.7) !important; }
+        html.dark .homepage-root .theme-toggle-button {
+          color: #D1FAE5; background: #041C15; border: 1px solid rgba(14,81,59,.8);
+        }
+        .theme-toggle-button { color: #064E3B; background: #F1F6F3; border: 1px solid #D2E2DA; }
+        .theme-brightness-popover {
+          z-index: 70; opacity: 0; visibility: hidden; transform: translateY(8px) scale(.96);
+          color: #0F172A; background: rgba(255,255,255,.96); border-color: rgba(226,232,240,.95);
+          transition: opacity .22s ease, transform .28s cubic-bezier(.34,1.36,.5,1), visibility 0s .22s;
+        }
+        .theme-brightness-popover.is-open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); transition-delay: 0s; }
+        html.dark .theme-brightness-popover { color: #E2F5EE; background: rgba(2,20,15,.97); border-color: rgba(14,81,59,.75); }
+        .theme-brightness-popover > div:first-child > span:last-child { background: #F0F7F4; color: #064E3B; }
+        html.dark .theme-brightness-popover > div:first-child > span:last-child { background: #02261C; color: #A7F3D0; }
+        .theme-brightness-popover p { color: #64748B; }
+        html.dark .theme-brightness-popover p { color: rgba(167,243,208,.7); }
+        .theme-brightness-preset { color: #475569; background: #F1F6F3; }
+        .theme-brightness-preset:hover { background: #DCECE5; }
+        html.dark .theme-brightness-preset { color: #A7F3D0; background: #06211A; }
+        html.dark .theme-brightness-preset:hover { background: #064E3B; }
+        .brightness-range { appearance: none; height: 6px; border-radius: 9999px; outline: none; cursor: pointer; }
+        .brightness-range::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border-radius: 9999px; background: #064E3B; border: 2.5px solid #fff; box-shadow: 0 2px 8px rgba(2,38,28,.35); }
+        html.dark .brightness-range::-webkit-slider-thumb { background: #34D399; border-color: #02261C; box-shadow: 0 0 12px rgba(52,211,153,.55); }
+        .theme-shockwave-ring {
+          position: fixed; pointer-events: none; z-index: 10000; border-radius: 9999px; border: 2.5px solid #34D399;
+          box-shadow: 0 0 36px rgba(52,211,153,.65), inset 0 0 24px rgba(52,211,153,.35);
+          transform: translate(-50%,-50%) scale(.15); animation: themeShockwave .78s cubic-bezier(.22,1,.36,1) forwards;
+        }
+        @keyframes themeShockwave { 0% { transform: translate(-50%,-50%) scale(.15); opacity:.9; } 70% { opacity:.45; } 100% { transform: translate(-50%,-50%) scale(1); opacity:0; } }
+        ::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
+        ::view-transition-new(root) { z-index:9999; }
+        @media (prefers-reduced-motion: reduce) {
+          .homepage-root, .theme-brightness-popover, .theme-shockwave-ring { transition:none !important; animation:none !important; }
+        }
+      `}</style>
+    </>
+  );
+}
+
 export function HomepageWorkspace({
   signedIn,
   availability,
@@ -414,7 +643,7 @@ export function HomepageWorkspace({
   };
 
   return (
-    <main id="top" className="min-h-screen overflow-x-hidden bg-white text-[#20382a] selection:bg-[#dcece5] selection:text-[#04392b]" style={{ backgroundColor: "#ffffff" }}>
+    <main id="top" className="homepage-root min-h-screen overflow-x-hidden bg-white text-[#20382a] selection:bg-[#dcece5] selection:text-[#04392b]" style={{ backgroundColor: "#ffffff" }}>
       <header className="sticky top-12 z-40 border-b border-[#e2e8e5]/90 bg-white/90 shadow-[0_8px_28px_-26px_rgba(2,38,28,.4)] backdrop-blur-xl">
         <div className="mx-auto flex min-h-[68px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:min-h-[74px] lg:px-8">
           <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="งานของครู หน้าแรก">
@@ -426,6 +655,8 @@ export function HomepageWorkspace({
               <span className="mt-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#16654b]">ngankhongkhru</span>
             </span>
           </Link>
+
+          <ThemeControl />
 
           <nav className="hidden items-center gap-1 rounded-full border border-[#d2e2da] bg-[#f1f6f3] p-1.5 lg:flex" aria-label="เมนูหลัก">
             <Link href="#top" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#064e3b] shadow-sm">หน้าแรก</Link>
