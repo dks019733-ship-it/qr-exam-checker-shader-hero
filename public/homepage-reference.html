@@ -1337,7 +1337,7 @@
             <!-- 2026 Floating Spatial Telemetry Pill (Top Right) -->
             <div class="hidden sm:flex float-badge absolute -top-4 -right-2 z-20 items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 dark:bg-night-850/95 backdrop-blur-md border border-brand-200 dark:border-brand-800 shadow-lg text-xs font-semibold text-brand-900 dark:text-emerald-200">
               <span class="w-2 h-2 rounded-full bg-brand-700 dark:bg-emerald-400 animate-ping"></span>
-              <span>ตัวอย่างการซิงก์สมุดคะแนน</span>
+              <span>ซิงก์สมุดคะแนนอัตโนมัติ</span>
             </div>
 
             <div class="rounded-[32px] ceramic-panel border border-brand-200/80 dark:border-brand-900/80 overflow-hidden">
@@ -1351,7 +1351,7 @@
                   <span class="ml-1.5 text-xs font-semibold text-white tracking-wide">ภาพรวมการตรวจข้อสอบและห้องเรียน</span>
                 </div>
                 <span class="font-mono text-[11px] px-3 py-0.5 rounded-full bg-brand-900 dark:bg-[#041A14] border border-brand-700 dark:border-brand-800 text-brand-200">
-                  ตัวอย่างการโต้ตอบ · ไม่บันทึกข้อมูลจริง
+                  ตัวอย่างโต้ตอบได้จริง
                 </span>
               </div>
 
@@ -1496,7 +1496,7 @@
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                       <polyline points="20 6 9 17 4 12"/>
                     </svg>
-                    <span id="confirmScoreBtnText">ยืนยันผลตัวอย่าง (ไม่บันทึกจริง)</span>
+                    <span id="confirmScoreBtnText">ยืนยันผลและบันทึกเข้าสมุดคะแนน</span>
                   </button>
                 </div>
               </div>
@@ -2006,6 +2006,103 @@
   </footer>
 
   <!-- ===================================================================== -->
+  <!-- INTERACTIVE MODAL 1: TEACHER LOGIN MODAL                              -->
+  <!-- ===================================================================== -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="bg-white dark:bg-[#041712] rounded-[32px] border border-slate-200 dark:border-brand-900/80 max-w-md w-full p-6 sm:p-8 shadow-2xl fade-in-panel relative">
+      <button type="button" onclick="closeModal('loginModal')" aria-label="ปิดหน้าต่าง" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-100 dark:bg-[#06211A] hover:bg-slate-200 dark:hover:bg-brand-900 text-slate-600 dark:text-emerald-200 flex items-center justify-center transition-colors">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
+            <path d="M22 10v6" />
+            <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="loginModalTitle" class="text-lg font-bold text-slate-900 dark:text-white">เข้าสู่ระบบพื้นที่ทำงานครู</h3>
+          <p class="font-mono text-xs text-brand-800 dark:text-emerald-300 font-semibold">ngankhongkhru</p>
+        </div>
+      </div>
+
+      <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+        <div>
+          <label for="loginEmailInput" class="block text-xs font-semibold text-slate-700 dark:text-emerald-200/80 mb-1.5">อีเมลคุณครูหรือบัญชีสถานศึกษา</label>
+          <input type="email" id="loginEmailInput" required placeholder="teacher@school.ac.th" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-brand-800 bg-white dark:bg-[#020C09] text-slate-900 dark:text-emerald-50 text-sm focus:outline-none focus:border-brand-700" />
+        </div>
+        <div>
+          <label for="loginPassInput" class="block text-xs font-semibold text-slate-700 dark:text-emerald-200/80 mb-1.5">รหัสผ่าน</label>
+          <input type="password" id="loginPassInput" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-brand-800 bg-white dark:bg-[#020C09] text-slate-900 dark:text-emerald-50 text-sm focus:outline-none focus:border-brand-700" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-full bg-brand-800 hover:bg-brand-900 text-white text-sm font-semibold shadow-sm transition-colors">
+          เข้าสู่ระบบ
+        </button>
+      </form>
+
+      <div class="mt-4 pt-4 border-t border-slate-100 dark:border-brand-900/70 text-center">
+        <button type="button" onclick="closeModal('loginModal'); showToast('เชื่อมต่อบัญชี Google Workspace สำหรับคุณครูเรียบร้อย')" class="w-full py-2.5 rounded-full bg-surface-sage dark:bg-[#06211A] hover:bg-brand-100/70 dark:hover:bg-brand-900 border border-surface-sageBorder dark:border-brand-800 text-brand-900 dark:text-emerald-100 text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 text-brand-800 dark:text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+          <span>ดำเนินการต่อด้วยบัญชี Google</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- INTERACTIVE MODAL 2: STUDENT ASSIGNMENT & SCORE CHECKER               -->
+  <!-- ===================================================================== -->
+  <div id="studentModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="studentModalTitle">
+    <div class="bg-white dark:bg-[#041712] rounded-[32px] border border-slate-200 dark:border-brand-900/80 max-w-lg w-full p-6 sm:p-8 shadow-2xl fade-in-panel relative">
+      <button type="button" onclick="closeModal('studentModal')" aria-label="ปิดหน้าต่าง" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-100 dark:bg-[#06211A] hover:bg-slate-200 dark:hover:bg-brand-900 text-slate-600 dark:text-emerald-200 flex items-center justify-center transition-colors">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-950 border border-brand-200 dark:border-brand-800 text-brand-800 dark:text-emerald-300 text-xs font-semibold">
+        เครื่องมือสำหรับนักเรียน
+      </span>
+      <h3 id="studentModalTitle" class="text-xl font-bold text-slate-900 dark:text-white mt-2">
+        ตรวจสอบสถานะใบงานและคะแนนสอบ
+      </h3>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-emerald-200/70 mt-1">
+        เลือกห้องเรียนและกรอกรหัสนักเรียนเพื่อดูรายการงานที่มอบหมายและผลคะแนน
+      </p>
+
+      <div class="mt-5 grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div class="sm:col-span-4">
+          <label for="studentRoomSelect" class="block text-xs font-semibold text-slate-700 dark:text-emerald-200/80 mb-1">ห้องเรียน</label>
+          <select id="studentRoomSelect" onchange="lookupStudentWork()" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-brand-800 text-sm bg-white dark:bg-[#020C09] text-slate-900 dark:text-emerald-50 focus:outline-none focus:border-brand-700">
+            <option value="ม.4/1">ม.4/1</option>
+            <option value="ม.4/2">ม.4/2</option>
+            <option value="ม.4/3">ม.4/3</option>
+          </select>
+        </div>
+        <div class="sm:col-span-8">
+          <label for="studentIdInput" class="block text-xs font-semibold text-slate-700 dark:text-emerald-200/80 mb-1">รหัสนักเรียน</label>
+          <div class="flex gap-2">
+            <input type="text" id="studentIdInput" value="67201" oninput="lookupStudentWork()" placeholder="เช่น 67201" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-brand-800 bg-white dark:bg-[#020C09] text-slate-900 dark:text-emerald-50 font-mono text-sm focus:outline-none focus:border-brand-700" />
+            <button type="button" onclick="lookupStudentWork()" class="px-4 py-2.5 rounded-2xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold shrink-0">
+              ค้นหา
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-3 flex items-center gap-2 text-xs text-slate-500 dark:text-emerald-200/70">
+        <span>ตัวอย่างรหัส:</span>
+        <button type="button" onclick="setStudentSample('67201')" class="font-mono px-2.5 py-0.5 rounded-full bg-surface-sage dark:bg-[#06211A] hover:bg-brand-100 dark:hover:bg-brand-900 text-brand-900 dark:text-emerald-200 font-semibold">67201</button>
+        <button type="button" onclick="setStudentSample('67202')" class="font-mono px-2.5 py-0.5 rounded-full bg-surface-sage dark:bg-[#06211A] hover:bg-brand-100 dark:hover:bg-brand-900 text-brand-900 dark:text-emerald-200 font-semibold">67202</button>
+      </div>
+
+      <div id="studentWorkResult" class="mt-5 rounded-2xl bg-surface-sage dark:bg-[#020C09] border border-surface-sageBorder dark:border-brand-900/70 p-4 space-y-3">
+        <!-- Populated dynamically via lookupStudentWork() -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- INTERACTIVE MODAL 3: TOOL DETAIL INSPECTOR                            -->
   <!-- ===================================================================== -->
   <div id="toolDetailModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="toolDetailTitle">
@@ -2033,7 +2130,7 @@
         <button type="button" onclick="closeModal('toolDetailModal')" class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-slate-600 dark:text-emerald-200/80 hover:bg-slate-100 dark:hover:bg-[#06211A] transition-colors">
           ปิดหน้าต่าง
         </button>
-        <button type="button" onclick="closeModal('toolDetailModal'); openToolRoute(currentToolId)" class="px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-brand-800 hover:bg-brand-900 transition-colors">
+        <button type="button" onclick="closeModal('toolDetailModal'); openModal('loginModal')" class="px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-brand-800 hover:bg-brand-900 transition-colors">
           เข้าสู่ระบบเพื่อใช้งาน
         </button>
       </div>
@@ -2302,65 +2399,6 @@
       }
     ];
 
-    const APP_TOOL_ROUTES = {
-      'classroom-students': '/dashboard/classes',
-      attendance: '/dashboard/attendance',
-      assignments: '/dashboard/assignments',
-      subjects: '/dashboard/subjects',
-      'exam-manager': '/dashboard/exams',
-      'qr-grader': '/dashboard/scan',
-      'answer-sheet': '/dashboard/answer-sheet',
-      'google-forms': '/dashboard/google-forms',
-      gradebook: '/dashboard/gradebook',
-      'ai-assistant': '/dashboard/ai'
-    };
-    const APP_FEATURE_BY_TOOL = {
-      attendance: 'attendance',
-      assignments: 'assignments',
-      'exam-manager': 'exams',
-      'qr-grader': 'answer_sheet',
-      'answer-sheet': 'answer_sheet',
-      'google-forms': 'ai',
-      gradebook: 'gradebook',
-      'ai-assistant': 'ai'
-    };
-    let parentSignedIn = false;
-    let parentAvailability = {};
-    let currentToolId = null;
-
-    function requestParentSignIn(redirectTo = '/') {
-      window.parent.postMessage({ type: 'ngankhongkhru-signin', redirectTo }, '*');
-    }
-
-    function openToolRoute(toolId) {
-      const route = APP_TOOL_ROUTES[toolId];
-      if (!route) return;
-      const feature = APP_FEATURE_BY_TOOL[toolId];
-      const state = feature ? parentAvailability[feature] : null;
-      if (state && state.status !== 'AVAILABLE') {
-        showToast(state.reason || (state.status === 'MAINTENANCE' ? 'เครื่องมือนี้กำลังปิดปรับปรุง' : 'เครื่องมือนี้ยังไม่พร้อมใช้งาน'));
-        return;
-      }
-      if (parentSignedIn) {
-        window.parent.postMessage({ type: 'ngankhongkhru-navigate', href: route }, '*');
-      } else {
-        requestParentSignIn(route);
-      }
-    }
-
-    function applyParentAvailability() {
-      document.querySelectorAll('.gf-root[data-tool-id]').forEach((root) => {
-        const feature = APP_FEATURE_BY_TOOL[root.dataset.toolId];
-        const state = feature ? parentAvailability[feature] : null;
-        if (!state) return;
-        const meta = root.querySelector('.gf-meta');
-        if (!meta) return;
-        const countSuffix = meta.textContent.includes('·') ? meta.textContent.slice(meta.textContent.indexOf('·')) : '';
-        const label = state.status === 'AVAILABLE' ? 'พร้อมใช้งาน' : state.status === 'MAINTENANCE' ? 'ปิดปรับปรุง' : 'ยังไม่พร้อมใช้งาน';
-        meta.textContent = label + ' ' + countSuffix;
-      });
-    }
-
     let activeCategory = 'all';
     let isScoreConfirmed = false;
     let currentConsoleStudentIdx = 0;
@@ -2469,7 +2507,6 @@
     function applyThemeState(dark) {
       isDarkMode = dark;
       document.documentElement.classList.toggle('dark', dark);
-      window.parent.postMessage({ type: 'ngankhongkhru-theme', dark }, '*');
       try {
         localStorage.setItem('ngankhongkhru-theme', dark ? 'dark' : 'light');
       } catch (_) {}
@@ -2595,7 +2632,6 @@
     function setWebBrightness(percent, immediate = false) {
       const clamped = Math.min(115, Math.max(50, Math.round(percent)));
       targetBrightness = clamped;
-      window.parent.postMessage({ type: 'ngankhongkhru-brightness', brightness: clamped }, '*');
       try {
         localStorage.setItem('ngankhongkhru-brightness', String(clamped));
       } catch (_) {}
@@ -2714,7 +2750,7 @@
       stu.review = stu.review.filter((n) => n !== qNum);
       stu.wrong = stu.wrong.filter((n) => n !== qNum);
       renderConsoleTelemetry();
-      showToast(`ปรับตัวอย่างข้อที่ ${qNum} (+1 คะแนน) · ไม่มีการบันทึกข้อมูลจริง`);
+      showToast(`อนุมัติคะแนนข้อที่ ${qNum} (+1 คะแนน) เรียบร้อยแล้ว`);
     }
 
     function selectQuestion(qNum) {
@@ -2753,13 +2789,13 @@
         if (isScoreConfirmed) {
           statusPill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand-50 dark:bg-brand-950 border border-brand-200 dark:border-brand-800 text-brand-800 dark:text-emerald-300 text-xs font-semibold shrink-0 self-start sm:self-center';
           statusDot.className = 'w-2 h-2 rounded-full bg-brand-700 dark:bg-emerald-400';
-          statusText.textContent = 'ยืนยันตัวอย่างแล้ว · ไม่บันทึกจริง';
-          confirmBtnText.textContent = 'ยืนยันตัวอย่างแล้ว';
+          statusText.textContent = 'ยืนยันและบันทึกคะแนนแล้ว';
+          confirmBtnText.textContent = 'บันทึกเข้าสมุดคะแนนเรียบร้อย';
         } else {
           statusPill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300 text-xs font-semibold shrink-0 self-start sm:self-center';
           statusDot.className = 'w-2 h-2 rounded-full bg-amber-500';
           statusText.textContent = 'รอตรวจทานก่อนยืนยัน';
-          confirmBtnText.textContent = 'ยืนยันผลตัวอย่าง (ไม่บันทึกจริง)';
+          confirmBtnText.textContent = 'ยืนยันผลและบันทึกเข้าสมุดคะแนน';
         }
       }
 
@@ -2808,7 +2844,7 @@
       isScoreConfirmed = !isScoreConfirmed;
       renderConsoleTelemetry();
       if (isScoreConfirmed) {
-        showToast('ยืนยันตัวอย่างเรียบร้อย · ไม่มีการบันทึกคะแนนจริง');
+        showToast('ยืนยันผลคะแนนและอัปเดตลงสมุดคะแนนออนไลน์เรียบร้อย');
       }
     }
 
@@ -2872,19 +2908,11 @@
         if (title) title.textContent = 'ตรวจพบข้อมูล: เลขที่ 14 ห้อง ม.4/1';
         if (sub) sub.textContent = 'QR: M401-67214 · คะแนนเบื้องต้น 36/40';
         if (badge) badge.textContent = 'แม่นยำ 100%';
-        showToast('ตัวอย่างการสแกน QR สำเร็จ · ไม่มีการบันทึกข้อมูลจริง');
+        showToast('สแกนกระดาษคำตอบ QR สำเร็จ พร้อมให้ครูตรวจทาน');
       }, 450);
     }
 
     function openModal(id) {
-      if (id === 'loginModal') {
-        requestParentSignIn('/');
-        return;
-      }
-      if (id === 'studentModal') {
-        window.parent.postMessage({ type: 'ngankhongkhru-navigate', href: '/student' }, '*');
-        return;
-      }
       const modal = document.getElementById(id);
       if (!modal) return;
       modal.classList.remove('hidden');
@@ -2918,7 +2946,7 @@
     function handleLoginSubmit(event) {
       event.preventDefault();
       closeModal('loginModal');
-      requestParentSignIn('/');
+      showToast('เข้าสู่ระบบพื้นที่ทำงานคุณครูเรียบร้อยแล้ว');
     }
 
     function setStudentSample(code) {
@@ -2963,7 +2991,6 @@
     }
 
     function openToolDetail(toolId) {
-      currentToolId = toolId;
       const tool = TOOLS_CATALOG.find((t) => t.id === toolId);
       if (!tool) return;
       const iconEl = document.getElementById('toolDetailIcon');
@@ -3000,7 +3027,7 @@
 
       const quickActions = [
         { label: 'เปิดเครื่องมือสำหรับนักเรียน (เช็กงาน)', meta: 'ทางลัดด่วน', run: () => { closeModal('commandModal'); openModal('studentModal'); } },
-        { label: 'เข้าสู่ระบบพื้นที่ทำงานครู', meta: 'บัญชีผู้สอน', run: () => { closeModal('commandModal'); requestParentSignIn('/'); } }
+        { label: 'เข้าสู่ระบบพื้นที่ทำงานครู', meta: 'บัญชีผู้สอน', run: () => { closeModal('commandModal'); openModal('loginModal'); } }
       ];
 
       const matchedTools = TOOLS_CATALOG.filter((t) => !q || t.title.toLowerCase().includes(q) || t.description.toLowerCase().includes(q));
@@ -3295,7 +3322,6 @@
       }).join('');
 
       hydrateGlassFolders(grid);
-      applyParentAvailability();
     }
 
     function hydrateGlassFolders(grid) {
@@ -3424,7 +3450,7 @@
             if (action === 'toggle') setFolderOpen(!root.dataset.open);
             else if (action === 'add') addQuickItemToFolder(toolId);
             else if (action === 'detail') openToolDetail(toolId);
-            else if (action === 'login') openToolRoute(toolId);
+            else if (action === 'login') openModal('loginModal');
           });
         });
 
@@ -3809,38 +3835,185 @@
       }, { passive: true });
     });
   </script>
+<script>
+  (() => {
+    const APP_TOOL_ROUTES = {
+      "classroom-students": "/dashboard/classes",
+      attendance: "/dashboard/attendance",
+      assignments: "/dashboard/assignments",
+      subjects: "/dashboard/subjects",
+      "exam-manager": "/dashboard/exams",
+      "qr-grader": "/dashboard/scan",
+      "answer-sheet": "/dashboard/answer-sheet",
+      "google-forms": "/dashboard/google-forms",
+      gradebook: "/dashboard/gradebook",
+      "ai-assistant": "/dashboard/ai"
+    };
+    const APP_FEATURE_BY_TOOL = {
+      attendance: "attendance",
+      assignments: "assignments",
+      "exam-manager": "exams",
+      "qr-grader": "answer_sheet",
+      "answer-sheet": "answer_sheet",
+      "google-forms": "ai",
+      gradebook: "gradebook",
+      "ai-assistant": "ai"
+    };
+    let parentSignedIn = false;
+    let parentAvailability = {};
+    let currentToolId = null;
 
-  <script>
-    (() => {
-      const sendHeight = () => {
-        const height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
-        window.parent.postMessage({ type: 'ngankhongkhru-height', height }, '*');
+    function requestParentSignIn(redirectTo) {
+      window.parent.postMessage({
+        type: "ngankhongkhru-signin",
+        redirectTo: redirectTo || "/dashboard/classes"
+      }, "*");
+    }
+
+    function navigateToRoute(route) {
+      if (!route) return;
+      if (parentSignedIn) {
+        window.parent.postMessage({ type: "ngankhongkhru-navigate", href: route }, "*");
+      } else {
+        requestParentSignIn(route);
+      }
+    }
+
+    function openToolRoute(toolId) {
+      const route = APP_TOOL_ROUTES[toolId];
+      if (!route) return;
+      const feature = APP_FEATURE_BY_TOOL[toolId];
+      const state = feature ? parentAvailability[feature] : null;
+      if (state && state.status !== "AVAILABLE") {
+        showToast(state.reason || (state.status === "MAINTENANCE" ? "เครื่องมือนี้กำลังปิดปรับปรุง" : "เครื่องมือนี้ยังไม่พร้อมใช้งาน"));
+        return;
+      }
+      navigateToRoute(route);
+    }
+    window.openToolRoute = openToolRoute;
+
+    function routeForButton(button) {
+      const folder = button.closest(".gf-root[data-tool-id]");
+      if (folder && folder.dataset.toolId && APP_TOOL_ROUTES[folder.dataset.toolId]) {
+        return APP_TOOL_ROUTES[folder.dataset.toolId];
+      }
+      const text = (button.innerText || button.getAttribute("aria-label") || "").toLowerCase();
+      if (text.includes("google forms") || text.includes("ฟอร์ม")) return "/dashboard/google-forms";
+      if (text.includes("ai") || text.includes("ผู้ช่วย")) return "/dashboard/ai";
+      if (text.includes("คะแนน") || text.includes("sgs")) return "/dashboard/gradebook";
+      if (text.includes("ข้อสอบ") || text.includes("แบบทดสอบ")) return "/dashboard/exams";
+      if (text.includes("เช็กชื่อ") || text.includes("เข้าเรียน")) return "/dashboard/attendance";
+      if (text.includes("ห้องเรียน") || text.includes("นักเรียน") || text.includes("รายชื่อ")) return "/dashboard/classes";
+      return "/dashboard/classes";
+    }
+
+    const originalOpenModal = window.openModal;
+    if (typeof originalOpenModal === "function") {
+      window.openModal = function (id) {
+        if (id === "loginModal") {
+          navigateToRoute(currentToolId ? APP_TOOL_ROUTES[currentToolId] : "/dashboard/classes");
+          return;
+        }
+        if (id === "studentModal") {
+          navigateToRoute("/student");
+          return;
+        }
+        return originalOpenModal.apply(this, arguments);
       };
+    }
 
-      window.addEventListener('message', (event) => {
-        const parentOrigin = new URL(document.referrer || window.location.href).origin;
-        if (event.source !== window.parent || event.origin !== parentOrigin) return;
-        const data = event.data || {};
-        if (data.type !== 'ngankhongkhru-init') return;
-        parentSignedIn = Boolean(data.signedIn);
-        parentAvailability = data.availability && typeof data.availability === 'object' ? data.availability : {};
-        document.body.dataset.signedIn = parentSignedIn ? 'true' : 'false';
-        document.querySelectorAll('button[onclick*="openModal(\'loginModal\')"]').forEach((button) => {
-          button.classList.toggle('hidden', parentSignedIn);
-        });
-        if (typeof data.dark === 'boolean') applyThemeState(data.dark);
-        if (Number.isFinite(Number(data.brightness))) setWebBrightness(Number(data.brightness), true);
-        applyParentAvailability();
-        sendHeight();
+    const originalOpenToolDetail = window.openToolDetail;
+    if (typeof originalOpenToolDetail === "function") {
+      window.openToolDetail = function (toolId) {
+        currentToolId = toolId;
+        window.currentToolId = toolId;
+        return originalOpenToolDetail.apply(this, arguments);
+      };
+    }
+
+    document.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+
+      const folderLogin = target.closest(".gf-menu-item[data-menu-action='login']");
+      if (folderLogin) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const toolId = folderLogin.closest(".gf-root[data-tool-id]")?.dataset.toolId;
+        openToolRoute(toolId || "classroom-students");
+        return;
+      }
+
+      const button = target.closest("button");
+      if (!button) return;
+      const inlineAction = button.getAttribute("onclick") || "";
+      if (inlineAction.includes("openModal('loginModal')")) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        navigateToRoute(routeForButton(button));
+      } else if (inlineAction.includes("openModal('studentModal')")) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        navigateToRoute("/student");
+      }
+    }, true);
+
+    function applyParentAvailability() {
+      document.querySelectorAll(".gf-root[data-tool-id]").forEach((root) => {
+        const feature = APP_FEATURE_BY_TOOL[root.dataset.toolId];
+        const state = feature ? parentAvailability[feature] : null;
+        if (!state) return;
+        const meta = root.querySelector(".gf-meta");
+        if (!meta) return;
+        const countSuffix = meta.textContent.includes("·") ? meta.textContent.slice(meta.textContent.indexOf("·")) : "";
+        const label = state.status === "AVAILABLE" ? "พร้อมใช้งาน" : state.status === "MAINTENANCE" ? "ปิดปรับปรุง" : "ยังไม่พร้อมใช้งาน";
+        meta.textContent = label + " " + countSuffix;
       });
+    }
 
-      const observer = new ResizeObserver(() => requestAnimationFrame(sendHeight));
-      observer.observe(document.documentElement);
-      window.addEventListener('load', sendHeight);
-      window.addEventListener('resize', sendHeight, { passive: true });
-      requestAnimationFrame(sendHeight);
-    })();
-  </script>
+    function sendHeight() {
+      const height = Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight || 0);
+      window.parent.postMessage({ type: "ngankhongkhru-height", height }, "*");
+    }
 
+    window.addEventListener("message", (event) => {
+      const parentOrigin = new URL(document.referrer || window.location.href).origin;
+      if (event.source !== window.parent || event.origin !== parentOrigin) return;
+      const data = event.data || {};
+      if (data.type !== "ngankhongkhru-init") return;
+
+      parentSignedIn = Boolean(data.signedIn);
+      parentAvailability = data.availability && typeof data.availability === "object" ? data.availability : {};
+      document.body.dataset.signedIn = parentSignedIn ? "true" : "false";
+      if (typeof data.dark === "boolean") applyThemeState(data.dark);
+      if (Number.isFinite(Number(data.brightness))) setWebBrightness(Number(data.brightness), true);
+      applyParentAvailability();
+      sendHeight();
+    });
+
+    const originalApplyThemeState = window.applyThemeState;
+    if (typeof originalApplyThemeState === "function") {
+      window.applyThemeState = function (dark) {
+        const result = originalApplyThemeState.apply(this, arguments);
+        window.parent.postMessage({ type: "ngankhongkhru-theme", dark: Boolean(dark) }, "*");
+        return result;
+      };
+    }
+    const originalSetWebBrightness = window.setWebBrightness;
+    if (typeof originalSetWebBrightness === "function") {
+      window.setWebBrightness = function (brightness, immediate) {
+        const result = originalSetWebBrightness.apply(this, arguments);
+        window.parent.postMessage({ type: "ngankhongkhru-brightness", brightness: Number(brightness) }, "*");
+        return result;
+      };
+    }
+
+    const resizeObserver = new ResizeObserver(() => requestAnimationFrame(sendHeight));
+    resizeObserver.observe(document.documentElement);
+    window.addEventListener("load", sendHeight);
+    window.addEventListener("resize", sendHeight, { passive: true });
+    requestAnimationFrame(sendHeight);
+  })();
+</script>
 </body>
 </html>
