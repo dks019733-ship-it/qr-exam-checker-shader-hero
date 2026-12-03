@@ -6,7 +6,6 @@ import {
   BookOpen,
   CheckCircle2,
   ClipboardList,
-  Cloud,
   FileCheck2,
   FileSpreadsheet,
   GraduationCap,
@@ -24,97 +23,34 @@ import { SiteAnnouncementBanner } from "@/components/site-announcement-banner";
 import { isSystemOwner } from "@/lib/system-guardian";
 import { getFeatureAvailabilitySnapshot, type FeatureKey } from "@/lib/feature-availability";
 
-type ToolCard = { title: string; description: string; href: string; icon: LucideIcon; feature?: FeatureKey; highlight?: boolean };
+type ToolCard = {
+  title: string;
+  description: string;
+  href: string;
+  icon: LucideIcon;
+  feature?: FeatureKey;
+  group: "ห้องเรียน" | "ข้อสอบและคะแนน" | "เครื่องมือช่วยสอน";
+  highlight?: boolean;
+};
 
 const tools: ToolCard[] = [
-  {
-    title: "จัดการห้องเรียนและนักเรียน",
-    description: "สร้างห้องเรียน นำเข้ารายชื่อ และจัดการข้อมูลนักเรียนในที่เดียว",
-    href: "/dashboard/classes",
-    icon: Users,
-  },
-  {
-    title: "เช็กชื่อเข้าเรียน",
-    description: "บันทึก มา สาย ลา ขาด แยกตามรายวิชาและวันที่ พร้อมสรุปสถานะ",
-    href: "/dashboard/attendance",
-    feature: "attendance",
-    icon: Users,
-  },
-  {
-    title: "มอบหมายและติดตามงาน",
-    description: "สร้างใบงาน เลือกวิธีส่ง ติดตามไฟล์ และตรวจงานนักเรียน",
-    href: "/dashboard/assignments",
-    feature: "assignments",
-    icon: ClipboardList,
-  },
-  {
-    title: "รายวิชาที่สอน",
-    description: "เพิ่มหลายรหัสวิชาและกำหนดห้องเรียนที่รับผิดชอบแยกตามรายวิชา",
-    href: "/dashboard/subjects",
-    icon: BookOpen,
-  },
-  {
-    title: "สร้างและจัดการข้อสอบ",
-    description: "กำหนดข้อสอบและเฉลย เพื่อเตรียมตรวจและสรุปผลคะแนน",
-    href: "/dashboard/exams",
-    feature: "exams",
-    icon: ClipboardList,
-  },
-  {
-    title: "ตรวจข้อสอบด้วย QR",
-    description: "บันทึกคำตอบ คำนวณคะแนน และตรวจทานผลก่อนยืนยัน",
-    href: "/dashboard/scan",
-    feature: "answer_sheet",
-    icon: ScanLine,
-  },
-  {
-    title: "กระดาษคำตอบ",
-    description: "ตั้งค่าข้อมูลข้อสอบ สร้าง QR และพิมพ์กระดาษคำตอบ",
-    href: "/dashboard/answer-sheet",
-    feature: "answer_sheet",
-    icon: FileCheck2,
-  },
-  {
-    title: "สมุดคะแนนออนไลน์",
-    description: "รวมคะแนนงานและข้อสอบ พร้อมจัดการคะแนนของแต่ละห้องเรียน",
-    href: "/dashboard/gradebook",
-    feature: "gradebook",
-    icon: BookOpen,
-  },
-  {
-    title: "ผู้ช่วย AI สำหรับครู",
-    description: "แชท สร้างข้อสอบ หรือร่างเอกสารการสอนให้ครูตรวจทาน",
-    href: "/dashboard/ai",
-    feature: "ai",
-    icon: Sparkles,
-    highlight: true,
-  },
-  {
-    title: "Google Forms",
-    description: "จัดการแบบทดสอบออนไลน์ สร้างฟอร์มจากข้อสอบที่ครูตรวจและอนุมัติแล้ว",
-    href: "/dashboard/google-forms",
-    feature: "ai",
-    icon: FileSpreadsheet,
-    highlight: true,
-  },
+  { title: "ห้องเรียนและนักเรียน", description: "สร้างห้อง นำเข้ารายชื่อ และค้นหาข้อมูลนักเรียน", href: "/dashboard/classes", icon: Users, group: "ห้องเรียน" },
+  { title: "เช็กชื่อเข้าเรียน", description: "บันทึกการมาเรียนย้อนหลังและดูสถานะรายห้อง", href: "/dashboard/attendance", feature: "attendance", icon: CheckCircle2, group: "ห้องเรียน" },
+  { title: "มอบหมายและติดตามงาน", description: "สร้างใบงาน มอบหมาย และติดตามการส่งงานของนักเรียน", href: "/dashboard/assignments", feature: "assignments", icon: ClipboardList, group: "เครื่องมือช่วยสอน" },
+  { title: "รายวิชาที่สอน", description: "แยกรายวิชาและห้องเรียนที่รับผิดชอบ", href: "/dashboard/subjects", icon: BookOpen, group: "ห้องเรียน" },
+  { title: "จัดการข้อสอบ", description: "สร้างข้อสอบ กำหนดเฉลย และติดตามผลตรวจ", href: "/dashboard/exams", feature: "exams", icon: FileCheck2, group: "ข้อสอบและคะแนน" },
+  { title: "ตรวจข้อสอบด้วย QR", description: "สแกนคำตอบ คำนวณคะแนน และตรวจทานก่อนยืนยัน", href: "/dashboard/scan", feature: "answer_sheet", icon: ScanLine, group: "ข้อสอบและคะแนน" },
+  { title: "กระดาษคำตอบ", description: "สร้าง QR และพิมพ์กระดาษคำตอบสำหรับห้องเรียน", href: "/dashboard/answer-sheet", feature: "answer_sheet", icon: FileCheck2, group: "ข้อสอบและคะแนน" },
+  { title: "สมุดคะแนนออนไลน์", description: "รวมคะแนนงานและข้อสอบ แยกตามห้องและรายวิชา", href: "/dashboard/gradebook", feature: "gradebook", icon: BarChart3, group: "ข้อสอบและคะแนน" },
+  { title: "Google Forms", description: "จัดการแบบทดสอบออนไลน์และนำคะแนนเข้าเกรดบุ๊ก", href: "/dashboard/google-forms", feature: "ai", icon: FileSpreadsheet, group: "ข้อสอบและคะแนน" },
+  { title: "ผู้ช่วย AI สำหรับครู", description: "ถามตอบ วางแผนการสอน และช่วยร่างใบงาน", href: "/dashboard/ai", feature: "ai", icon: Sparkles, group: "เครื่องมือช่วยสอน", highlight: true },
+  { title: "เอกสารและใบงาน", description: "สร้าง แก้ไข และดาวน์โหลดเอกสารประกอบการสอน", href: "/dashboard/documents", feature: "ai", icon: ClipboardList, group: "เครื่องมือช่วยสอน" },
 ];
 
 const workflow = [
-  {
-    title: "สร้างกระดาษคำตอบ",
-    description: "เลือกห้องเรียนและข้อสอบ แล้วสร้างใบคำตอบพร้อม QR สำหรับนักเรียน",
-    icon: FileCheck2,
-  },
-  {
-    title: "สแกนและตรวจทาน",
-    description: "บันทึกคำตอบผ่านระบบตรวจข้อสอบ และตรวจสอบรายการที่ต้องยืนยัน",
-    icon: ScanLine,
-  },
-  {
-    title: "ดูผลและจัดการคะแนน",
-    description: "ติดตามผลสอบในแท็บสรุปคะแนนภายในหน้าจัดการข้อสอบ และจัดการคะแนนต่อในสมุดคะแนน",
-    icon: BarChart3,
-  },
+  { title: "จัดข้อมูลห้องเรียน", description: "เพิ่มห้องและรายชื่อนักเรียน เพื่อใช้กับเครื่องมืออื่นต่อได้", icon: Users },
+  { title: "ทำงานสอนและข้อสอบ", description: "เลือกเครื่องมือที่ต้องการ แล้วทำงานต่อในหน้าระบบของแต่ละส่วน", icon: BookOpen },
+  { title: "ติดตามผลและคะแนน", description: "ตรวจทานผลคะแนนและดูข้อมูลรวมในสมุดคะแนนออนไลน์", icon: BarChart3 },
 ] as const;
 
 function WorkspaceLink({
@@ -138,10 +74,24 @@ function WorkspaceLink({
     );
   }
 
+  return <Link href={href} className={className}>{children}</Link>;
+}
+
+function FeatureStatus({ feature, signedIn, availability }: {
+  feature?: FeatureKey;
+  signedIn: boolean;
+  availability: Awaited<ReturnType<typeof getFeatureAvailabilitySnapshot>>;
+}) {
+  if (!feature) {
+    return <span className="rounded-full border border-[#d6e8dc] bg-[#edf6ef] px-2.5 py-1 text-[10px] font-semibold text-[#286044]">{signedIn ? "พร้อมใช้งาน" : "เข้าสู่ระบบเพื่อเริ่ม"}</span>;
+  }
+  const status = availability[feature].status;
+  const unavailable = status === "UNAVAILABLE";
+  const maintenance = status === "MAINTENANCE";
   return (
-    <Link href={href} className={className}>
-      {children}
-    </Link>
+    <span className={"rounded-full border px-2.5 py-1 text-[10px] font-semibold " + (maintenance ? "border-amber-200 bg-amber-50 text-amber-800" : unavailable ? "border-slate-200 bg-slate-100 text-slate-700" : "border-[#d6e8dc] bg-[#edf6ef] text-[#286044]")}>
+      {maintenance ? "ปิดปรับปรุง" : unavailable ? "ยังไม่พร้อมใช้งาน" : "พร้อมใช้งาน"}
+    </span>
   );
 }
 
@@ -150,247 +100,196 @@ export default async function HomePage() {
   const signedIn = Boolean(session?.user?.id);
   const systemOwner = signedIn ? await isSystemOwner() : false;
   const availability = await getFeatureAvailabilitySnapshot();
+  const groups: ToolCard["group"][] = ["ห้องเรียน", "ข้อสอบและคะแนน", "เครื่องมือช่วยสอน"];
 
   return (
-    <main className="min-h-screen bg-[#f8f7f4] text-[#1c241b]">
+    <main className="min-h-screen bg-[#f5f8f5] text-[#20382a]">
       <SiteAnnouncementBanner />
-
       <div className="sticky top-12 z-40 px-3 pt-3 sm:px-6">
-        <header className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 rounded-2xl border border-[#e5ebd0]/80 bg-white/95 px-4 shadow-[0_4px_25px_-4px_rgba(0,0,0,0.06)] backdrop-blur-xl sm:px-6">
-          <Link href="/" className="group flex shrink-0 items-center gap-3" aria-label="งานของครู หน้าแรก">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#4d5f4a] to-[#374535] text-[#d8e6d5] shadow-md shadow-[#4d5f4a]/20 transition group-hover:scale-[1.03]">
+        <header className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 rounded-2xl border border-[#e0eae1] bg-white/95 px-4 shadow-[0_8px_30px_-20px_rgba(24,55,35,0.35)] backdrop-blur-xl sm:px-6">
+          <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="งานของครู หน้าแรก">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174b34] text-white shadow-[0_8px_22px_-10px_rgba(23,75,52,0.75)]">
               <GraduationCap className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="hidden sm:flex sm:flex-col">
-              <span className="text-sm font-extrabold tracking-tight text-[#1c241b]">งานของครู</span>
-              <span className="text-[10px] font-medium text-[#5e6d5b]">ngankhongkhru</span>
+            <span>
+              <span className="block text-sm font-extrabold tracking-tight text-[#20382a]">งานของครู</span>
+              <span className="hidden text-[10px] font-medium tracking-wide text-[#718477] sm:block">NGANKHONGKHRU</span>
             </span>
           </Link>
-
-          <nav aria-label="เมนูหลัก" className="hidden items-center gap-1 md:flex">
-            <Link href="#overview" className="rounded-lg px-3 py-2 text-xs font-semibold text-[#4d5f4a] transition hover:bg-[#f0f3eb]">หน้าแรก</Link>
-            <Link href="#workflow" className="rounded-lg px-3 py-2 text-xs font-semibold text-[#5e6d5b] transition hover:bg-[#f0f3eb] hover:text-[#1c241b]">วิธีใช้งาน</Link>
-            <Link href="#tools" className="rounded-lg px-3 py-2 text-xs font-semibold text-[#5e6d5b] transition hover:bg-[#f0f3eb] hover:text-[#1c241b]">เครื่องมือ</Link>
-            <Link href="/student" className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 border border-emerald-200 transition hover:bg-emerald-100">สำหรับนักเรียน (เช็กงาน)</Link>
-            <Link href="#privacy" className="rounded-lg px-3 py-2 text-xs font-semibold text-[#5e6d5b] transition hover:bg-[#f0f3eb] hover:text-[#1c241b]">ความเป็นส่วนตัว</Link>
+          <nav aria-label="เมนูหลัก" className="hidden items-center gap-1 lg:flex">
+            <Link href="#tools" className="rounded-xl px-3 py-2 text-xs font-semibold text-[#526b58] transition hover:bg-[#f0f6f1] hover:text-[#174b34]">เครื่องมือ</Link>
+            <Link href="#workflow" className="rounded-xl px-3 py-2 text-xs font-semibold text-[#526b58] transition hover:bg-[#f0f6f1] hover:text-[#174b34]">วิธีใช้งาน</Link>
+            <Link href="/student" className="rounded-xl px-3 py-2 text-xs font-semibold text-[#526b58] transition hover:bg-[#f0f6f1] hover:text-[#174b34]">พื้นที่นักเรียน</Link>
           </nav>
-
           <div className="flex shrink-0 items-center gap-2">
-            <WorkspaceLink
-              signedIn={signedIn}
-              href="#tools"
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#4d5f4a] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#374535] sm:px-5"
-            >
-              {signedIn ? "ดูเครื่องมือ" : "เข้าสู่ระบบ"}
+            <WorkspaceLink signedIn={signedIn} href="#tools" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#174b34] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#103b28] sm:px-5">
+              {signedIn ? "เข้าใช้งาน" : "เข้าสู่ระบบ"}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </WorkspaceLink>
             {signedIn && <SignOutButton />}
           </div>
         </header>
       </div>
 
-      <div className="mx-auto max-w-7xl space-y-20 px-4 pb-14 pt-8 sm:px-6 sm:pt-10 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-20 px-4 pb-14 pt-7 sm:px-6 sm:pt-10 lg:px-8">
         {systemOwner && <SystemGuardianPanel />}
-        <section
-          id="overview"
-          aria-labelledby="hero-title"
-          className="relative isolate scroll-mt-28 overflow-hidden rounded-[2rem] border border-[#a3bfa0]/30 bg-gradient-to-br from-white via-[#f9faf7] to-[#e8efe7] p-6 shadow-xl shadow-[#4d5f4a]/5 sm:rounded-[2.5rem] sm:p-10 lg:p-14"
-        >
-          <div className="pointer-events-none absolute -left-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#d8e6d5]/50 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-40 -right-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#a3bfa0]/25 blur-3xl" />
-
-          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        <section id="overview" aria-labelledby="hero-title" className="relative isolate scroll-mt-28 overflow-hidden rounded-[2rem] border border-[#dbe9dd] bg-white shadow-[0_24px_80px_-48px_rgba(25,65,40,0.4)] sm:rounded-[2.5rem]">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={{ backgroundImage: "radial-gradient(circle at 80% 10%, rgba(191, 226, 199, .55), transparent 34%), radial-gradient(circle at 10% 100%, rgba(224, 241, 227, .72), transparent 38%), linear-gradient(135deg, #ffffff 0%, #fbfefb 55%, #f1f8f2 100%)" }} />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.13]" style={{ backgroundImage: "linear-gradient(rgba(40,96,68,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(40,96,68,.18) 1px, transparent 1px)", backgroundSize: "38px 38px", maskImage: "linear-gradient(to bottom right, black, transparent 65%)" }} />
+          <div className="grid items-center gap-10 p-6 sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-14">
             <div className="space-y-7 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#a3bfa0]/40 bg-white/70 px-3.5 py-1.5 text-xs font-semibold text-[#4d5f4a] shadow-sm">
-                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                พื้นที่ทำงานสำหรับคุณครู
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#cfe3d3] bg-white/80 px-3.5 py-1.5 text-[11px] font-bold tracking-wide text-[#286044] shadow-sm">
+                <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#61a879] opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#328454]" /></span>
+                พื้นที่ทำงานดิจิทัลสำหรับคุณครู
               </div>
-              <div className="space-y-3">
-                <h1 id="hero-title" className="max-w-3xl text-4xl font-extrabold leading-[1.12] tracking-tight text-[#1c241b] sm:text-5xl lg:text-6xl">
-                  จัดการ{" "}
-                  <span className="font-serif font-semibold italic text-[#5c7057]">งานของครู</span>
-                  <span className="mt-2 block text-3xl font-light leading-tight text-[#4d5f4a] sm:text-4xl lg:text-5xl">
-                    ให้ง่าย รวดเร็ว และเป็นระบบ
-                  </span>
+              <div>
+                <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-[#6b9876]">TEACHER WORKSPACE</p>
+                <h1 id="hero-title" className="max-w-3xl text-4xl font-extrabold leading-[1.12] tracking-tight text-[#183d2b] sm:text-5xl lg:text-6xl">
+                  งานสอนเป็นระบบ
+                  <span className="mt-2 block bg-gradient-to-r from-[#174b34] via-[#2d8050] to-[#7eb58a] bg-clip-text text-transparent">เริ่มได้ในหน้าเดียว</span>
                 </h1>
               </div>
-              <p className="max-w-xl text-sm leading-7 text-[#5e6d5b] sm:text-base">
-                จัดการห้องเรียนและข้อสอบ สร้างกระดาษคำตอบพร้อม QR ตรวจคะแนน และดูรายงานในหน้าจัดการข้อสอบ พร้อมผู้ช่วย AI สำหรับงานสอน
+              <p className="max-w-xl text-sm leading-7 text-[#5c7162] sm:text-base">
+                จัดการห้องเรียน เช็กชื่อ สร้างข้อสอบ ตรวจคำตอบ และดูคะแนนได้ในพื้นที่เดียว พร้อมผู้ช่วย AI สำหรับงานสอน
               </p>
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <WorkspaceLink
-                  signedIn={signedIn}
-                  href={signedIn ? "#tools" : "/"}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#4d5f4a] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#4d5f4a]/20 transition hover:bg-[#374535]"
-                >
-                  {signedIn ? "เลือกเครื่องมือที่ต้องการ" : "เริ่มใช้งาน"}
+              <div className="flex flex-wrap items-center gap-3">
+                <WorkspaceLink signedIn={signedIn} href="#tools" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#174b34] px-6 py-3 text-sm font-bold text-white shadow-[0_12px_30px_-15px_rgba(23,75,52,0.75)] transition hover:-translate-y-0.5 hover:bg-[#103b28]">
+                  {signedIn ? "ไปยังเครื่องมือ" : "เริ่มใช้งาน"}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </WorkspaceLink>
-                <Link
-                  href="#tools"
-                  className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[#a3bfa0] bg-white/80 px-6 py-3 text-sm font-semibold text-[#2d3a2b] transition hover:bg-[#d8e6d5]/40"
-                >
-                  ดูเครื่องมือทั้งหมด
+                <Link href="#tools" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#cfe0d3] bg-white/80 px-6 py-3 text-sm font-semibold text-[#345443] transition hover:border-[#91b99a] hover:bg-[#f1f8f2]">
+                  สำรวจเครื่องมือ
                 </Link>
               </div>
-              <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs font-medium text-[#5e6d5b]">
-                <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-[#4d5f4a]" aria-hidden="true" />ครูตรวจทานผลได้ก่อนยืนยัน</span>
-                <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-[#4d5f4a]" aria-hidden="true" />ออกแบบโดยคำนึงถึงความเป็นส่วนตัว</span>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs font-medium text-[#607466]">
+                <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-[#328454]" aria-hidden="true" />ครูตรวจทานผลก่อนบันทึก</span>
+                <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-[#328454]" aria-hidden="true" />ข้อมูลแยกตามบัญชีผู้ใช้</span>
               </div>
             </div>
 
             <div className="lg:col-span-5">
-              <div className="relative rounded-[1.75rem] border border-white bg-white/90 p-4 shadow-2xl shadow-[#344a3b]/10 ring-1 ring-[#a3bfa0]/30 backdrop-blur-xl sm:p-5">
-                <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#a3bfa0]/20 pb-4">
+              <div className="relative rounded-[1.75rem] border border-[#d5e7d9] bg-white/90 p-4 shadow-[0_24px_70px_-35px_rgba(27,76,47,0.42)] backdrop-blur-xl sm:p-5">
+                <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#e5eee6] pb-4">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#d8e6d5] text-[#4d5f4a]">
-                      <GraduationCap className="h-6 w-6" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-bold text-[#1c241b]">ภาพรวมการตรวจข้อสอบ</p>
-                      <p className="text-xs text-[#5e6d5b]">ตัวอย่างหน้าสรุปผล</p>
-                    </div>
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e8f3ea] text-[#286044]"><GraduationCap className="h-6 w-6" aria-hidden="true" /></span>
+                    <div><p className="text-sm font-bold text-[#244532]">พื้นที่ทำงานของครู</p><p className="text-xs text-[#76877b]">จัดการงานได้เป็นหมวดหมู่</p></div>
                   </div>
-                  <span className="rounded-full bg-[#f0f3eb] px-2.5 py-1 text-[10px] font-bold text-[#4d5f4a]">ตัวอย่าง</span>
+                  <span className="rounded-full border border-[#d6e8dc] bg-[#f1f8f2] px-2.5 py-1 text-[10px] font-bold text-[#286044]">ตัวอย่าง</span>
                 </div>
 
-                <div className="rounded-2xl bg-[#2d3a2b] p-4 text-white shadow-inner">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <ScanLine className="h-4 w-4 text-[#d8e6d5]" aria-hidden="true" />
-                      <span className="text-xs font-medium text-[#d8e6d5]">ผลการตรวจคำตอบ</span>
-                    </div>
-                    <span className="rounded-full bg-[#7a9576]/40 px-2.5 py-1 text-[11px] font-bold text-[#d8e6d5]">36 / 40 คะแนน</span>
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-3 rounded-2xl border border-[#e4eee5] bg-[#fbfdfb] p-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eaf3ec] text-[#286044]"><Users className="h-5 w-5" /></span>
+                    <div className="min-w-0 flex-1"><p className="text-sm font-bold text-[#294734]">ห้องเรียนและนักเรียน</p><p className="text-xs text-[#7a897e]">รายชื่อ ห้องเรียน และการเช็กชื่อ</p></div>
+                    <ArrowRight className="h-4 w-4 text-[#7ea68a]" />
                   </div>
-                  <div className="mb-2 h-2.5 overflow-hidden rounded-full bg-white/10">
-                    <div className="h-full w-[90%] rounded-full bg-gradient-to-r from-[#7a9576] to-[#d8e6d5]" />
+                  <div className="flex items-center gap-3 rounded-2xl border border-[#e4eee5] bg-[#fbfdfb] p-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eaf3ec] text-[#286044]"><ScanLine className="h-5 w-5" /></span>
+                    <div className="min-w-0 flex-1"><p className="text-sm font-bold text-[#294734]">ข้อสอบและคะแนน</p><p className="text-xs text-[#7a897e]">สร้าง ตรวจ และสรุปคะแนน</p></div>
+                    <ArrowRight className="h-4 w-4 text-[#7ea68a]" />
                   </div>
-                  <div className="flex justify-between gap-2 text-[10px] text-[#a3bfa0]">
-                    <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3 w-3 text-[#d8e6d5]" aria-hidden="true" />รอตรวจทานก่อนยืนยัน</span>
-                    <span className="font-semibold">90%</span>
+                  <div className="flex items-center gap-3 rounded-2xl border border-[#e4eee5] bg-[#fbfdfb] p-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eaf3ec] text-[#286044]"><Sparkles className="h-5 w-5" /></span>
+                    <div className="min-w-0 flex-1"><p className="text-sm font-bold text-[#294734]">ผู้ช่วย AI</p><p className="text-xs text-[#7a897e]">เลือกแชทหรือสร้างงานก่อน</p></div>
+                    <ArrowRight className="h-4 w-4 text-[#7ea68a]" />
                   </div>
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl border border-[#a3bfa0]/30 bg-[#f8f7f4] p-3.5">
-                    <p className="text-xs text-[#5e6d5b]">การจัดการห้องเรียน</p>
-                    <p className="mt-1 text-sm font-bold text-[#4d5f4a]">รายชื่อนักเรียน</p>
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div className="rounded-2xl bg-[#174b34] p-3.5 text-white">
+                    <p className="text-[10px] font-semibold text-[#b9d9c1]">เครื่องมือสำหรับงานสอน</p>
+                    <p className="mt-1 text-2xl font-extrabold">{tools.length}</p>
+                    <p className="text-[10px] text-[#d6ead9]">เลือกตามงานที่ต้องการ</p>
                   </div>
-                  <div className="rounded-2xl border border-[#a3bfa0]/30 bg-[#f8f7f4] p-3.5">
-                    <p className="text-xs text-[#5e6d5b]">เครื่องมือสำหรับครู</p>
-                    <p className="mt-1 text-sm font-bold text-[#4d5f4a]">ข้อสอบและรายงาน</p>
+                  <div className="rounded-2xl border border-[#dce9de] bg-[#f4f9f5] p-3.5">
+                    <p className="text-[10px] font-semibold text-[#718477]">พื้นที่ของครู</p>
+                    <p className="mt-1 text-sm font-extrabold text-[#286044]">เป็นสัดส่วน</p>
+                    <p className="text-[10px] text-[#718477]">เข้าถึงตามสิทธิ์บัญชี</p>
                   </div>
                 </div>
-
-                <Link
-                  href="/dashboard/scan"
-                  className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#d8e6d5] px-4 py-3 text-xs font-bold text-[#2d3a2b] transition hover:bg-[#a3bfa0]"
-                >
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  ดูระบบตรวจข้อสอบ
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
               </div>
             </div>
           </div>
         </section>
 
-        <section id="workflow" aria-labelledby="workflow-title" className="scroll-mt-28 space-y-8">
+        <section id="workflow" aria-labelledby="workflow-title" className="scroll-mt-28 space-y-7">
           <div className="mx-auto max-w-2xl space-y-3 text-center">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#5c7057]">ทำงานได้ต่อเนื่องในระบบเดียว</p>
-            <h2 id="workflow-title" className="text-2xl font-extrabold tracking-tight text-[#1c241b] sm:text-3xl">
-              จากกระดาษคำตอบ สู่ผลคะแนนที่พร้อมใช้งาน
-            </h2>
-            <p className="text-sm leading-6 text-[#5e6d5b]">
-              เครื่องมือที่ช่วยลดขั้นตอนงานตรวจข้อสอบและจัดการข้อมูลห้องเรียน
-            </p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#6b9876]">A SIMPLE WORKFLOW</p>
+            <h2 id="workflow-title" className="text-2xl font-extrabold tracking-tight text-[#183d2b] sm:text-3xl">เริ่มง่าย ทำงานต่อได้ทันที</h2>
+            <p className="text-sm leading-6 text-[#66796b]">เลือกงานที่ต้องการ แล้วทำต่อในเครื่องมือที่ออกแบบมาสำหรับส่วนนั้น</p>
           </div>
-
           <div className="grid gap-4 md:grid-cols-3">
             {workflow.map(({ title, description, icon: Icon }, index) => (
-              <article key={title} className="rounded-3xl border border-[#e0e7d9] bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-[#7a9576]/50 hover:shadow-xl sm:p-7">
+              <article key={title} className="rounded-3xl border border-[#dfeae1] bg-white p-6 shadow-[0_12px_40px_-32px_rgba(23,75,52,0.5)] transition hover:-translate-y-0.5 hover:border-[#b8d5be] hover:shadow-[0_18px_45px_-30px_rgba(23,75,52,0.45)] sm:p-7">
                 <div className="mb-5 flex items-center justify-between">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#d8e6d5] text-[#4d5f4a]">
-                    <Icon className="h-6 w-6" aria-hidden="true" />
-                  </span>
-                  <span className="text-xs font-bold tracking-widest text-[#7a9576]">0{index + 1}</span>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eaf3ec] text-[#286044]"><Icon className="h-6 w-6" aria-hidden="true" /></span>
+                  <span className="text-xs font-bold tracking-widest text-[#84a58b]">0{index + 1}</span>
                 </div>
-                <h3 className="text-base font-bold text-[#1c241b]">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-[#5e6d5b]">{description}</p>
+                <h3 className="text-base font-bold text-[#244532]">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-[#6b7c70]">{description}</p>
               </article>
             ))}
           </div>
         </section>
 
-        <section id="tools" aria-labelledby="tools-title" className="scroll-mt-28 space-y-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <section id="tools" aria-labelledby="tools-title" className="scroll-mt-28 space-y-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#5c7057]">พื้นที่ทำงานครู</p>
-              <h2 id="tools-title" className="text-2xl font-extrabold tracking-tight text-[#1c241b] sm:text-3xl">เครื่องมือในระบบ</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5e6d5b]">ทุกเครื่องมือเชื่อมกับพื้นที่ทำงานของคุณครู ลงชื่อเข้าใช้เพื่อเริ่มจัดการข้อมูล</p>
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#6b9876]">TEACHER TOOLS</p>
+              <h2 id="tools-title" className="text-2xl font-extrabold tracking-tight text-[#183d2b] sm:text-3xl">เลือกเครื่องมือที่ต้องการ</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-[#66796b]">รวมงานห้องเรียน ข้อสอบ คะแนน และผู้ช่วย AI ไว้ให้ค้นหาได้ง่าย</p>
             </div>
-            <span className="w-fit rounded-full border border-[#a3bfa0]/40 bg-[#eaf2e8] px-3 py-1.5 text-xs font-bold text-[#374535]">
-              {tools.length} เครื่องมือ
-            </span>
+            <span className="w-fit rounded-full border border-[#d6e8dc] bg-white px-3.5 py-1.5 text-xs font-bold text-[#286044]">{tools.length} เครื่องมือ</span>
           </div>
 
-          <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {tools.map(({ title, description, href, icon: Icon, feature, ...tool }) => (
-              <WorkspaceLink
-                key={title}
-                signedIn={signedIn}
-                href={href}
-                className={`group flex h-full min-h-64 flex-col rounded-3xl border bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5c7057] focus-visible:ring-offset-2 sm:p-6 ${
-                  "highlight" in tool && tool.highlight
-                    ? "border-[#4d5f4a]/50 ring-1 ring-[#4d5f4a]/15 hover:border-[#4d5f4a]"
-                    : "border-[#e0e7d9] hover:border-[#7a9576]/50"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#f0f3eb] text-[#4d5f4a] transition group-hover:bg-[#d8e6d5]">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold ${feature && availability[feature].status === "MAINTENANCE" ? "border-amber-200 bg-amber-50 text-amber-800" : feature && availability[feature].status === "UNAVAILABLE" ? "border-slate-200 bg-slate-100 text-slate-700" : "border-[#a3bfa0]/40 bg-[#eaf2e8] text-[#374535]"}`}>
-                    {feature ? (availability[feature].status === "MAINTENANCE" ? "ปิดปรับปรุง" : availability[feature].status === "UNAVAILABLE" ? "ยังไม่พร้อมใช้งาน" : "พร้อมใช้งาน") : signedIn ? "พร้อมใช้งาน" : "เข้าสู่ระบบเพื่อเริ่ม"}
-                  </span>
+          <div className="space-y-9">
+            {groups.map((group) => (
+              <section key={group} aria-label={group} className="space-y-3">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-[#526b58]"><span className="h-1.5 w-1.5 rounded-full bg-[#55a36d]" />{group}</h3>
+                <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {tools.filter((tool) => tool.group === group).map(({ title, description, href, icon: Icon, feature, highlight }) => (
+                    <WorkspaceLink
+                      key={title}
+                      signedIn={signedIn}
+                      href={href}
+                      className={"group flex h-full min-h-52 flex-col rounded-3xl border bg-white p-5 shadow-[0_10px_35px_-28px_rgba(23,75,52,0.5)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_44px_-30px_rgba(23,75,52,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#328454] focus-visible:ring-offset-2 sm:p-6 " + (highlight ? "border-[#b7d9c1] ring-1 ring-[#e2f0e5]" : "border-[#e1ebe2] hover:border-[#bad8c0]")}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#edf5ef] text-[#286044] transition group-hover:bg-[#dff0e3]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                        <FeatureStatus feature={feature} signedIn={signedIn} availability={availability} />
+                      </div>
+                      <h4 className="mt-5 text-base font-bold text-[#244532]">{title}</h4>
+                      <p className="mt-2 flex-1 text-sm leading-6 text-[#6b7c70]">{description}</p>
+                      {feature && availability[feature].reason && availability[feature].status !== "AVAILABLE" && (
+                        <p className="mt-2 text-xs text-amber-800">{availability[feature].reason}{availability[feature].untilAt ? " · เปิดอีกครั้ง " + new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "short" }).format(availability[feature].untilAt) : ""}</p>
+                      )}
+                      <span className="mt-5 inline-flex items-center gap-2 border-t border-[#edf3ee] pt-4 text-sm font-bold text-[#286044]">
+                        {signedIn ? "เปิดเครื่องมือ" : "เข้าสู่ระบบ"}
+                        <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />
+                      </span>
+                    </WorkspaceLink>
+                  ))}
                 </div>
-                <h3 className="mt-5 text-base font-extrabold text-[#1c241b]">{title}</h3>
-                <p className="mt-2 flex-1 text-sm leading-6 text-[#5e6d5b]">{description}</p>
-                {feature && availability[feature].reason && availability[feature].status !== "AVAILABLE" && <p className="mt-2 text-xs text-[#7a5a32]">{availability[feature].reason}{availability[feature].untilAt ? ` · เปิดอีกครั้ง ${new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "short" }).format(availability[feature].untilAt)}` : ""}</p>}
-                <span className="mt-5 inline-flex items-center gap-2 border-t border-[#f0f3eb] pt-4 text-sm font-bold text-[#4d5f4a]">
-                  {signedIn ? "เปิดเครื่องมือ" : "เข้าสู่ระบบ"}
-                  <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />
-                </span>
-              </WorkspaceLink>
+              </section>
             ))}
           </div>
         </section>
 
-        <section id="privacy" aria-labelledby="privacy-title" className="relative scroll-mt-28 overflow-hidden rounded-[2rem] bg-[#2d3a2b] p-7 text-white sm:rounded-[2.5rem] sm:p-10 lg:p-12">
-          <div className="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full bg-[#7a9576]/20 blur-3xl" />
+        <section id="privacy" aria-labelledby="privacy-title" className="relative scroll-mt-28 overflow-hidden rounded-[2rem] border border-[#d3e5d6] bg-[#eaf4ec] p-7 sm:rounded-[2.5rem] sm:p-10 lg:p-12">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-[#bfe2c7]/70 blur-3xl" />
           <div className="relative grid items-center gap-8 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-8">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#7a9576]/40 bg-[#4d5f4a]/60 px-3.5 py-1.5 text-xs font-semibold text-[#d8e6d5]">
-                <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
-                ออกแบบโดยคำนึงถึงความเป็นส่วนตัว
-              </div>
-              <h2 id="privacy-title" className="text-2xl font-extrabold leading-tight text-[#d8e6d5] sm:text-3xl">
-                ข้อมูลของแต่ละบัญชีแยกจากกัน และครูตรวจทานผลได้ก่อนยืนยัน
-              </h2>
-              <p className="max-w-2xl text-sm leading-7 text-[#c5d5c1]">
-                ระบบกำหนดสิทธิ์ตรวจสอบข้อมูลที่ฝั่งเซิร์ฟเวอร์ และออกแบบขั้นตอนให้ครูตรวจทานผลก่อนบันทึกคะแนน
-              </p>
-              <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs font-medium text-[#d8e6d5]">
-                <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4" aria-hidden="true" />แยกข้อมูลตามบัญชีผู้ใช้</span>
-                <span className="inline-flex items-center gap-2"><Cloud className="h-4 w-4" aria-hidden="true" />เชื่อมต่อบริการของ Google ตามการตั้งค่าบัญชี</span>
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#c6dfcb] bg-white/70 px-3.5 py-1.5 text-xs font-semibold text-[#286044]"><LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />ความเป็นส่วนตัวและความปลอดภัย</div>
+              <h2 id="privacy-title" className="text-2xl font-extrabold leading-tight text-[#183d2b] sm:text-3xl">ข้อมูลของแต่ละบัญชีแยกจากกัน</h2>
+              <p className="max-w-2xl text-sm leading-7 text-[#5c7162]">ระบบตรวจสิทธิ์ที่ฝั่งเซิร์ฟเวอร์ และเปิดให้ครูตรวจทานผลก่อนบันทึกคะแนน</p>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs font-medium text-[#526b58]">
+                <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-[#328454]" aria-hidden="true" />แยกข้อมูลตามบัญชีผู้ใช้</span>
+                <span className="inline-flex items-center gap-2"><LockKeyhole className="h-4 w-4 text-[#328454]" aria-hidden="true" />คำนึงถึงความเป็นส่วนตัว</span>
               </div>
             </div>
             <div className="lg:col-span-4 lg:flex lg:justify-end">
-              <WorkspaceLink
-                signedIn={signedIn}
-                href={signedIn ? "#tools" : "/"}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#d8e6d5] px-6 py-3 text-sm font-bold text-[#2d3a2b] transition hover:bg-[#a3bfa0]"
-              >
-                {signedIn ? "ดูเครื่องมือ" : "เข้าสู่ระบบเพื่อเริ่ม"}
+              <WorkspaceLink signedIn={signedIn} href="#tools" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#174b34] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#103b28]">
+                {signedIn ? "ไปยังเครื่องมือ" : "เข้าสู่ระบบเพื่อเริ่ม"}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </WorkspaceLink>
             </div>
@@ -398,8 +297,8 @@ export default async function HomePage() {
         </section>
       </div>
 
-      <footer className="border-t border-[#e0e7d9] px-4 py-8 text-center text-xs text-[#5e6d5b]">
-        <p className="font-extrabold text-[#1c241b]">งานของครู · ngankhongkhru</p>
+      <footer className="border-t border-[#deeadf] bg-white px-4 py-8 text-center text-xs text-[#6b7c70]">
+        <p className="font-extrabold text-[#244532]">งานของครู · ngankhongkhru</p>
         <p className="mt-1">เครื่องมือช่วยจัดการงานสอน ห้องเรียน และข้อสอบ</p>
       </footer>
     </main>
