@@ -50,7 +50,6 @@ export function HomepageWorkspace({
   const formRef = useRef<HTMLFormElement>(null);
   const redirectRef = useRef<HTMLInputElement>(null);
   const initializedRef = useRef(false);
-  const [frameHeight, setFrameHeight] = useState(900);
   const [announcement, setAnnouncement] = useState<HomepageAnnouncement>({
     active: true,
     message: "งานของครู · ระบบพร้อมใช้งาน",
@@ -122,18 +121,12 @@ export function HomepageWorkspace({
       if (event.origin !== "null" || event.source !== frameRef.current?.contentWindow) return;
       const data = event.data as {
         type?: string;
-        height?: number;
         href?: string;
         redirectTo?: string;
         dark?: boolean;
         brightness?: number;
       } | null;
       if (!data) return;
-
-      if (data.type === "ngankhongkhru-height" && typeof data.height === "number") {
-        setFrameHeight(Math.min(14000, Math.max(900, Math.ceil(data.height))));
-        return;
-      }
 
       if (data.type === "ngankhongkhru-theme" && typeof data.dark === "boolean") {
         if (!initializedRef.current) return;
@@ -195,7 +188,7 @@ export function HomepageWorkspace({
           sandbox="allow-scripts allow-forms"
           onLoad={sendFrameState}
           className="block w-full border-0"
-          style={{ height: frameHeight, minHeight: "100vh" }}
+          style={{ height: "100dvh", minHeight: "100vh" }}
         />
         {signedIn && signOutSlot ? (
           <div className="absolute right-4 top-[64px] z-[80] sm:right-6 sm:top-[58px]">
