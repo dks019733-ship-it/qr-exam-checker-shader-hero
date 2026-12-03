@@ -15,8 +15,14 @@ jobs:
   publish:
     if: github.event.deployment.environment == 'Production' || github.event.deployment.environment == 'production'
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
+      - name: Read deployed commit details
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha }}
+          fetch-depth: 0
+
       - name: Publish deployment state to homepage
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -25,18 +31,60 @@ jobs:
           DEPLOYMENT_ENVIRONMENT: ${{ github.event.deployment.environment }}
           DEPLOYMENT_STATE: ${{ github.event.deployment_status.state || 'in_progress' }}
           DEPLOYMENT_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url || '' }}
+          DEPLOYMENT_SHA: ${{ github.event.deployment.sha }}
         run: |
+          set -euo pipefail
           if [ -z "$CRON_SECRET" ]; then
             echo "::error::Missing CRON_SECRET repository Actions secret."
             exit 1
           fi
+
+          release_title="$(git show -s --format=%s "$DEPLOYMENT_SHA" | cut -c1-100)"
+          changed_areas=()
+          declare -A seen_areas=()
+          while IFS= read -r path; do
+            [ -n "$path" ] || continue
+            area="ระบบส่วนอื่น"
+            case "$path" in
+              app/page.tsx|app/page.*) area="หน้าแรก" ;;
+              *attendance*) area="เช็กชื่อ" ;;
+              *gradebook*|*sgs*) area="สมุดคะแนนและ SGS" ;;
+              *google-form*|*google_form*|*forms*) area="Google Forms" ;;
+              *ai*|*gemini*) area="AI และสื่อการสอน" ;;
+              *student*|*classroom*|*classrooms*) area="ห้องเรียนและนักเรียน" ;;
+              *exam*|*answer-sheet*) area="ข้อสอบและกระดาษคำตอบ" ;;
+              prisma/*) area="ฐานข้อมูล" ;;
+              components/*) area="หน้าจอและองค์ประกอบ" ;;
+              app/api/*) area="API และระบบหลังบ้าน" ;;
+              app/*) area="หน้าระบบ" ;;
+            esac
+            if [ -z "${seen_areas[$area]+x}" ]; then
+              seen_areas[$area]=1
+              changed_areas+=("$area")
+            fi
+          done < <(git diff-tree --no-commit-id --name-only -r "$DEPLOYMENT_SHA")
+
+          if [ "${#changed_areas[@]}" -eq 0 ]; then
+            changed_areas=("ระบบโดยรวม")
+          fi
+
+          release_type="UPDATE"
+          if [[ "$release_title" =~ ^(feat|feature)(\(|:|[[:space:]]) ]] || [[ "$release_title" =~ (เพิ่ม|สร้าง|ฟีเจอร์) ]]; then
+            release_type="FEATURE"
+          fi
+
+          areas_json="$(printf '%s\n' "${changed_areas[@]}" | jq -R . | jq -s .)"
           payload="$(jq -n \
             --arg eventType "$EVENT_TYPE" \
             --arg deploymentId "$DEPLOYMENT_ID" \
             --arg environment "$DEPLOYMENT_ENVIRONMENT" \
             --arg state "$DEPLOYMENT_STATE" \
             --arg deploymentUrl "$DEPLOYMENT_URL" \
-            '{eventType:$eventType,deploymentId:$deploymentId,environment:$environment,state:$state,deploymentUrl:$deploymentUrl}')"
+            --arg projectName "งานของครู" \
+            --arg releaseTitle "$release_title" \
+            --arg releaseType "$release_type" \
+            --argjson changedAreas "$areas_json" \
+            '{eventType:$eventType,deploymentId:$deploymentId,environment:$environment,state:$state,deploymentUrl:$deploymentUrl,projectName:$projectName,releaseTitle:$releaseTitle,releaseType:$releaseType,changedAreas:$changedAreas}')"
           curl \
             --request POST \
             --fail-with-body \
