@@ -42,7 +42,7 @@ No JSON import, extension popup, student-ID-column selection, or manual table se
 9. Preserve working code and fix root causes only.
 
 ## Current verification state (2026-12-03)
-- Latest PR head: `c794316abb24d3adf574b4d9644f26554a44415e`. The last commit changes handoff documentation only; application code and tests are unchanged from `60cd64c75f9bfb7d04b2c0df33250a1f4d6d1777`.
+- The application code and tests were validated at code commit `60cd64c75f9bfb7d04b2c0df33250a1f4d6d1777`; later branch updates only corrected documentation and did not change executable code. Check the PR page for the current branch head.
 - Guardian CI run `47035180023`, attempt 2, passed, including SGS transfer tests and Production build.
 - Vercel Preview for the latest head is READY. The owner-only Mock Lab can be opened on Preview after signing in with the allowlisted owner Google account.
 - Real SGS DOM and server-side persistence remain unverified because SGS is not currently available for a safe live test. Keep the PR Draft and do not merge until that verification is completed.
