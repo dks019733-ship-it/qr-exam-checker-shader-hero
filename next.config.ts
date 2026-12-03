@@ -27,9 +27,9 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
         ],
       },
-      // Every other route remains non-embeddable.
+      // Apply the non-embeddable default everywhere except the explicitly allowed homepage iframe.
       {
-        source: "/:path*",
+        source: "/((?!homepage-reference\\.html$).*)",
         headers: [
           ...securityHeaders,
           { key: "X-Frame-Options", value: "DENY" },
