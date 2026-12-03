@@ -3,7 +3,6 @@ import type { NextConfig } from "next";
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
   // Keep Google OAuth popup flows compatible while isolating unrelated browsing contexts.
@@ -18,9 +17,24 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // The isolated homepage reference is embedded only by this same-origin app.
+      // Keep SAMEORIGIN here; the iframe itself remains sandboxed without allow-same-origin.
+      {
+        source: "/homepage-reference.html",
+        headers: [
+          ...securityHeaders,
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
+      },
+      // Every other route remains non-embeddable.
       {
         source: "/:path*",
-        headers: securityHeaders,
+        headers: [
+          ...securityHeaders,
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        ],
       },
     ];
   },
