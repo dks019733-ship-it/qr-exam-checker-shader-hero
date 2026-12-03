@@ -65,10 +65,14 @@ export function HomepageWorkspace({
         if (!response.ok) return;
         const data = await response.json() as Partial<HomepageAnnouncement>;
         if (!cancelled && typeof data.active === "boolean" && typeof data.message === "string") {
+          const nextAnnouncement: HomepageAnnouncement = {
+            active: data.active,
+            message: data.message,
+          };
           setAnnouncement((current) =>
-            current.active === data.active && current.message === data.message
+            current.active === nextAnnouncement.active && current.message === nextAnnouncement.message
               ? current
-              : { active: data.active, message: data.message },
+              : nextAnnouncement,
           );
         }
       } catch {
