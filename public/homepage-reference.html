@@ -1,0 +1,3842 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>งานของครู · ngankhongkhru — พื้นที่ทำงานและระบบจัดการงานสอนสำหรับคุณครู</title>
+  <meta name="description" content="จัดการห้องเรียนและข้อสอบ สร้างกระดาษคำตอบพร้อม QR ตรวจคะแนน และดูรายงานในหน้าจัดการข้อสอบ พร้อมผู้ช่วย AI สำหรับงานสอน" />
+
+  <!-- Modern Thai & Technical Fonts: Anuphan (Thai), Plus Jakarta Sans (Latin), JetBrains Mono (Tabular Metrics) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Anuphan"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            display: ['"Anuphan"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            night: {
+              950: '#010806',
+              900: '#010D0A',
+              850: '#02140F',
+              800: '#041C15',
+              700: '#06281F',
+            },
+            brand: {
+              50: '#F0F7F4',
+              100: '#DCECE5',
+              200: '#B9D9CC',
+              300: '#8ABEA9',
+              400: '#569D82',
+              500: '#2E7D61',
+              600: '#16654B',
+              700: '#0E513B',
+              800: '#064E3B',
+              900: '#04392B',
+              950: '#02261C',
+            },
+            surface: {
+              base: '#FFFFFF',
+              subtle: '#F7FAF8',
+              sage: '#F1F6F3',
+              border: '#E2E8F0',
+              sageBorder: '#D2E2DA',
+            }
+          },
+          boxShadow: {
+            'architectural': '0 1px 2px rgba(2, 38, 28, 0.04), 0 10px 28px -6px rgba(2, 38, 28, 0.06)',
+            'console': '0 24px 56px -14px rgba(2, 38, 28, 0.16), 0 4px 16px -2px rgba(15, 23, 42, 0.05)',
+            'card-hover': '0 18px 36px -10px rgba(6, 78, 59, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.04)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom Architectural Styles & Thai Typography Optimization */
+    body {
+      font-family: 'Anuphan', 'Plus Jakarta Sans', system-ui, sans-serif;
+      color: #0F172A;
+      background-color: #FFFFFF;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    html.dark body {
+      color: #E2F5EE;
+      background-color: #010D0A;
+    }
+
+    /* Guaranteed Night-Mode Top Bar, Status Bar & Popover Surfaces */
+    html.dark #topStatusBar {
+      background-color: #010806 !important;
+      border-bottom-color: rgba(6, 78, 59, 0.45) !important;
+    }
+    html.dark #mainNavbar {
+      background-color: rgba(1, 13, 10, 0.92) !important;
+      border-bottom-color: rgba(6, 78, 59, 0.5) !important;
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.75);
+    }
+    html.dark #brightnessPopover {
+      background-color: rgba(2, 20, 15, 0.96) !important;
+      border-color: rgba(14, 81, 59, 0.65) !important;
+    }
+    html.dark #heroBackdropGradient {
+      background: linear-gradient(180deg, rgba(4, 28, 21, 0.75) 0%, rgba(1, 13, 10, 0.92) 55%, #010D0A 100%) !important;
+    }
+
+    /* Smooth GPU-accelerated Luminance Transition for Main Content & Footer */
+    main,
+    footer {
+      transition: filter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: filter;
+    }
+
+    /* View Transition API: Circular Radial Theme Wipe */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+    ::view-transition-new(root) {
+      z-index: 9999;
+    }
+
+    /* Expanding Luminous Shockwave Ring on Theme Switch */
+    @keyframes themeShockwave {
+      0% {
+        transform: translate(-50%, -50%) scale(0.15);
+        opacity: 0.9;
+      }
+      70% {
+        opacity: 0.45;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 0;
+      }
+    }
+    .theme-shockwave-ring {
+      position: fixed;
+      pointer-events: none;
+      z-index: 10000;
+      border-radius: 9999px;
+      border: 2.5px solid #34D399;
+      box-shadow:
+        0 0 36px rgba(52, 211, 153, 0.65),
+        inset 0 0 24px rgba(52, 211, 153, 0.35);
+      animation: themeShockwave 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Theme Icon Orbital Spring Transition */
+    .theme-glyph-enter {
+      animation: themeGlyphSpring 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes themeGlyphSpring {
+      0% {
+        opacity: 0;
+        transform: scale(0.45) rotate(-40deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+    }
+
+    /* Custom Precision Brightness Range Slider */
+    .brightness-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+      cursor: pointer;
+    }
+    .brightness-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #064E3B;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(2, 38, 28, 0.35);
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
+    }
+    .brightness-range::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #0E513B;
+    }
+    html.dark .brightness-range::-webkit-slider-thumb {
+      background: #34D399;
+      border-color: #02261C;
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+    }
+    .brightness-range::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #064E3B;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(2, 38, 28, 0.35);
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    html.dark .brightness-range::-moz-range-thumb {
+      background: #34D399;
+      border-color: #02261C;
+    }
+
+    /* Brightness Popover Reveal */
+    .brightness-popover {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px) scale(0.95);
+      transition:
+        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.28s cubic-bezier(0.34, 1.36, 0.5, 1),
+        visibility 0s 0.22s;
+    }
+    .brightness-popover.is-open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      transition-delay: 0s;
+    }
+
+    /* Dark Mode Architectural Surface Adaptations (Deep Midnight Night-Mode) */
+    html.dark .bg-dot-matrix {
+      background-image: radial-gradient(rgba(52, 211, 153, 0.12) 1px, transparent 1px);
+    }
+    html.dark .ceramic-panel {
+      background: linear-gradient(180deg, #041712 0%, #020D0A 100%);
+      box-shadow: 0 28px 64px -16px rgba(0, 0, 0, 0.85), 0 4px 18px -2px rgba(0, 0, 0, 0.65);
+    }
+    html.dark ::-webkit-scrollbar-track {
+      background: #010A08;
+    }
+    html.dark ::-webkit-scrollbar-thumb {
+      background: #064E3B;
+    }
+
+    /* Generous Thai line height to prevent upper/lower vowel & tone mark clipping */
+    h1, h2, h3, h4 {
+      line-height: 1.28;
+    }
+    p, li, span, button, input, select {
+      line-height: 1.65;
+    }
+
+    /* Subtle Precision Dot Matrix Background */
+    .bg-dot-matrix {
+      background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Subtle Architectural Grid Lines */
+    .bg-arch-grid {
+      background-size: 44px 44px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    }
+
+    /* Tabular numbers for scores, codes, and telemetry */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hide horizontal scrollbar on filter tabs while keeping scrollability */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F7FAF8;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #B9D9CC;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #569D82;
+    }
+
+    /* Smooth panel transitions */
+    .fade-in-panel {
+      animation: panelFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes panelFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Subtle optical scan line animation inside OMR mockup */
+    @keyframes scanSweep {
+      0%, 100% { top: 14%; opacity: 0.35; }
+      50% { top: 82%; opacity: 0.95; }
+    }
+    .scan-beam {
+      animation: scanSweep 3.4s ease-in-out infinite;
+    }
+
+    /* 2026 Interactive Tactile Spotlight & Ceramic Elevation */
+    .ceramic-panel {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F9FCFA 100%);
+      box-shadow: 0 28px 64px -16px rgba(2, 38, 28, 0.16), 0 4px 18px -2px rgba(15, 23, 42, 0.04);
+    }
+    .tool-card-surface {
+      position: relative;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FAFDFB 100%);
+      overflow: hidden;
+    }
+    .tool-card-surface::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(
+        420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(6, 78, 59, 0.065),
+        transparent 65%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+    .tool-card-surface:hover::before {
+      opacity: 1;
+    }
+    .tool-card-surface:hover {
+      background: #FFFFFF;
+      box-shadow: 0 20px 40px -12px rgba(6, 78, 59, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+    }
+
+    /* 2026 Ambient Floating & Scroll Reveal */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .float-badge {
+      animation: floatSlow 4.5s ease-in-out infinite;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+    .pipeline-flow {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.4s linear infinite;
+    }
+    .reveal-on-scroll {
+      opacity: 0;
+      transform: translateY(22px) scale(0.985);
+      transition:
+        opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal-on-scroll.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Smooth Spring Navbar Hide & Top-Proximity Reveal Animation */
+    .navbar-motion {
+      transition:
+        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.35s ease,
+        background-color 0.35s ease;
+    }
+    .navbar-hidden {
+      transform: translateY(-105%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .navbar-visible {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* ===================================================================== */
+    /* GLASS FOLDER CARDS (3D FROSTED POCKET & PROCEDURAL LIQUID CANVAS)     */
+    /* ===================================================================== */
+    .gf-root {
+      --gf-px: 0;
+      --gf-py: 0;
+      --gf-ease: cubic-bezier(.2, .8, .2, 1);
+      --gf-spring: cubic-bezier(.34, 1.36, .5, 1);
+      --gf-hinge: 0deg;
+      --gf-lift: 42px;
+      --gf-spread: 0px;
+      --gf-fan: 0deg;
+      --gf-stack: 15px;
+      --gf-ink: #0F172A;
+      --gf-ink-soft: #064E3B;
+      position: relative;
+      display: inline-block;
+      flex: none;
+      vertical-align: top;
+      font-family: 'Anuphan', 'Plus Jakarta Sans', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      isolation: isolate;
+    }
+    .gf-root[data-tone="dark"] {
+      --gf-ink: #F8FAFC;
+      --gf-ink-soft: #A7F3D0;
+    }
+    .gf-root:hover,
+    .gf-root:focus-within {
+      --gf-hinge: -11deg;
+      --gf-lift: -34px;
+      --gf-spread: 8px;
+      --gf-fan: 1.4deg;
+      --gf-stack: 10px;
+    }
+    .gf-root[data-open] {
+      --gf-hinge: -24deg;
+      --gf-lift: -96px;
+      --gf-spread: 40px;
+      --gf-fan: 5deg;
+      --gf-stack: 30px;
+    }
+
+    .gf-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 340px;
+      height: 272px;
+      transform-origin: 0 0;
+    }
+    .gf-tilt {
+      position: absolute;
+      inset: 0;
+      transform: perspective(1400px) rotateX(calc(var(--gf-py) * -3deg)) rotateY(calc(var(--gf-px) * 4deg));
+      transition: transform .9s var(--gf-ease);
+    }
+
+    .gf-shadow {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: -6px;
+      height: 60px;
+      border-radius: 40px;
+      background: rgba(2, 38, 28, .28);
+      filter: blur(22px);
+      transform: translateX(calc(var(--gf-px) * -8px));
+      transition: transform .9s var(--gf-ease), opacity .9s var(--gf-ease);
+    }
+    .gf-root[data-tone="dark"] .gf-shadow {
+      background: rgba(0, 0, 0, .78);
+    }
+
+    .gf-back {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #DCECE5 0%, #B9D9CC 100%);
+    }
+    .gf-root[data-tone="dark"] .gf-back {
+      background: linear-gradient(180deg, #04241B 0%, #010E0A 100%);
+    }
+    .gf-art {
+      position: absolute;
+      left: -12px;
+      top: -12px;
+      max-width: none;
+      object-fit: cover;
+      transform: translate(calc(var(--gf-px) * -7px), calc(var(--gf-py) * -6px)) scale(1.02);
+      transition: transform 1.1s var(--gf-ease), opacity 1.2s var(--gf-ease), filter 1.2s var(--gf-ease);
+    }
+    canvas.gf-art {
+      opacity: 0;
+      filter: blur(14px) saturate(.6);
+    }
+    canvas.gf-art[data-ready] {
+      opacity: 1;
+      filter: none;
+    }
+    .gf-back-sheen {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, 0) 24%),
+        radial-gradient(120% 80% at 80% 0%, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 60%);
+      pointer-events: none;
+    }
+
+    .gf-rim {
+      position: absolute;
+      left: 0;
+      top: 0;
+      max-width: none;
+      overflow: visible;
+      pointer-events: none;
+      fill: none;
+    }
+    .gf-back-rim {
+      width: 340px;
+      height: 272px;
+    }
+    .gf-back-rim path {
+      stroke: rgba(255, 255, 255, .52);
+      stroke-width: 1;
+    }
+    .gf-root[data-tone="dark"] .gf-back-rim path {
+      stroke: rgba(185, 217, 204, .28);
+    }
+
+    /* Files tucked inside the pocket */
+    .gf-files {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      clip-path: inset(-400px -400px 10px -400px);
+    }
+    .gf-sheet-slot {
+      display: contents;
+    }
+    .gf-sheet {
+      all: unset;
+      box-sizing: border-box;
+      position: absolute;
+      left: 34px;
+      top: 96px;
+      width: 272px;
+      height: 184px;
+      border-radius: 18px;
+      overflow: hidden;
+      cursor: pointer;
+      pointer-events: auto;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F1F6F3 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .95),
+        0 0 0 .5px rgba(6, 78, 59, .14),
+        0 10px 26px -8px rgba(2, 38, 28, .26);
+      transform-origin: 50% 100%;
+      transform:
+        translate(calc(var(--gf-jx) + var(--gf-slot) * var(--gf-spread)), calc(var(--gf-lift) + var(--gf-depth) * var(--gf-stack) * -1))
+        rotate(calc(var(--gf-jr) + var(--gf-slot) * var(--gf-fan)));
+      transition:
+        transform .75s var(--gf-spring) calc(var(--gf-depth) * 40ms),
+        box-shadow .4s var(--gf-ease),
+        translate .9s var(--gf-ease),
+        opacity .9s var(--gf-ease);
+    }
+    .gf-root[data-tone="dark"] .gf-sheet {
+      background: linear-gradient(180deg, #05261D 0%, #02120E 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .12),
+        0 0 0 .5px rgba(52, 211, 153, .16),
+        0 12px 28px -8px rgba(0, 0, 0, .82);
+    }
+    .gf-sheet--art {
+      background: #04392B;
+    }
+    .gf-root[data-open] .gf-sheet:hover,
+    .gf-root[data-open] .gf-sheet:focus-visible {
+      transform:
+        translate(calc(var(--gf-jx) + var(--gf-slot) * var(--gf-spread)), calc(var(--gf-lift) + var(--gf-depth) * var(--gf-stack) * -1 - 18px))
+        rotate(calc(var(--gf-slot) * var(--gf-fan) * .6));
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .95),
+        0 0 0 .5px rgba(6, 78, 59, .22),
+        0 22px 40px -12px rgba(2, 38, 28, .4);
+      transition-delay: 0s;
+    }
+    .gf-sheet:focus-visible {
+      outline: 2px solid #064E3B;
+      outline-offset: 2px;
+    }
+    .gf-sheet-art {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 272px;
+      height: 184px;
+      max-width: none;
+      object-fit: cover;
+      transition: opacity .9s var(--gf-ease), filter .9s var(--gf-ease);
+    }
+    canvas.gf-sheet-art {
+      opacity: 0;
+      filter: blur(10px);
+    }
+    canvas.gf-sheet-art[data-ready] {
+      opacity: 1;
+      filter: none;
+    }
+    .gf-sheet--art::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(180deg, rgba(2, 38, 28, .56) 0%, rgba(2, 38, 28, 0) 42%);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24);
+      pointer-events: none;
+    }
+    .gf-sheet-head {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 11px;
+      z-index: 1;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .gf-sheet-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: #0F172A;
+    }
+    .gf-sheet-meta {
+      flex: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: #064E3B;
+      font-weight: 600;
+    }
+    .gf-root[data-tone="dark"] .gf-sheet-name,
+    .gf-sheet--art .gf-sheet-name {
+      color: #FFFFFF;
+    }
+    .gf-root[data-tone="dark"] .gf-sheet-meta,
+    .gf-sheet--art .gf-sheet-meta {
+      color: #DCECE5;
+    }
+    .gf-lines {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 42px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .gf-lines i {
+      display: block;
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(6, 78, 59, .1);
+    }
+    .gf-lines i:first-child {
+      height: 9px;
+      margin-bottom: 4px;
+      background: rgba(6, 78, 59, .18);
+    }
+    .gf-root[data-tone="dark"] .gf-lines i {
+      background: rgba(255, 255, 255, .12);
+    }
+    .gf-root[data-tone="dark"] .gf-lines i:first-child {
+      background: rgba(255, 255, 255, .24);
+    }
+
+    .gf-sheet--drop {
+      animation: gf-drop .85s var(--gf-ease) both;
+    }
+    @keyframes gf-drop {
+      0% { translate: 0 -190px; rotate: -9deg; opacity: 0; }
+      35% { opacity: 1; }
+      72% { translate: 0 10px; rotate: 1deg; }
+      100% { translate: 0 0; rotate: 0deg; opacity: 1; }
+    }
+
+    /* Frosted Front Glass Panel */
+    .gf-front {
+      position: absolute;
+      left: 0;
+      top: 74px;
+      width: 340px;
+      height: 198px;
+      z-index: 10;
+      -webkit-backdrop-filter: blur(22px) saturate(1.5);
+      backdrop-filter: blur(22px) saturate(1.5);
+      transform-origin: 50% 100%;
+      transform: perspective(760px) rotateX(var(--gf-hinge));
+      transition: transform .8s var(--gf-spring), translate 1s var(--gf-ease), opacity 1s var(--gf-ease);
+    }
+    .gf-front--bump {
+      animation: gf-bump .7s var(--gf-ease) .38s both;
+    }
+    @keyframes gf-bump {
+      0% { scale: 1; }
+      35% { scale: 1.018 .975; }
+      70% { scale: .996 1.006; }
+      100% { scale: 1; }
+    }
+    .gf-tint {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(247, 250, 248, .66) 44%, rgba(255, 255, 255, .95) 100%);
+    }
+    .gf-root[data-tone="dark"] .gf-tint {
+      background: linear-gradient(180deg, rgba(2, 22, 16, .42) 0%, rgba(1, 14, 10, .82) 46%, rgba(1, 10, 8, .97) 100%);
+    }
+    .gf-spec {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(260px 200px at calc(50% + var(--gf-px) * 46%) calc(30% + var(--gf-py) * 40%), rgba(255, 255, 255, .58), rgba(255, 255, 255, 0) 70%);
+      mix-blend-mode: soft-light;
+      opacity: .92;
+      transition: background-position .6s var(--gf-ease);
+      pointer-events: none;
+    }
+    .gf-root[data-tone="dark"] .gf-spec {
+      mix-blend-mode: screen;
+      opacity: .2;
+    }
+    .gf-front-rim {
+      width: 340px;
+      height: 198px;
+    }
+    .gf-front-rim path {
+      stroke-width: 2.4;
+      transition: stroke-width .3s var(--gf-ease);
+    }
+    .gf-root[data-tone="dark"] .gf-front-rim {
+      opacity: .6;
+    }
+
+    .gf-hit {
+      all: unset;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      cursor: pointer;
+    }
+    .gf-hit:focus-visible ~ .gf-label .gf-title {
+      text-decoration: underline;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 4px;
+    }
+    .gf-front:has(.gf-hit:focus-visible) .gf-front-rim path {
+      stroke-width: 5;
+    }
+
+    .gf-badge-icon {
+      position: absolute;
+      left: 24px;
+      top: 44px;
+      z-index: 2;
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #064E3B;
+      color: #FFFFFF;
+      box-shadow: 0 6px 14px -4px rgba(2, 38, 28, .35);
+      pointer-events: none;
+    }
+    .gf-root[data-tone="dark"] .gf-badge-icon {
+      background: #FFFFFF;
+      color: #064E3B;
+    }
+
+    .gf-label {
+      position: absolute;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-width: 205px;
+      pointer-events: none;
+      color: var(--gf-ink);
+    }
+    .gf-root[data-place="bottom-left"] .gf-label {
+      left: 24px;
+      bottom: 24px;
+    }
+    .gf-root[data-place="top-left"] .gf-label {
+      left: 24px;
+      top: 34px;
+    }
+    .gf-root[data-place="top-right"] .gf-label {
+      right: 28px;
+      top: 48px;
+      align-items: flex-start;
+    }
+    .gf-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      line-height: 1.32;
+      letter-spacing: -.01em;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .gf-meta {
+      font-family: 'Anuphan', 'JetBrains Mono', sans-serif;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--gf-ink-soft);
+      white-space: nowrap;
+      animation: gf-roll .5s var(--gf-ease) both;
+    }
+    @keyframes gf-roll {
+      from { opacity: 0; translate: 0 7px; filter: blur(3px); }
+      to { opacity: 1; translate: 0 0; filter: blur(0); }
+    }
+
+    /* Tactile Key Button (+ or ···) */
+    .gf-key {
+      all: unset;
+      box-sizing: border-box;
+      position: absolute;
+      right: 20px;
+      bottom: 20px;
+      z-index: 12;
+      width: 54px;
+      height: 54px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform .35s var(--gf-spring), box-shadow .35s var(--gf-ease), background .35s var(--gf-ease);
+    }
+    .gf-key:hover {
+      transform: translateY(-2px);
+    }
+    .gf-key:active {
+      transform: translateY(0) scale(.93);
+      transition-duration: .12s;
+    }
+    .gf-key:focus-visible {
+      outline: 2px solid #064E3B;
+      outline-offset: 3px;
+    }
+    .gf-key--add {
+      color: #FFFFFF;
+      background: radial-gradient(120% 90% at 50% 0%, #16654B 0%, #064E3B 55%, #02261C 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .25),
+        inset 0 -3px 8px rgba(0, 0, 0, .55),
+        0 0 0 1px rgba(2, 38, 28, .75),
+        0 14px 22px -8px rgba(2, 38, 28, .5);
+    }
+    .gf-root[data-tone="dark"] .gf-key--add {
+      color: #02261C;
+      background: radial-gradient(120% 90% at 50% 0%, #FFFFFF 0%, #F0F7F4 55%, #DCECE5 100%);
+      box-shadow:
+        inset 0 1px 0 #FFFFFF,
+        inset 0 -3px 8px rgba(6, 78, 59, .14),
+        0 0 0 1px rgba(255, 255, 255, .4),
+        0 14px 22px -8px rgba(0, 0, 0, .65);
+    }
+    .gf-key--more {
+      color: #064E3B;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .95) 0%, rgba(240, 247, 244, .88) 100%);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      box-shadow:
+        inset 0 1px 0 #FFFFFF,
+        inset 0 -2px 4px rgba(6, 78, 59, .08),
+        0 0 0 1px rgba(6, 78, 59, .2),
+        0 10px 18px -8px rgba(2, 38, 28, .28);
+    }
+    .gf-root[data-tone="dark"] .gf-key--more {
+      color: #F8FAFC;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .08) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .24),
+        0 0 0 1px rgba(255, 255, 255, .14),
+        0 10px 18px -8px rgba(0, 0, 0, .55);
+    }
+    .gf-key--more[aria-expanded="true"] {
+      transform: scale(.96);
+    }
+    .gf-glyph {
+      display: block;
+      max-width: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+    }
+    .gf-glyph--plus {
+      width: 24px;
+      height: 24px;
+      stroke-width: 1.8;
+      animation: gf-turn .6s var(--gf-spring);
+    }
+    .gf-glyph--more {
+      width: 28px;
+      height: 11px;
+      stroke-width: 1.8;
+    }
+    @keyframes gf-turn {
+      from { rotate: -90deg; }
+      to { rotate: 0deg; }
+    }
+
+    /* Frosted Glass Context Menu */
+    .gf-menu {
+      position: absolute;
+      right: 20px;
+      bottom: 84px;
+      z-index: 20;
+      min-width: 196px;
+      padding: 6px;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, .86);
+      -webkit-backdrop-filter: blur(24px) saturate(1.6);
+      backdrop-filter: blur(24px) saturate(1.6);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .95),
+        0 0 0 .5px rgba(6, 78, 59, .18),
+        0 24px 48px -16px rgba(2, 38, 28, .38);
+      transform-origin: 100% 100%;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(6px) scale(.94);
+      transition: opacity .2s var(--gf-ease), transform .32s var(--gf-spring), visibility 0s .32s;
+    }
+    .gf-menu[data-open] {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition-delay: 0s;
+    }
+    .gf-root[data-tone="dark"] .gf-menu {
+      background: rgba(2, 18, 14, .92);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .1),
+        0 0 0 .5px rgba(52, 211, 153, .2),
+        0 24px 48px -16px rgba(0, 0, 0, .88);
+    }
+    .gf-menu-item {
+      all: unset;
+      box-sizing: border-box;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: #0F172A;
+      cursor: pointer;
+    }
+    .gf-root[data-tone="dark"] .gf-menu-item {
+      color: #F8FAFC;
+    }
+    .gf-menu-item:hover,
+    .gf-menu-item:focus-visible {
+      background: rgba(6, 78, 59, .09);
+    }
+    .gf-root[data-tone="dark"] .gf-menu-item:hover,
+    .gf-root[data-tone="dark"] .gf-menu-item:focus-visible {
+      background: rgba(255, 255, 255, .12);
+    }
+
+    /* Entrance Assembly Animation */
+    .gf-root:not([data-entered]) .gf-back,
+    .gf-root:not([data-entered]) .gf-back-rim {
+      translate: 0 22px;
+      opacity: 0;
+    }
+    .gf-root:not([data-entered]) .gf-sheet {
+      translate: 0 -120px;
+      opacity: 0;
+    }
+    .gf-root:not([data-entered]) .gf-front {
+      translate: 0 46px;
+      opacity: 0;
+    }
+    .gf-root:not([data-entered]) .gf-key {
+      opacity: 0;
+      scale: .6;
+    }
+    .gf-root:not([data-entered]) .gf-shadow {
+      opacity: 0;
+    }
+    .gf-back,
+    .gf-back-rim {
+      transition: translate 1s var(--gf-ease), opacity .9s var(--gf-ease);
+    }
+    .gf-root[data-entered] .gf-sheet {
+      transition-delay: calc(var(--gf-depth) * 40ms), 0s, calc(.18s + var(--gf-depth) * 90ms), calc(.18s + var(--gf-depth) * 90ms);
+    }
+    .gf-root[data-entered] .gf-front {
+      transition-delay: 0s, .42s, .42s;
+    }
+    .gf-key {
+      transition: transform .35s var(--gf-spring), box-shadow .35s var(--gf-ease), opacity .6s var(--gf-ease) .7s, scale .7s var(--gf-spring) .7s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gf-root *,
+      .gf-root *::before,
+      .gf-root *::after {
+        transition-duration: 0s !important;
+        transition-delay: 0s !important;
+        animation: none !important;
+      }
+      .gf-tilt {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body class="bg-white dark:bg-[#010A08] text-slate-900 dark:text-emerald-50 selection:bg-brand-100 selection:text-brand-900">
+
+  <!-- Non-blocking Viewport Brightness Dimmer Overlay (Silky Smooth Luminance Control) -->
+  <div id="screenBrightnessOverlay" aria-hidden="true" class="fixed inset-0 pointer-events-none z-[45] will-change-[opacity]" style="background-color: #000403; opacity: 0;"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP SYSTEM STATUS BAR (DEEP FOREST GREEN #02261C / NIGHT #010806)     -->
+  <!-- ===================================================================== -->
+  <div id="topStatusBar" class="bg-brand-950 dark:bg-night-950 text-white border-b border-brand-900 dark:border-brand-900/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 text-xs sm:text-[13px]">
+      <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-brand-800/90 border border-brand-500/40 text-brand-200 font-medium tracking-wide shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-brand-300 animate-pulse"></span>
+        อัปเดตระบบแล้ว
+      </span>
+      <p class="text-slate-100 text-center sm:text-left font-normal">
+        ตรวจคำตอบ Google Forms แยกห้อง พร้อมตรวจคะแนนรายข้อแบบเรียลไทม์
+      </p>
+      <button type="button" onclick="switchHeroTab('forms'); document.getElementById('workspace-console').scrollIntoView({behavior:'smooth'});" class="inline-flex items-center gap-1 text-brand-200 hover:text-white font-medium underline underline-offset-4 decoration-brand-400/70 hover:decoration-white transition-colors shrink-0">
+        <span>ดูตัวอย่างการทำงาน</span>
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- STICKY ARCHITECTURAL NAVIGATION BAR                                   -->
+  <!-- ===================================================================== -->
+  <header id="mainNavbar" class="sticky top-0 z-40 bg-white/90 dark:bg-night-900/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-brand-900/70 navbar-motion navbar-visible will-change-transform">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-[74px]">
+        
+        <!-- Brand Identity: Original Graduation Cap Vector Emblem in Deep Forest Green -->
+        <a href="#top" class="flex items-center gap-3 group focus:outline-none">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 flex items-center justify-center shadow-md shadow-brand-900/20 dark:shadow-black/50 group-hover:from-brand-800 group-hover:to-brand-950 transition-all ring-1 ring-inset ring-white/15 dark:ring-emerald-400/20">
+            <!-- Original Graduation Cap Logo SVG -->
+            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
+              <path d="M22 10v6" />
+              <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-emerald-50 leading-none">
+              งานของครู
+            </span>
+            <span class="font-mono text-[11px] font-semibold text-brand-800 dark:text-emerald-300/90 tracking-wider mt-1">
+              ngankhongkhru
+            </span>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden lg:flex items-center gap-1.5 bg-surface-sage dark:bg-night-850 p-1.5 rounded-full border border-surface-sageBorder/80 dark:border-brand-900/80" aria-label="เมนูหลัก">
+          <a href="#top" class="px-4 py-1.5 rounded-full text-sm font-semibold text-brand-900 dark:text-emerald-50 bg-white dark:bg-brand-800/90 shadow-xs transition-all">
+            หน้าแรก
+          </a>
+          <a href="#workflow" class="px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 dark:text-emerald-200/75 hover:text-brand-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-night-700 transition-all">
+            วิธีใช้งาน
+          </a>
+          <button type="button" onclick="openModal('studentModal')" class="px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 dark:text-emerald-200/75 hover:text-brand-800 dark:hover:text-white hover:bg-white/80 dark:hover:bg-night-700 transition-all inline-flex items-center gap-2">
+            <svg class="w-4 h-4 text-brand-800 dark:text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>
+            </svg>
+            <span>เครื่องมือสำหรับนักเรียน (เช็กงาน)</span>
+          </button>
+          <a href="#privacy" class="px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 dark:text-emerald-200/75 hover:text-brand-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-night-700 transition-all">
+            ความเป็นส่วนตัว
+          </a>
+        </nav>
+
+        <!-- Theme & Brightness Control + Action Buttons -->
+        <div class="flex items-center gap-2 sm:gap-2.5">
+          <!-- Interactive Animated Theme Toggler & Hover/Hold Brightness Control -->
+          <div id="themeControlWrapper" class="relative">
+            <button
+              type="button"
+              id="themeToggleBtn"
+              aria-label="สลับโหมดมืด/สว่าง หรือแช่ไว้เพื่อปรับความสว่าง"
+              title="คลิกเพื่อสลับโหมดมืด/สว่าง · แช่ไว้เพื่อปรับความสว่าง"
+              class="group relative flex items-center gap-1.5 pl-2.5 pr-3 py-2 rounded-full bg-surface-sage dark:bg-night-800 hover:bg-brand-100/80 dark:hover:bg-night-700 border border-surface-sageBorder dark:border-brand-800/80 text-brand-900 dark:text-emerald-100 shadow-xs transition-all cursor-pointer select-none focus:outline-none"
+            >
+              <!-- Orbital Icon Stage -->
+              <span id="themeIconStage" class="w-5 h-5 flex items-center justify-center relative">
+                <!-- Sun Vector (Visible in Light Mode) -->
+                <svg id="themeSunIcon" class="w-4 h-4 text-amber-500 theme-glyph-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4"/>
+                  <path d="M12 2v2"/><path d="M12 20v2"/>
+                  <path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/>
+                  <path d="M2 12h2"/><path d="M20 12h2"/>
+                  <path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+                </svg>
+                <!-- Moon Vector (Visible in Dark Mode) -->
+                <svg id="themeMoonIcon" class="w-4 h-4 text-emerald-300 hidden theme-glyph-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                  <path d="M19 3v4"/><path d="M21 5h-4"/>
+                </svg>
+              </span>
+              <span id="themeBrightnessBadge" class="font-mono text-[11px] font-semibold tabular-nums text-brand-800 dark:text-emerald-200">
+                100%
+              </span>
+            </button>
+
+            <!-- Frosted Glass Brightness Slider Popover (Opens on Hover / Hold) -->
+            <div
+              id="brightnessPopover"
+              role="dialog"
+              aria-label="แถบปรับความสว่างหน้าเว็บ"
+              class="brightness-popover absolute right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 mt-2.5 w-64 rounded-3xl bg-white/95 dark:bg-night-850/95 backdrop-blur-2xl border border-slate-200/90 dark:border-brand-800/80 p-4 shadow-2xl z-50"
+            >
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-brand-800 dark:text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+                  </svg>
+                  <span class="text-xs font-bold text-slate-900 dark:text-white">ความสว่างหน้าเว็บ</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span id="brightnessValueText" class="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950 text-brand-800 dark:text-emerald-300 tabular-nums">
+                    100%
+                  </span>
+                  <button
+                    type="button"
+                    id="brightnessResetBtn"
+                    onclick="setWebBrightness(100)"
+                    class="hidden text-[11px] font-semibold text-slate-500 hover:text-brand-800 dark:text-emerald-300/70 dark:hover:text-white underline underline-offset-2"
+                  >
+                    รีเซ็ต
+                  </button>
+                </div>
+              </div>
+
+              <!-- Tactile Range Bar (50% - 115% for Night-Time Comfort) -->
+              <div class="px-0.5 py-1">
+                <input
+                  type="range"
+                  id="brightnessSlider"
+                  min="50"
+                  max="115"
+                  step="1"
+                  value="100"
+                  aria-label="ระดับความสว่างหน้าเว็บ"
+                  oninput="setWebBrightness(Number(this.value))"
+                  class="brightness-range"
+                  style="background: linear-gradient(to right, #064E3B 0%, #064E3B 76.9%, #DCECE5 76.9%, #DCECE5 100%);"
+                />
+              </div>
+
+              <!-- Quick Preset Stops -->
+              <div class="mt-2.5 grid grid-cols-4 gap-1.5">
+                <button type="button" onclick="setWebBrightness(60)" data-b-preset="60" class="b-preset-btn font-mono text-[10px] py-1 rounded-full bg-surface-sage dark:bg-[#06211A] text-slate-600 dark:text-emerald-200 hover:bg-brand-100 dark:hover:bg-brand-800 transition-colors">
+                  60%
+                </button>
+                <button type="button" onclick="setWebBrightness(80)" data-b-preset="80" class="b-preset-btn font-mono text-[10px] py-1 rounded-full bg-surface-sage dark:bg-[#06211A] text-slate-600 dark:text-emerald-200 hover:bg-brand-100 dark:hover:bg-brand-800 transition-colors">
+                  80%
+                </button>
+                <button type="button" onclick="setWebBrightness(100)" data-b-preset="100" class="b-preset-btn font-mono text-[10px] py-1 rounded-full bg-brand-800 text-white font-semibold transition-colors">
+                  100%
+                </button>
+                <button type="button" onclick="setWebBrightness(115)" data-b-preset="115" class="b-preset-btn font-mono text-[10px] py-1 rounded-full bg-surface-sage dark:bg-[#06211A] text-slate-600 dark:text-emerald-200 hover:bg-brand-100 dark:hover:bg-brand-800 transition-colors">
+                  115%
+                </button>
+              </div>
+
+              <p class="mt-2.5 text-[10.5px] text-slate-500 dark:text-emerald-200/70 text-center">
+                คลิกปุ่มเพื่อสลับโหมดมืด/สว่าง · แช่ไว้เพื่อปรับแสง
+              </p>
+            </div>
+          </div>
+
+          <div class="hidden sm:flex items-center gap-2.5">
+            <button type="button" onclick="openCommandPalette()" title="ค้นหาเครื่องมือด่วน (Ctrl+K)" class="px-3.5 py-2 rounded-full text-xs font-medium text-slate-600 dark:text-emerald-100/90 hover:text-brand-900 dark:hover:text-white bg-surface-sage dark:bg-night-850 hover:bg-brand-100/70 dark:hover:bg-night-700 border border-surface-sageBorder dark:border-brand-900/80 transition-all inline-flex items-center gap-2">
+              <svg class="w-3.5 h-3.5 text-brand-800 dark:text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <span class="hidden xl:inline">ค้นหาด่วน</span>
+              <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-white dark:bg-night-950 text-slate-500 dark:text-emerald-300/90 border border-slate-200 dark:border-brand-800">⌘K</kbd>
+            </button>
+            <button type="button" onclick="openModal('loginModal')" class="px-5 py-2.5 rounded-full text-sm font-semibold text-brand-900 dark:text-emerald-100 hover:text-brand-950 dark:hover:text-white bg-white dark:bg-night-850 hover:bg-brand-50 dark:hover:bg-night-700 border border-slate-200/90 dark:border-brand-800 hover:border-brand-200 transition-all">
+              เข้าสู่ระบบ
+            </button>
+            <button type="button" onclick="openModal('loginModal')" class="px-5 py-2.5 rounded-full text-sm font-semibold text-white bg-brand-800 hover:bg-brand-700 dark:bg-brand-700 dark:hover:bg-brand-600 shadow-sm shadow-brand-900/20 dark:shadow-black/50 transition-all inline-flex items-center gap-2 ring-1 ring-inset ring-white/10">
+              <span>เริ่มใช้งาน</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Mobile Menu Button -->
+          <div class="flex items-center gap-2 lg:hidden">
+            <button type="button" onclick="openModal('loginModal')" class="sm:hidden px-3.5 py-2 rounded-full text-xs font-semibold text-white bg-brand-800 hover:bg-brand-900">
+              เข้าสู่ระบบ
+            </button>
+            <button type="button" id="mobileMenuBtn" onclick="toggleMobileMenu()" aria-expanded="false" aria-label="เปิดเมนูนำทาง" class="p-2.5 rounded-full border border-slate-200 dark:border-brand-700 text-slate-700 dark:text-emerald-100 hover:bg-brand-50 dark:hover:bg-brand-900 focus:outline-none">
+              <svg id="menuIconOpen" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" x2="20" y1="7" y2="7"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="17" y2="17"/>
+              </svg>
+              <svg id="menuIconClose" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobileMenu" class="hidden lg:hidden border-t border-slate-200 dark:border-brand-900/80 bg-white dark:bg-[#020E0B] px-4 pt-3 pb-5 space-y-1.5 shadow-xl">
+      <a href="#top" onclick="toggleMobileMenu()" class="block px-4 py-2.5 rounded-full text-sm font-semibold text-brand-900 dark:text-white bg-brand-50 dark:bg-brand-900/80">
+        หน้าแรก
+      </a>
+      <a href="#workflow" onclick="toggleMobileMenu()" class="block px-4 py-2.5 rounded-full text-sm font-medium text-slate-700 dark:text-emerald-100/80 hover:bg-slate-50 dark:hover:bg-brand-950">
+        วิธีใช้งาน
+      </a>
+      <button type="button" onclick="toggleMobileMenu(); openModal('studentModal')" class="w-full text-left px-4 py-2.5 rounded-full text-sm font-medium text-slate-700 dark:text-emerald-100/80 hover:bg-brand-50 dark:hover:bg-brand-950 hover:text-brand-800 dark:hover:text-white flex items-center justify-between">
+        <span>เครื่องมือสำหรับนักเรียน (เช็กงาน)</span>
+        <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900 text-brand-900 dark:text-emerald-200 font-semibold">เปิดใช้งาน</span>
+      </button>
+      <a href="#tools" onclick="toggleMobileMenu()" class="block px-4 py-2.5 rounded-full text-sm font-medium text-slate-700 dark:text-emerald-100/80 hover:bg-slate-50 dark:hover:bg-brand-950">
+        เครื่องมือในระบบ (10 รายการ)
+      </a>
+      <a href="#privacy" onclick="toggleMobileMenu()" class="block px-4 py-2.5 rounded-full text-sm font-medium text-slate-700 dark:text-emerald-100/80 hover:bg-slate-50 dark:hover:bg-brand-950">
+        ความเป็นส่วนตัว
+      </a>
+      <div class="pt-3 border-t border-slate-100 dark:border-brand-900/70 flex flex-col gap-2">
+        <button type="button" onclick="toggleMobileMenu(); openModal('loginModal')" class="w-full py-3 rounded-full text-sm font-semibold text-white bg-brand-800 hover:bg-brand-900 text-center">
+          เข้าสู่ระบบพื้นที่ทำงานครู
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- HERO SECTION: WHITE & DEEP FOREST GREEN EXECUTIVE WORKSPACE           -->
+  <!-- ===================================================================== -->
+  <main id="top">
+    <section class="relative overflow-hidden border-b border-slate-200/80 dark:border-brand-900/60 bg-white dark:bg-night-900">
+      <!-- Subtle Architectural Dot Matrix Backdrop with Deep Forest Ambient Glow -->
+      <div class="absolute inset-0 bg-dot-matrix opacity-40 pointer-events-none"></div>
+      <div id="heroBackdropGradient" class="absolute inset-0 bg-gradient-to-b from-brand-50/50 via-white/40 to-white dark:from-night-800/75 dark:via-night-900/90 dark:to-night-900 pointer-events-none"></div>
+      <div class="absolute -top-32 right-0 w-[620px] h-[620px] bg-brand-100/65 dark:bg-brand-900/15 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute top-44 -left-28 w-[400px] h-[400px] bg-brand-50/90 dark:bg-brand-950/25 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          
+          <!-- Left Column: Crisp Editorial Value Proposition -->
+          <div class="lg:col-span-6 space-y-6">
+            <!-- Workspace Kicker Pill -->
+            <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white dark:bg-[#041712] border border-brand-200 dark:border-brand-800/80 shadow-xs text-brand-900 dark:text-emerald-200 text-xs sm:text-sm font-semibold">
+              <span class="w-5 h-5 rounded-full bg-brand-800 text-white flex items-center justify-center">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/>
+                  <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>
+                </svg>
+              </span>
+              <span>พื้นที่ทำงานสำหรับคุณครู</span>
+              <span class="text-slate-300 dark:text-brand-700">|</span>
+              <span class="font-mono text-xs text-brand-800 dark:text-emerald-300 font-semibold">WORKSPACE</span>
+            </div>
+
+            <!-- Main Headline -->
+            <h1 class="text-3xl sm:text-4xl lg:text-[46px] font-bold tracking-tight text-slate-900 dark:text-white leading-[1.22]">
+              จัดการงานของครู<br class="hidden sm:inline" />
+              <span class="relative inline-block text-brand-800 dark:text-emerald-300">
+                ให้ง่าย รวดเร็ว และเป็นระบบ
+                <span class="absolute left-0 bottom-1 w-full h-3 bg-brand-100 dark:bg-brand-800/50 -z-10 rounded-full"></span>
+              </span>
+            </h1>
+
+            <!-- Description -->
+            <p class="text-base sm:text-lg text-slate-600 dark:text-emerald-100/80 max-w-xl leading-relaxed">
+              จัดการห้องเรียนและข้อสอบ สร้างกระดาษคำตอบพร้อม QR ตรวจคะแนน และดูรายงานในหน้าจัดการข้อสอบ พร้อมผู้ช่วย AI สำหรับงานสอน
+            </p>
+
+            <!-- Primary & Secondary CTAs -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+              <button type="button" onclick="openModal('loginModal')" class="px-7 py-3.5 rounded-full bg-brand-800 hover:bg-brand-900 text-white font-semibold text-base shadow-md shadow-brand-900/20 hover:shadow-lg hover:shadow-brand-900/25 transition-all inline-flex items-center justify-center gap-2.5 ring-1 ring-inset ring-white/10">
+                <span>เริ่มใช้งาน</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                </svg>
+              </button>
+              <a href="#tools" class="px-7 py-3.5 rounded-full bg-white dark:bg-[#041712] hover:bg-brand-50/70 dark:hover:bg-brand-900/80 text-brand-900 dark:text-emerald-100 font-semibold text-base border border-slate-300/90 dark:border-brand-800 hover:border-brand-300 transition-all inline-flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 text-brand-800 dark:text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/>
+                </svg>
+                <span>ดูเครื่องมือทั้งหมด</span>
+              </a>
+            </div>
+
+            <!-- Verified Trust & Control Principles -->
+            <div class="pt-5 border-t border-slate-200/80 dark:border-brand-900/70 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-600 dark:text-emerald-100/80">
+              <div class="flex items-center gap-2.5">
+                <div class="w-7 h-7 rounded-full bg-brand-800 text-white flex items-center justify-center shrink-0">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                </div>
+                <span class="font-medium text-slate-800 dark:text-emerald-100">ครูตรวจทานผลได้ก่อนยืนยัน</span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <div class="w-7 h-7 rounded-full bg-brand-800 text-white flex items-center justify-center shrink-0">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  </svg>
+                </div>
+                <span class="font-medium text-slate-800 dark:text-emerald-100">ออกแบบโดยคำนึงถึงความเป็นส่วนตัว</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Interactive Live System Preview Console -->
+          <div id="workspace-console" class="lg:col-span-6 relative">
+            <!-- 2026 Floating Spatial Telemetry Pill (Top Right) -->
+            <div class="hidden sm:flex float-badge absolute -top-4 -right-2 z-20 items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 dark:bg-night-850/95 backdrop-blur-md border border-brand-200 dark:border-brand-800 shadow-lg text-xs font-semibold text-brand-900 dark:text-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-brand-700 dark:bg-emerald-400 animate-ping"></span>
+              <span>ซิงก์สมุดคะแนนอัตโนมัติ</span>
+            </div>
+
+            <div class="rounded-[32px] ceramic-panel border border-brand-200/80 dark:border-brand-900/80 overflow-hidden">
+              
+              <!-- Console Top Window Bar (Deep Forest Green Header Accent) -->
+              <div class="bg-brand-950 dark:bg-[#010806] text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-transparent dark:border-brand-900/60">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-brand-600"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-brand-300"></span>
+                  <span class="ml-1.5 text-xs font-semibold text-white tracking-wide">ภาพรวมการตรวจข้อสอบและห้องเรียน</span>
+                </div>
+                <span class="font-mono text-[11px] px-3 py-0.5 rounded-full bg-brand-900 dark:bg-[#041A14] border border-brand-700 dark:border-brand-800 text-brand-200">
+                  ตัวอย่างการโต้ตอบ · ไม่บันทึกข้อมูลจริง
+                </span>
+              </div>
+
+              <!-- Segmented Pill Module Switcher (4 Interactive Modes) -->
+              <div class="px-5 pt-4 bg-white dark:bg-[#041712]">
+                <div class="p-1 rounded-full bg-surface-sage dark:bg-[#020C09] border border-surface-sageBorder dark:border-brand-900/80 flex items-center gap-1 overflow-x-auto no-scrollbar">
+                  <button type="button" id="tab-btn-qr" onclick="switchHeroTab('qr')" class="hero-tab-btn flex-1 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold bg-brand-800 text-white shadow-xs whitespace-nowrap transition-all">
+                    ตรวจข้อสอบ QR
+                  </button>
+                  <button type="button" id="tab-btn-forms" onclick="switchHeroTab('forms')" class="hero-tab-btn flex-1 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-medium text-slate-600 dark:text-emerald-200/75 hover:text-brand-900 dark:hover:text-white whitespace-nowrap transition-all">
+                    Google Forms
+                  </button>
+                  <button type="button" id="tab-btn-classroom" onclick="switchHeroTab('classroom')" class="hero-tab-btn flex-1 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-medium text-slate-600 dark:text-emerald-200/75 hover:text-brand-900 dark:hover:text-white whitespace-nowrap transition-all">
+                    ห้องเรียน
+                  </button>
+                  <button type="button" id="tab-btn-ai" onclick="switchHeroTab('ai')" class="hero-tab-btn flex-1 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-medium text-slate-600 dark:text-emerald-200/75 hover:text-brand-900 dark:hover:text-white whitespace-nowrap transition-all inline-flex items-center justify-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>ผู้ช่วย AI</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- TAB 1: QR Exam Grader & Teacher Review Preview -->
+              <div id="hero-panel-qr" class="p-5 sm:p-6 space-y-5 fade-in-panel dark:bg-[#041712]">
+                <!-- Interactive Student Selector Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-surface-subtle dark:bg-[#020C09] px-3.5 py-2 rounded-2xl border border-slate-200/80 dark:border-brand-900/70">
+                  <span class="text-xs font-semibold text-slate-600 dark:text-emerald-200/80">สลับดูตัวอย่างนักเรียน:</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="selectConsoleStudent(0)" id="stu-pill-0" class="stu-pill px-3 py-1 rounded-full text-xs font-semibold bg-brand-800 text-white transition-all">
+                      เลขที่ 14 พิมพ์ชนก
+                    </button>
+                    <button type="button" onclick="selectConsoleStudent(1)" id="stu-pill-1" class="stu-pill px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-[#06211A] text-slate-600 dark:text-emerald-100/80 border border-slate-200 dark:border-brand-800 hover:border-brand-300 transition-all">
+                      เลขที่ 01 กิตติภพ
+                    </button>
+                    <button type="button" onclick="selectConsoleStudent(2)" id="stu-pill-2" class="stu-pill px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-[#06211A] text-slate-600 dark:text-emerald-100/80 border border-slate-200 dark:border-brand-800 hover:border-brand-300 transition-all">
+                      เลขที่ 02 ณัฐธิดา
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Header Metadata -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-brand-900/70">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-semibold text-brand-800 dark:text-emerald-300 bg-brand-50 dark:bg-brand-950 px-3 py-0.5 rounded-full border border-brand-200 dark:border-brand-800">
+                        ตัวอย่าง
+                      </span>
+                      <span class="font-mono text-xs text-slate-400 dark:text-emerald-300/60">#EXAM-2026-M4</span>
+                    </div>
+                    <h2 id="consoleStudentHeading" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-1.5">
+                      ผลการตรวจคำตอบ · นางสาวพิมพ์ชนก ใจดี (เลขที่ 14)
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-emerald-200/70 mt-0.5">
+                      รายวิชา ว31101 วิทยาศาสตร์พื้นฐาน · ห้อง ม.4/1 · ชุดข้อสอบ 40 ข้อ
+                    </p>
+                  </div>
+
+                  <!-- Verification Status Badge (Interactive) -->
+                  <div id="verificationStatusPill" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold shrink-0 self-start sm:self-center">
+                    <span id="verificationDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span id="verificationText">รอตรวจทานก่อนยืนยัน</span>
+                  </div>
+                </div>
+
+                <!-- Score Telemetry Card (Rich Deep Forest Green Contrast Banner) -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center bg-brand-900 text-white rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+                  <div class="absolute inset-0 bg-arch-grid opacity-20 pointer-events-none"></div>
+                  <div class="sm:col-span-7 flex items-baseline gap-3 relative z-10">
+                    <div>
+                      <span class="text-xs font-medium text-brand-200 block">คะแนนที่คำนวณได้</span>
+                      <div class="flex items-baseline gap-1.5 mt-0.5">
+                        <span id="consoleScoreNum" class="font-mono text-3xl sm:text-4xl font-bold text-white tabular-nums transition-all">36</span>
+                        <span class="font-mono text-base sm:text-lg font-medium text-brand-300">/ 40 คะแนน</span>
+                      </div>
+                    </div>
+                    <span id="consolePercentBadge" class="font-mono text-sm font-bold px-3 py-1 rounded-full bg-white text-brand-950 tabular-nums shadow-xs">
+                      90%
+                    </span>
+                  </div>
+
+                  <div class="sm:col-span-5 space-y-1.5 relative z-10">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="text-brand-100 font-medium">ความสมบูรณ์การอ่าน QR</span>
+                      <span class="font-mono font-semibold text-white">100%</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-brand-950/70 overflow-hidden p-0.5">
+                      <div id="consoleScoreBar" class="h-full bg-brand-300 rounded-full transition-all duration-300" style="width: 90%"></div>
+                    </div>
+                    <p id="consoleScoreBreakdown" class="text-[11px] text-brand-200">
+                      ถูกต้อง 36 ข้อ · ผิด 3 ข้อ · ตรวจทานเพิ่ม 1 ข้อ
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Interactive Item-by-Item Matrix -->
+                <div>
+                  <div class="flex items-center justify-between mb-2.5">
+                    <span class="text-xs font-semibold text-slate-700 dark:text-emerald-100">
+                      ตรวจคะแนนรายข้อ (คลิกหมายเลขข้อเพื่อดูหรืออนุมัติคะแนน)
+                    </span>
+                    <div class="flex items-center gap-3 text-[11px] text-slate-500 dark:text-emerald-200/70">
+                      <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-brand-800 dark:bg-emerald-500"></span> ถูก</span>
+                      <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> ผิด</span>
+                      <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span> ตรวจทาน</span>
+                    </div>
+                  </div>
+                  
+                  <div id="questionMatrix" class="grid grid-cols-10 gap-1.5">
+                    <!-- Populated cleanly via JS -->
+                  </div>
+
+                  <!-- Selected Question Inspector Strip with Live Teacher Override Button -->
+                  <div id="questionInspector" class="mt-3 px-4 py-2.5 rounded-2xl bg-surface-sage dark:bg-[#020C09] border border-surface-sageBorder dark:border-brand-900/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <!-- Populated dynamically via JS -->
+                  </div>
+                </div>
+
+                <!-- Connected Workspace Sub-Modules Strip -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                  <button type="button" onclick="switchHeroTab('classroom')" class="text-left px-4 py-2.5 rounded-2xl bg-surface-sage/70 dark:bg-[#020C09] hover:bg-brand-50 dark:hover:bg-[#06211A] border border-surface-sageBorder dark:border-brand-900/70 hover:border-brand-300 transition-colors flex items-center justify-between">
+                    <div>
+                      <div class="text-xs font-bold text-slate-900 dark:text-white">การจัดการห้องเรียน</div>
+                      <div class="text-[11px] text-slate-500 dark:text-emerald-200/70">รายชื่อนักเรียน</div>
+                    </div>
+                    <svg class="w-4 h-4 text-brand-800 dark:text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+                  </button>
+                  <a href="#tools" class="text-left px-4 py-2.5 rounded-2xl bg-surface-sage/70 dark:bg-[#020C09] hover:bg-brand-50 dark:hover:bg-[#06211A] border border-surface-sageBorder dark:border-brand-900/70 hover:border-brand-300 transition-colors flex items-center justify-between">
+                    <div>
+                      <div class="text-xs font-bold text-slate-900 dark:text-white">เครื่องมือสำหรับครู</div>
+                      <div class="text-[11px] text-slate-500 dark:text-emerald-200/70">ข้อสอบและรายงาน</div>
+                    </div>
+                    <svg class="w-4 h-4 text-brand-800 dark:text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+                  </a>
+                </div>
+
+                <!-- Action Footer inside Console -->
+                <div class="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                  <a href="#workflow" class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-brand-900 dark:text-emerald-100 bg-white dark:bg-[#06211A] hover:bg-brand-50 dark:hover:bg-brand-900 border border-slate-200 dark:border-brand-800 text-center transition-colors">
+                    ดูระบบตรวจข้อสอบ
+                  </a>
+                  <button type="button" id="confirmScoreBtn" onclick="toggleScoreConfirmation()" class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-brand-800 hover:bg-brand-900 shadow-xs transition-colors inline-flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    <span id="confirmScoreBtnText">ยืนยันผลและบันทึกเข้าสมุดคะแนน</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- TAB 2: Google Forms Classroom Split Preview -->
+              <div id="hero-panel-forms" class="hidden p-5 sm:p-6 space-y-5 fade-in-panel dark:bg-[#041712]">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-brand-900/70">
+                  <div>
+                    <span class="text-xs font-semibold text-brand-800 dark:text-emerald-300 bg-brand-50 dark:bg-brand-950 px-3 py-0.5 rounded-full border border-brand-200 dark:border-brand-800">
+                      อัปเดตล่าสุด · เรียลไทม์
+                    </span>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-1.5">
+                      ตรวจคำตอบ Google Forms แยกห้องอัตโนมัติ
+                    </h3>
+                  </div>
+                  <span class="font-mono text-xs text-white bg-brand-800 px-3 py-1 rounded-full font-semibold">
+                    3 ห้องเรียน
+                  </span>
+                </div>
+
+                <div class="space-y-3">
+                  <div class="p-4 rounded-2xl border border-slate-200 dark:border-brand-900/70 bg-white dark:bg-[#020C09] flex items-center justify-between gap-4">
+                    <div>
+                      <div class="text-sm font-bold text-slate-900 dark:text-white">ห้อง ม.4/1 · ส่งคำตอบแล้ว 38 / 38 คน</div>
+                      <div class="text-xs text-slate-500 dark:text-emerald-200/70 mt-0.5">คะแนนเฉลี่ย 31.4 / 40 · ตรวจรายข้อครบถ้วน</div>
+                    </div>
+                    <span class="font-mono text-xs font-semibold px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-950 text-brand-800 dark:text-emerald-300 border border-brand-200 dark:border-brand-800">พร้อมสรุป</span>
+                  </div>
+                  <div class="p-4 rounded-2xl border border-slate-200 dark:border-brand-900/70 bg-white dark:bg-[#020C09] flex items-center justify-between gap-4">
+                    <div>
+                      <div class="text-sm font-bold text-slate-900 dark:text-white">ห้อง ม.4/2 · ส่งคำตอบแล้ว 36 / 37 คน</div>
+                      <div class="text-xs text-slate-500 dark:text-emerald-200/70 mt-0.5">คะแนนเฉลี่ย 29.8 / 40 · อัปเดตเมื่อ 1 นาทีที่แล้ว</div>
+                    </div>
+                    <span class="font-mono text-xs font-semibold px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-950 text-brand-800 dark:text-emerald-300 border border-brand-200 dark:border-brand-800">เรียลไทม์</span>
+                  </div>
+                  <div class="p-4 rounded-2xl border border-slate-200 dark:border-brand-900/70 bg-white dark:bg-[#020C09] flex items-center justify-between gap-4">
+                    <div>
+                      <div class="text-sm font-bold text-slate-900 dark:text-white">ห้อง ม.4/3 · ส่งคำตอบแล้ว 39 / 39 คน</div>
+                      <div class="text-xs text-slate-500 dark:text-emerald-200/70 mt-0.5">คะแนนเฉลี่ย 33.1 / 40 · ยืนยันคะแนนเรียบร้อย</div>
+                    </div>
+                    <span class="font-mono text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 dark:bg-[#06211A] text-slate-700 dark:text-emerald-200">บันทึกแล้ว</span>
+                  </div>
+                </div>
+
+                <div class="pt-1 flex justify-end">
+                  <button type="button" onclick="openModal('loginModal')" class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-brand-800 hover:bg-brand-900 transition-colors">
+                    เชื่อมต่อ Google Forms ของคุณครู
+                  </button>
+                </div>
+              </div>
+
+              <!-- TAB 3: Classroom & Roster Preview -->
+              <div id="hero-panel-classroom" class="hidden p-5 sm:p-6 space-y-5 fade-in-panel dark:bg-[#041712]">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-brand-900/70">
+                  <div>
+                    <span class="text-xs font-semibold text-brand-800 dark:text-emerald-300 bg-brand-50 dark:bg-brand-950 px-3 py-0.5 rounded-full border border-brand-200 dark:border-brand-800">
+                      การจัดการห้องเรียน
+                    </span>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-1.5">
+                      รายชื่อนักเรียนและสถานะเข้าเรียนวันนี้
+                    </h3>
+                  </div>
+                  <span class="font-mono text-xs text-slate-600 dark:text-emerald-200/80 font-medium">มา 37 · สาย 1 · ลา 0</span>
+                </div>
+
+                <div class="divide-y divide-slate-100 dark:divide-brand-900/70 border border-slate-200 dark:border-brand-900/70 rounded-2xl overflow-hidden text-xs sm:text-sm">
+                  <div class="px-4 py-3 bg-white dark:bg-[#020C09] flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                      <span class="font-mono text-xs text-slate-400 dark:text-emerald-300/60 w-6">01</span>
+                      <span class="font-medium text-slate-900 dark:text-white">นายกิตติภพ รัตนโชติ</span>
+                    </div>
+                    <span class="px-3 py-0.5 rounded-full text-xs font-semibold bg-brand-50 dark:bg-brand-950 text-brand-800 dark:text-emerald-300 border border-brand-200 dark:border-brand-800">มาเรียน</span>
+                  </div>
+                  <div class="px-4 py-3 bg-white dark:bg-[#020C09] flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                      <span class="font-mono text-xs text-slate-400 dark:text-emerald-300/60 w-6">02</span>
+                      <span class="font-medium text-slate-900 dark:text-white">นางสาวณัฐธิดา สุขเกษม</span>
+                    </div>
+                    <span class="px-3 py-0.5 rounded-full text-xs font-semibold bg-brand-50 dark:bg-brand-950 text-brand-800 dark:text-emerald-300 border border-brand-200 dark:border-brand-800">มาเรียน</span>
+                  </div>
+                  <div class="px-4 py-3 bg-white dark:bg-[#020C09] flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                      <span class="font-mono text-xs text-slate-400 dark:text-emerald-300/60 w-6">03</span>
+                      <span class="font-medium text-slate-900 dark:text-white">นายธนวัฒน์ เจริญทรัพย์</span>
+                    </div>
+                    <span class="px-3 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70">มาสาย</span>
+                  </div>
+                </div>
+
+                <div class="pt-1 flex justify-end">
+                  <button type="button" onclick="openModal('loginModal')" class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-brand-800 hover:bg-brand-900 transition-colors">
+                    นำเข้ารายชื่อนักเรียนเข้าห้องเรียน
+                  </button>
+                </div>
+              </div>
+
+              <!-- TAB 4: Interactive AI Teaching Assistant Sandbox -->
+              <div id="hero-panel-ai" class="hidden p-5 sm:p-6 space-y-4 fade-in-panel dark:bg-[#041712]">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-brand-900/70">
+                  <div>
+                    <span class="text-xs font-semibold text-brand-800 dark:text-emerald-300 bg-brand-50 dark:bg-brand-950 px-3 py-0.5 rounded-full border border-brand-200 dark:border-brand-800">
+                      ผู้ช่วย AI สำหรับครู
+                    </span>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-1.5">
+                      ทดลองสร้างข้อสอบและร่างเอกสารการสอนให้ครูตรวจทาน
+                    </h3>
+                  </div>
+                </div>
+
+                <!-- 1-Click Prompt Pills -->
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="runAiSample('quiz')" id="ai-chip-quiz" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-800 text-white transition-all">
+                    สร้างข้อสอบปรนัย ว31101
+                  </button>
+                  <button type="button" onclick="runAiSample('worksheet')" id="ai-chip-worksheet" class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface-sage dark:bg-[#06211A] text-slate-700 dark:text-emerald-100/80 hover:bg-brand-100 dark:hover:bg-brand-900 transition-all">
+                    ร่างใบงานทดลองวิทยาศาสตร์
+                  </button>
+                </div>
+
+                <!-- AI Draft Output Card -->
+                <div id="aiDraftOutput" class="rounded-2xl bg-surface-sage dark:bg-[#020C09] border border-surface-sageBorder dark:border-brand-900/70 p-4 space-y-2.5 text-xs sm:text-sm">
+                  <!-- Populated dynamically via JS -->
+                </div>
+
+                <div class="pt-1 flex items-center justify-between gap-2">
+                  <span class="text-[11px] text-slate-500 dark:text-emerald-200/70">ครูสามารถแก้ไขและตรวจสอบความถูกต้องก่อนอนุมัติใช้งาน</span>
+                  <button type="button" onclick="showToast('อนุมัติร่างข้อสอบเข้าสู่คลังข้อสอบเรียบร้อยแล้ว')" class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-brand-800 hover:bg-brand-900 transition-colors shrink-0">
+                    อนุมัติเข้าคลังข้อสอบ
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 2: 3-STEP INTEGRATED WORKFLOW (ทำงานได้ต่อเนื่องในระบบเดียว)   -->
+    <!-- ===================================================================== -->
+    <section id="workflow" class="py-16 sm:py-24 bg-surface-subtle dark:bg-[#020E0B] border-b border-slate-200/80 dark:border-brand-900/60">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <!-- Section Header -->
+        <div class="max-w-3xl reveal-on-scroll">
+          <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-800 dark:text-emerald-300 mb-3">
+            <span class="w-6 h-[2px] bg-brand-800 dark:bg-emerald-400 rounded-full"></span>
+            <span>ทำงานได้ต่อเนื่องในระบบเดียว</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
+            จากกระดาษคำตอบ สู่ผลคะแนนที่พร้อมใช้งาน
+          </h2>
+          <p class="text-base sm:text-lg text-slate-600 dark:text-emerald-100/75 mt-3">
+            เครื่องมือที่ช่วยลดขั้นตอนงานตรวจข้อสอบและจัดการข้อมูลห้องเรียน เชื่อมต่อทุกขั้นตอนตั้งแต่สร้างใบคำตอบจนถึงสรุปลงสมุดคะแนน
+          </p>
+        </div>
+
+        <!-- Interactive 3-Step Pipeline Cards -->
+        <div class="relative mt-12 reveal-on-scroll">
+          <!-- Animated Desktop Pipeline SVG Connector Line -->
+          <svg class="hidden lg:block absolute top-14 left-24 right-24 w-[calc(100%-12rem)] h-2 pointer-events-none" preserveAspectRatio="none">
+            <line x1="0" y1="4" x2="100%" y2="4" stroke="#569D82" stroke-width="2" class="pipeline-flow" />
+          </svg>
+
+          <div class="relative grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+            
+            <!-- STEP 01: Interactive Sheet Capacity Selector -->
+            <div class="group rounded-[28px] bg-white dark:bg-[#041712] border border-slate-200/90 dark:border-brand-900/80 p-6 sm:p-8 shadow-architectural hover:border-brand-600 hover:-translate-y-1 transition-all flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-6">
+                  <span class="font-mono text-sm font-bold px-4 py-1 rounded-full bg-brand-800 text-white shadow-xs">
+                    01
+                  </span>
+                  <div class="w-12 h-12 rounded-full bg-surface-sage dark:bg-[#06211A] border border-surface-sageBorder dark:border-brand-800 flex items-center justify-center text-brand-800 dark:text-emerald-300 group-hover:bg-brand-800 group-hover:text-white group-hover:border-brand-800 transition-colors">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M15 15h6v6h-6z"/><path d="M12 3v18"/><path d="M3 12h18"/>
+                    </svg>
+                  </div>
+                </div>
+
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white">
+                  สร้างกระดาษคำตอบ
+                </h3>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-emerald-100/75 mt-2.5 leading-relaxed">
+                  เลือกห้องเรียนและข้อสอบ แล้วสร้างใบคำตอบพร้อม QR สำหรับนักเรียน ระบบระบุรหัสนักเรียนและชุดข้อสอบให้อัตโนมัติ พร้อมสั่งพิมพ์ได้ทันที
+                </p>
+              </div>
+
+              <!-- Interactive Blueprint Selector -->
+              <div class="mt-6 pt-5 border-t border-slate-100 dark:border-brand-900/70 space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-600 dark:text-emerald-200/80">ทดลองเลือกจำนวนข้อ:</span>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="setSheetPreset(20)" id="preset-20" class="preset-btn font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-white dark:bg-[#06211A] border border-slate-200 dark:border-brand-800 text-slate-600 dark:text-emerald-200/80 hover:border-brand-300">20</button>
+                    <button type="button" onclick="setSheetPreset(40)" id="preset-40" class="preset-btn font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-brand-800 text-white font-semibold">40</button>
+                    <button type="button" onclick="setSheetPreset(60)" id="preset-60" class="preset-btn font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-white dark:bg-[#06211A] border border-slate-200 dark:border-brand-800 text-slate-600 dark:text-emerald-200/80 hover:border-brand-300">60</button>
+                  </div>
+                </div>
+                <div class="rounded-2xl bg-surface-sage dark:bg-[#020C09] border border-surface-sageBorder dark:border-brand-900/70 p-3.5 flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-white dark:bg-[#06211A] border border-brand-200 dark:border-brand-800 flex items-center justify-center shrink-0">
+                      <svg class="w-5 h-5 text-brand-800 dark:text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 19h2M19 14h2"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="text-xs font-bold text-slate-900 dark:text-white">ใบคำตอบมาตรฐาน QR-OMR</div>
+                      <div id="sheetPresetLabel" class="font-mono text-[11px] text-slate-500 dark:text-emerald-200/70">ชุด 40 ข้อ · 4 ตัวเลือก (ก–ง)</div>
+                    </div>
+                  </div>
+                  <span class="font-mono text-[11px] font-semibold text-brand-800 dark:text-emerald-300 px-2.5 py-0.5 rounded-full bg-white dark:bg-[#06211A] border border-brand-200 dark:border-brand-800">PDF / A4</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 02: Interactive Live QR Scan Simulator -->
+            <div class="group rounded-[28px] bg-white dark:bg-[#041712] border border-slate-200/90 dark:border-brand-900/80 p-6 sm:p-8 shadow-architectural hover:border-brand-600 hover:-translate-y-1 transition-all flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-6">
+                  <span class="font-mono text-sm font-bold px-4 py-1 rounded-full bg-brand-800 text-white shadow-xs">
+                    02
+                  </span>
+                  <div class="w-12 h-12 rounded-full bg-surface-sage dark:bg-[#06211A] border border-surface-sageBorder dark:border-brand-800 flex items-center justify-center text-brand-800 dark:text-emerald-300 group-hover:bg-brand-800 group-hover:text-white group-hover:border-brand-800 transition-colors">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" x2="17" y1="12" y2="12"/>
+                    </svg>
+                  </div>
+                </div>
+
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white">
+                  สแกนและตรวจทาน
+                </h3>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-emerald-100/75 mt-2.5 leading-relaxed">
+                  บันทึกคำตอบผ่านระบบตรวจข้อสอบ และตรวจสอบรายการที่ต้องยืนยัน ระบบจะไฮไลต์จุดที่ต้องการความแม่นยำเพื่อให้ครูตรวจทานก่อนบันทึกจริง
+                </p>
+              </div>
+
+              <!-- Interactive Scan Trigger Mini Visual -->
+              <div class="mt-6 pt-5 border-t border-slate-100 dark:border-brand-900/70 space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-600 dark:text-emerald-200/80">จำลองการอ่านรหัส QR:</span>
+                  <button type="button" onclick="triggerMiniScan()" class="font-semibold text-brand-800 dark:text-emerald-300 hover:text-brand-950 dark:hover:text-white underline underline-offset-2">
+                    ทดสอบสแกนใบคำตอบ
+                  </button>
+                </div>
+                <div class="relative rounded-2xl bg-surface-sage dark:bg-[#020C09] border border-surface-sageBorder dark:border-brand-900/70 p-3.5 overflow-hidden">
+                  <div id="miniScanBeam" class="scan-beam absolute left-0 right-0 h-[2px] bg-brand-700/75 dark:bg-emerald-400/75 pointer-events-none"></div>
+                  <div class="flex items-center justify-between relative z-10">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-2.5 h-2.5 rounded-full bg-brand-800 dark:bg-emerald-400"></span>
+                      <div>
+                        <div id="miniScanTitle" class="text-xs font-bold text-slate-900 dark:text-white">ระบบตรวจทานก่อนยืนยัน</div>
+                        <div id="miniScanSub" class="font-mono text-[11px] text-slate-500 dark:text-emerald-200/70">QR: M401-67201 · พร้อมตรวจทาน</div>
+                      </div>
+                    </div>
+                    <span id="miniScanBadge" class="font-mono text-[11px] font-semibold text-brand-800 dark:text-emerald-300 bg-white dark:bg-[#06211A] px-2.5 py-0.5 rounded-full border border-brand-200 dark:border-brand-800">แม่นยำ</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 03: Interactive Gradebook Sync Toggle -->
+            <div class="group rounded-[28px] bg-white dark:bg-[#041712] border border-slate-200/90 dark:border-brand-900/80 p-6 sm:p-8 shadow-architectural hover:border-brand-600 hover:-translate-y-1 transition-all flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-6">
+                  <span class="font-mono text-sm font-bold px-4 py-1 rounded-full bg-brand-800 text-white shadow-xs">
+                    03
+                  </span>
+                  <div class="w-12 h-12 rounded-full bg-surface-sage dark:bg-[#06211A] border border-surface-sageBorder dark:border-brand-800 flex items-center justify-center text-brand-800 dark:text-emerald-300 group-hover:bg-brand-800 group-hover:text-white group-hover:border-brand-800 transition-colors">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/>
+                    </svg>
+                  </div>
+                </div>
+
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white">
+                  ดูผลและจัดการคะแนน
+                </h3>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-emerald-100/75 mt-2.5 leading-relaxed">
+                  ติดตามผลสอบในแท็บสรุปคะแนนภายในหน้าจัดการข้อสอบ และจัดการคะแนนต่อในสมุดคะแนนออนไลน์ได้ทันทีโดยไม่ต้องกรอกข้อมูลซ้ำซ้อน
+                </p>
+              </div>
+
+              <!-- Gradebook Sync Mini Visual -->
+              <div class="mt-6 pt-5 border-t border-slate-100 dark:border-brand-900/70 space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-600 dark:text-emerald-200/80">สถานะสมุดคะแนนห้อง ม.4/1:</span>
+                  <span class="font-mono text-[11px] text-brand-800 dark:text-emerald-300 font-semibold">เฉลี่ย 81.5%</span>
+                </div>
+                <div class="rounded-2xl bg-surface-sage dark:bg-[#020C09] border border-surface-sageBorder dark:border-brand-900/70 p-3.5 flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-bold text-slate-900 dark:text-white">เชื่อมต่อสมุดคะแนนอัตโนมัติ</div>
+                    <div class="font-mono text-[11px] text-slate-500 dark:text-emerald-200/70">สรุปคะแนนรายบุคคลและรายห้อง</div>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-brand-800 dark:text-emerald-300 px-2.5 py-0.5 rounded-full bg-white dark:bg-[#06211A] border border-brand-200 dark:border-brand-800">100% SYNC</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 3: 10 WORKSPACE TOOLS DIRECTORY (พื้นที่ทำงานครู · 10 เครื่องมือ) -->
+    <!-- ===================================================================== -->
+    <section id="tools" class="py-16 sm:py-24 bg-white dark:bg-[#010A08] border-b border-slate-200/80 dark:border-brand-900/60">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <!-- Section Header & Counter -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 reveal-on-scroll">
+          <div class="max-w-2xl">
+            <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-800 dark:text-emerald-300 mb-3">
+              <span class="w-6 h-[2px] bg-brand-800 dark:bg-emerald-400 rounded-full"></span>
+              <span>พื้นที่ทำงานครู</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <h2 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
+                เครื่องมือในระบบ
+              </h2>
+              <span class="font-mono text-xs sm:text-sm font-bold px-3.5 py-1 rounded-full bg-brand-800 text-white shadow-xs">
+                10 เครื่องมือ
+              </span>
+            </div>
+            <p class="text-base sm:text-lg text-slate-600 dark:text-emerald-100/75 mt-3">
+              ทุกเครื่องมือเชื่อมกับพื้นที่ทำงานของคุณครู ลงชื่อเข้าใช้เพื่อเริ่มจัดการข้อมูลห้องเรียน รายวิชา และข้อสอบได้ทันที
+            </p>
+          </div>
+
+          <div class="shrink-0">
+            <button type="button" onclick="openModal('loginModal')" class="px-6 py-3 rounded-full bg-brand-800 hover:bg-brand-900 text-white text-sm font-semibold shadow-sm transition-all inline-flex items-center gap-2">
+              <span>เข้าสู่ระบบเพื่อเริ่ม</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Filter Pills & Live Search Input -->
+        <div class="mt-10 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 reveal-on-scroll">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+            <button type="button" data-cat="all" onclick="setToolCategory('all')" class="tool-cat-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-brand-800 text-white shadow-sm whitespace-nowrap transition-all">
+              ทั้งหมด (10)
+            </button>
+            <button type="button" data-cat="classroom" onclick="setToolCategory('classroom')" class="tool-cat-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-surface-sage dark:bg-[#041712] text-slate-700 dark:text-emerald-200/80 hover:bg-brand-100/70 dark:hover:bg-brand-900 whitespace-nowrap transition-all">
+              ห้องเรียนและรายวิชา (4)
+            </button>
+            <button type="button" data-cat="exam" onclick="setToolCategory('exam')" class="tool-cat-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-surface-sage dark:bg-[#041712] text-slate-700 dark:text-emerald-200/80 hover:bg-brand-100/70 dark:hover:bg-brand-900 whitespace-nowrap transition-all">
+              ข้อสอบและ QR (4)
+            </button>
+            <button type="button" data-cat="grade-ai" onclick="setToolCategory('grade-ai')" class="tool-cat-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-surface-sage dark:bg-[#041712] text-slate-700 dark:text-emerald-200/80 hover:bg-brand-100/70 dark:hover:bg-brand-900 whitespace-nowrap transition-all">
+              สมุดคะแนนและผู้ช่วย AI (2)
+            </button>
+          </div>
+
+          <div class="relative w-full md:w-80">
+            <svg class="w-4 h-4 text-slate-400 dark:text-emerald-300/60 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input type="text" id="toolSearchInput" oninput="filterTools()" placeholder="ค้นหาเครื่องมือ เช่น QR, สมุดคะแนน, AI..." aria-label="ค้นหาเครื่องมือในระบบ" class="w-full pl-11 pr-4 py-2.5 rounded-full border border-slate-200 dark:border-brand-900/80 bg-surface-subtle dark:bg-[#041712] text-sm text-slate-900 dark:text-emerald-50 placeholder-slate-400 dark:placeholder-emerald-300/50 focus:outline-none focus:bg-white dark:focus:bg-[#06211A] focus:border-brand-700 transition-all" />
+          </div>
+        </div>
+
+        <!-- 10 Glass Folder Tool Cards Grid (Populated via JS) -->
+        <div id="toolsGrid" class="mt-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 justify-items-center gap-x-8 gap-y-10 reveal-on-scroll">
+          <!-- Glass Folder cards rendered dynamically by filterTools() -->
+        </div>
+
+        <!-- Subtle Glass Folder Interaction Guide -->
+        <p class="mt-10 text-center font-mono text-[11px] sm:text-xs tracking-wider text-slate-500 dark:text-emerald-200/60">
+          วางเมาส์เพื่อเอียงแฟ้ม · คลิกที่แฟ้มเพื่อเปิดดูรายการย่อย · กด ··· เพื่อดูเมนูเครื่องมือ
+        </p>
+
+        <!-- Empty Search State -->
+        <div id="toolsEmptyState" class="hidden mt-8 rounded-[28px] bg-surface-subtle dark:bg-[#041712] border border-slate-200 dark:border-brand-900/80 p-10 text-center space-y-3">
+          <p class="text-base font-bold text-slate-900 dark:text-white">ไม่พบเครื่องมือที่ตรงกับคำค้นหา</p>
+          <p class="text-sm text-slate-500 dark:text-emerald-200/70">ลองค้นหาด้วยคำอื่น หรือแสดงเครื่องมือทั้งหมดในระบบ</p>
+          <button type="button" onclick="resetToolFilters()" class="px-5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-brand-800 text-white hover:bg-brand-900 transition-colors">
+            แสดงเครื่องมือทั้งหมด
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 4: PRIVACY & SECURITY ARCHITECTURE (ความเป็นส่วนตัวและการควบคุม) -->
+    <!-- ===================================================================== -->
+    <section id="privacy" class="py-16 sm:py-24 bg-surface-subtle dark:bg-[#020E0B]">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        
+        <div class="max-w-3xl reveal-on-scroll">
+          <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-800 dark:text-emerald-300 mb-3">
+            <span class="w-6 h-[2px] bg-brand-800 dark:bg-emerald-400 rounded-full"></span>
+            <span>มาตรฐานความปลอดภัยและความเป็นส่วนตัว</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
+            ออกแบบโดยคำนึงถึงความเป็นส่วนตัว
+          </h2>
+          <p class="text-base sm:text-lg text-slate-600 dark:text-emerald-100/75 mt-3">
+            ข้อมูลของแต่ละบัญชีแยกจากกัน และครูตรวจทานผลได้ก่อนยืนยัน ระบบกำหนดสิทธิ์ตรวจสอบข้อมูลที่ฝั่งเซิร์ฟเวอร์อย่างรัดกุม
+          </p>
+        </div>
+
+        <!-- 3 Architectural Privacy Pillars -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 reveal-on-scroll">
+          <div class="rounded-[28px] bg-white dark:bg-[#041712] border border-slate-200/90 dark:border-brand-900/80 p-6 sm:p-7 shadow-architectural space-y-4">
+            <div class="w-12 h-12 rounded-full bg-brand-50 dark:bg-[#06211A] border border-brand-200 dark:border-brand-800 text-brand-800 dark:text-emerald-300 flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">แยกข้อมูลตามบัญชีผู้ใช้</h3>
+            <p class="text-sm text-slate-600 dark:text-emerald-100/75 leading-relaxed">
+              ข้อมูลห้องเรียน รายชื่อนักเรียน และผลสอบของครูแต่ละท่านถูกจัดเก็บแยกส่วนและตรวจสอบสิทธิ์ที่ฝั่งเซิร์ฟเวอร์ทุกครั้ง
+            </p>
+          </div>
+
+          <div class="rounded-[28px] bg-white dark:bg-[#041712] border border-slate-200/90 dark:border-brand-900/80 p-6 sm:p-7 shadow-architectural space-y-4">
+            <div class="w-12 h-12 rounded-full bg-brand-50 dark:bg-[#06211A] border border-brand-200 dark:border-brand-800 text-brand-800 dark:text-emerald-300 flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">ครูตรวจทานผลได้ก่อนยืนยัน</h3>
+            <p class="text-sm text-slate-600 dark:text-emerald-100/75 leading-relaxed">
+              ออกแบบขั้นตอนให้ครูตรวจสอบความถูกต้องของคะแนนตรวจข้อสอบและร่างเอกสาร AI ได้ก่อนบันทึกคะแนนจริง
+            </p>
+          </div>
+
+          <div class="rounded-[28px] bg-white dark:bg-[#041712] border border-slate-200/90 dark:border-brand-900/80 p-6 sm:p-7 shadow-architectural space-y-4">
+            <div class="w-12 h-12 rounded-full bg-brand-50 dark:bg-[#06211A] border border-brand-200 dark:border-brand-800 text-brand-800 dark:text-emerald-300 flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">เชื่อมต่อบริการของ Google ตามการตั้งค่า</h3>
+            <p class="text-sm text-slate-600 dark:text-emerald-100/75 leading-relaxed">
+              เชื่อมต่อบริการของ Google Forms และบัญชีผู้สอนตามการตั้งค่าบัญชีที่คุณครูอนุญาตไว้เท่านั้น
+            </p>
+          </div>
+        </div>
+
+        <!-- Executive Deep Forest Green CTA Banner -->
+        <div class="rounded-[32px] bg-brand-950 dark:bg-[#03140F] border border-transparent dark:border-brand-900/80 text-white p-8 sm:p-12 relative overflow-hidden shadow-console reveal-on-scroll">
+          <div class="absolute inset-0 bg-arch-grid opacity-20 pointer-events-none"></div>
+          <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="max-w-2xl space-y-2.5">
+              <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-900 border border-brand-700 text-brand-200 text-xs font-semibold">
+                พร้อมใช้งานสำหรับคุณครูทุกกลุ่มสาระ
+              </span>
+              <h3 class="text-2xl sm:text-3xl font-bold text-white">
+                เริ่มต้นจัดการงานสอน ห้องเรียน และข้อสอบในพื้นที่เดียว
+              </h3>
+              <p class="text-sm sm:text-base text-brand-200">
+                เข้าสู่ระบบเพื่อใช้งานเครื่องมือทั้ง 10 รายการ หรือเปิดหน้าต่างเช็กงานสำหรับนักเรียนได้ทันที
+              </p>
+            </div>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+              <button type="button" onclick="openModal('studentModal')" class="px-6 py-3.5 rounded-full bg-brand-900 hover:bg-brand-800 text-white border border-brand-700 text-sm font-semibold transition-all text-center">
+                เครื่องมือสำหรับนักเรียน (เช็กงาน)
+              </button>
+              <button type="button" onclick="openModal('loginModal')" class="px-7 py-3.5 rounded-full bg-white hover:bg-brand-50 text-brand-950 text-sm font-bold shadow-md transition-all inline-flex items-center justify-center gap-2">
+                <span>เข้าสู่ระบบเพื่อเริ่ม</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER (ORIGINAL GRADUATION CAP LOGO + CLEAN LINKS)                   -->
+  <!-- ===================================================================== -->
+  <footer class="bg-white dark:bg-[#010A08] border-t border-slate-200 dark:border-brand-900/70">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-6">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
+            <path d="M22 10v6" />
+            <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
+          </svg>
+        </div>
+        <div>
+          <div class="text-sm font-bold text-slate-900 dark:text-white">งานของครู · ngankhongkhru</div>
+          <div class="text-xs text-slate-500 dark:text-emerald-200/70">เครื่องมือช่วยจัดการงานสอน ห้องเรียน และข้อสอบ</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-5 text-xs sm:text-sm text-slate-600 dark:text-emerald-200/80">
+        <a href="#top" class="hover:text-brand-800 dark:hover:text-white transition-colors">หน้าแรก</a>
+        <a href="#workflow" class="hover:text-brand-800 dark:hover:text-white transition-colors">วิธีใช้งาน</a>
+        <button type="button" onclick="openModal('studentModal')" class="hover:text-brand-800 dark:hover:text-white transition-colors">เช็กงานนักเรียน</button>
+        <a href="#privacy" class="hover:text-brand-800 dark:hover:text-white transition-colors">ความเป็นส่วนตัว</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- INTERACTIVE MODAL 3: TOOL DETAIL INSPECTOR                            -->
+  <!-- ===================================================================== -->
+  <div id="toolDetailModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="toolDetailTitle">
+    <div class="bg-white dark:bg-[#041712] rounded-[32px] border border-slate-200 dark:border-brand-900/80 max-w-lg w-full p-6 sm:p-8 shadow-2xl fade-in-panel relative">
+      <button type="button" onclick="closeModal('toolDetailModal')" aria-label="ปิดหน้าต่าง" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-100 dark:bg-[#06211A] hover:bg-slate-200 dark:hover:bg-brand-900 text-slate-600 dark:text-emerald-200 flex items-center justify-center transition-colors">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+
+      <div class="flex items-center gap-3.5">
+        <div id="toolDetailIcon" class="w-12 h-12 rounded-full bg-brand-800 text-white flex items-center justify-center shrink-0"></div>
+        <div>
+          <span id="toolDetailStatus" class="inline-block text-xs font-semibold text-brand-800 dark:text-emerald-300 bg-brand-50 dark:bg-brand-950 border border-brand-200 dark:border-brand-800 px-3 py-0.5 rounded-full"></span>
+          <h3 id="toolDetailTitle" class="text-xl font-bold text-slate-900 dark:text-white mt-1"></h3>
+        </div>
+      </div>
+
+      <p id="toolDetailDesc" class="text-sm sm:text-base text-slate-600 dark:text-emerald-100/75 mt-4 leading-relaxed"></p>
+
+      <div class="mt-5 rounded-2xl bg-surface-sage dark:bg-[#020C09] border border-surface-sageBorder dark:border-brand-900/70 p-4">
+        <div class="text-xs font-bold text-slate-800 dark:text-white mb-2.5">ความสามารถหลักของเครื่องมือ</div>
+        <ul id="toolDetailBullets" class="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-emerald-100/85"></ul>
+      </div>
+
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button type="button" onclick="closeModal('toolDetailModal')" class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-slate-600 dark:text-emerald-200/80 hover:bg-slate-100 dark:hover:bg-[#06211A] transition-colors">
+          ปิดหน้าต่าง
+        </button>
+        <button type="button" onclick="closeModal('toolDetailModal'); openToolRoute(currentToolId)" class="px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-brand-800 hover:bg-brand-900 transition-colors">
+          เข้าสู่ระบบเพื่อใช้งาน
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- INTERACTIVE MODAL 4: 2026 QUICK COMMAND PALETTE (⌘K)                  -->
+  <!-- ===================================================================== -->
+  <div id="commandModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/65 backdrop-blur-xs flex items-start justify-center pt-16 sm:pt-24 p-4" role="dialog" aria-modal="true" aria-labelledby="commandModalTitle">
+    <div class="bg-white dark:bg-[#041712] rounded-[28px] border border-slate-200 dark:border-brand-900/80 max-w-xl w-full overflow-hidden shadow-2xl fade-in-panel">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-brand-900/70 flex items-center gap-3">
+        <svg class="w-5 h-5 text-brand-800 dark:text-emerald-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input type="text" id="commandSearchInput" oninput="renderCommandResults()" placeholder="พิมพ์ชื่อเครื่องมือ หรือคำสั่งด่วน เช่น ตรวจ QR, เช็กงานนักเรียน, ผู้ช่วย AI..." aria-label="ค้นหาเครื่องมือด่วน" class="w-full text-sm bg-transparent text-slate-900 dark:text-emerald-50 placeholder-slate-400 dark:placeholder-emerald-300/50 focus:outline-none" />
+        <button type="button" onclick="closeModal('commandModal')" class="font-mono text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#06211A] text-slate-500 dark:text-emerald-200 hover:bg-slate-200 dark:hover:bg-brand-900">
+          ESC
+        </button>
+      </div>
+      <div id="commandResultsList" class="max-h-80 overflow-y-auto p-3 space-y-1">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- NON-INTRUSIVE TOAST NOTIFICATION (DEEP FOREST GREEN #02261C)          -->
+  <!-- ===================================================================== -->
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-brand-950 text-white px-4 py-3.5 rounded-2xl shadow-xl border border-brand-800 flex items-center gap-3 fade-in-panel">
+    <div class="w-6 h-6 rounded-full bg-brand-800 text-brand-200 flex items-center justify-center shrink-0">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </div>
+    <p id="toastMessage" class="text-xs sm:text-sm font-medium text-slate-100"></p>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. AUTHENTIC 10 TOOLS CATALOG (WITH GLASS FOLDER ART & SUB-FILES)
+    // -----------------------------------------------------------------------
+    const TOOLS_CATALOG = [
+      {
+        id: 'classroom-students',
+        category: 'classroom',
+        title: 'จัดการห้องเรียนและนักเรียน',
+        description: 'สร้างห้องเรียน นำเข้ารายชื่อ และจัดการข้อมูลนักเรียนในที่เดียว',
+        status: 'พร้อมใช้งาน',
+        actionLabel: 'เข้าสู่ระบบ',
+        art: 'forest',
+        seed: 3,
+        tone: 'light',
+        bullets: [
+          'นำเข้ารายชื่อนักเรียนจากไฟล์ตารางหรือเพิ่มรายบุคคลได้ทันที',
+          'จัดกลุ่มห้องเรียนแยกตามปีการศึกษาและภาคเรียน',
+          'เชื่อมโยงรหัสนักเรียนกับระบบเช็กชื่อ กระดาษคำตอบ QR และสมุดคะแนน'
+        ],
+        files: [
+          { name: 'รายชื่อ ม.4/1 (38 คน)', meta: 'อัปเดตล่าสุด', art: 'verdant' },
+          { name: 'รายชื่อ ม.4/2 (37 คน)', meta: 'ภาคเรียนที่ 1', art: 'forest' },
+          { name: 'คู่มือนำเข้ารายชื่อ', meta: '3 รายการ' }
+        ],
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+      },
+      {
+        id: 'attendance',
+        category: 'classroom',
+        title: 'เช็กชื่อเข้าเรียน',
+        description: 'บันทึก มา สาย ลา ขาด แยกตามรายวิชาและวันที่ พร้อมสรุปสถานะ',
+        status: 'พร้อมใช้งาน',
+        actionLabel: 'เข้าสู่ระบบ',
+        art: 'emeraldStreak',
+        seed: 7,
+        tone: 'light',
+        bullets: [
+          'บันทึกสถานะ มา สาย ลา ขาด ได้อย่างรวดเร็วบนมือถือและคอมพิวเตอร์',
+          'สรุปเปอร์เซ็นต์เวลาเรียนรายบุคคลและรายห้องอัตโนมัติ',
+          'แยกข้อมูลการเข้าเรียนตามรหัสวิชาและคาบสอน'
+        ],
+        files: [
+          { name: 'เช็กชื่อ ว31101 วันนี้', meta: 'มา 37 / 38', art: 'jadeMarble' },
+          { name: 'สรุปเวลาเรียนรายเดือน', meta: '98.4%', art: 'emeraldStreak' },
+          { name: 'ใบลาและบันทึกหมายเหตุ', meta: '3 รายการ' }
+        ],
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="m9 16 2 2 4-4"/></svg>'
+      },
+      {
+        id: 'assignments',
+        category: 'classroom',
+        title: 'มอบหมายและติดตามงาน',
+        description: 'สร้างใบงาน เลือกวิธีส่ง ติดตามไฟล์ และตรวจงานนักเรียน',
+        status: 'เข้าสู่ระบบเพื่อเริ่ม',
+        actionLabel: 'เข้าสู่ระบบ',
+        art: 'verdant',
+        seed: 11,
+        tone: 'light',
+        bullets: [
+          'กำหนดรายละเอียดใบงาน วันครบกำหนด และรูปแบบการส่งงาน',
+          'ติดตามสถานะการส่งงานของนักเรียนรายคนแบบเรียลไทม์',
+          'เชื่อมต่อข้อมูลให้นักเรียนตรวจสอบสถานะงานได้ด้วยตนเอง'
+        ],
+        files: [
+          { name: 'ใบงานที่ 1 โครงสร้างอะตอม', meta: 'ส่งแล้ว 38/38', art: 'verdant' },
+          { name: 'ใบงานที่ 2 พันธะเคมี', meta: 'ตรวจแล้ว 35', art: 'forest' },
+          { name: 'ลิงก์เช็กงานนักเรียน', meta: 'พร้อมใช้งาน' }
+        ],
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>'
+      },
+      {
+        id: 'subjects',
+        category: 'classroom',
+        title: 'รายวิชาที่สอน',
+        description: 'เพิ่มหลายรหัสวิชาและกำหนดห้องเรียนที่รับผิดชอบแยกตามรายวิชา',
+        status: 'พร้อมใช้งาน',
+        actionLabel: 'เข้าสู่ระบบ',
+        art: 'jadeMarble',
+        seed: 19,
+        tone: 'light',
+        bullets: [
+          'รองรับการสอนหลายรหัสวิชาและหลายระดับชั้นในบัญชีเดียว',
+          'กำหนดโครงสร้างคะแนนและสัดส่วนการเก็บคะแนนแยกตามรายวิชา',
+          'ผูกห้องเรียนที่รับผิดชอบเข้ากับแต่ละรายวิชาอย่างเป็นระบบ'
+        ],
+        files: [
+          { name: 'ว31101 วิทยาศาสตร์พื้นฐาน', meta: 'ม.4/1 - ม.4/3', art: 'jadeMarble' },
+          { name: 'ว31201 เคมีเพิ่มเติม 1', meta: 'ม.4/1', art: 'verdant' },
+          { name: 'สัดส่วนคะแนนเก็บ 70:30', meta: 'ตั้งค่าแล้ว' }
+        ],
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>'
+      },
+      {
+        id: 'exam-manager',
+        category: 'exam',
+        title: 'สร้างและจัดการข้อสอบ',
+        description: 'กำหนดข้อสอบและเฉลย เพื่อเตรียมตรวจและสรุปผลคะแนน',
+        status: 'พร้อมใช้งาน',
+        actionLabel: 'เข้าสู่ระบบ',
+        art: 'forest',
+        seed: 23,
+        tone: 'light',
+        bullets: [
+          'ตั้งค่าจำนวนข้อ คะแนนเต็ม และเฉลยคำตอบได้อย่างยืดหยุ่น',
+          'ดูรายงานวิเคราะห์รายข้อและภาพรวมผลสอบในหน้าจัดการข้อสอบ',
+          'ส่งต่อข้อสอบที่อนุมัติแล้วไปยังกระดาษคำตอบ QR หรือ Google Forms'
+        ],
+        files: [
+          { name: 'สอบกลางภาค ว31101', meta: '40 ข้อ · 40 คะแนน', art: 'forest' },
+          { name: 'เฉลยและเกณฑ์ให้คะแนน', meta: 'อนุมัติแล้ว', art: 'emeraldStreak' },
+          { name: 'รายงานวิเคราะห์รายข้อ', meta: 'พร้อมดูผล' }
+        ],
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>'
+      },
+      {
+        id: 'qr-grader',
+        category: 'exam',
+        title: 'ตรวจข้อสอบด้วย QR',
+        description: 'บันทึกคำตอบ คำนวณคะแนน และตรวจทานผลก่อนยืนยัน',
+        status: 'พร้อมใช้งาน',
+        actionLabel: 'เข้าสู่ระบบ',
+        art: 'verdant',
+        seed: 29,
+        tone: 'dark',
+        bullets: [
+          'อ่านรหัส QR เพื่อระบุตัวตนนักเรียนและชุดข้อสอบอัตโนมัติ',
+          'คำนวณคะแนนทันที พร้อมแสดงจุดที่ควรตรวจทานก่อนยืนยัน',
+          'บันทึกผลคะแนนตรงเข้าสู่หน้าสรุปผลสอบและสมุดคะแนน'
+        ],
+        files: [
+          { name: 'สแกนห้อง ม.4/1 (38 ใบ)', meta: 'แม่นยำ 100%', art: 'verdant' },
+          { name: 'รายการรอครูตรวจทาน', meta: '1 รายการ', art: 'forest' },
+          { name: 'ยืนยันส่งเข้าสมุดคะแนน', meta: 'พร้อมบันทึก' }
+        ],
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>'
+      },
+      {
+        id: 'answer-sheet',
+        category: 'exam',
+        title: 'กระดาษคำตอบ',
+        description: 'ตั้งค่าข้อมูลข้อสอบ สร้าง QR และพิมพ์กระดาษคำตอบ',
+        status: 'พร้อมใช้งาน',
+        actionLabel: 'เข้าสู่ระบบ',
+        art: 'glacier',
+        seed: 31,
+        tone: 'light',
+        bullets: [
+          'สร้างกระดาษคำตอบเฉพาะบุคคลพร้อมรหัส QR ประจำตัวนักเรียน',
+          'ลดความผิดพลาดจากการฝนรหัสนักเรียนผิดพลาดในห้องสอบ',
+          'จัดรูปแบบพร้อมสั่งพิมพ์ขนาดมาตรฐานใช้งานได้ทันที'
+        ],
+        files: [
+          { name: 'ใบคำตอบ QR-OMR 40 ข้อ', meta: 'PDF · ขนาด A4', art: 'jadeMarble' },
+          { name: 'ชุดใบคำตอบ ม.4/1', meta: '38 แผ่น', art: 'glacier' },
+          { name: 'ตัวอย่างหัวกระดาษสอบ', meta: 'พร้อมพิมพ์' }
+        ],
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M15 15h6v6h-6z"/></svg>'
+      },
+      {
+        id: 'google-forms',
+        category: 'exam',
+        title: 'Google Forms',
+        description: 'จัดการแบบทดสอบออนไลน์ สร้างฟอร์มจากข้อสอบที่ครูตรวจและอนุมัติแล้ว',
+        status: 'พร้อมใช้งาน',
+        actionLabel: 'เข้าสู่ระบบ',
+        art: 'emeraldStreak',
+        seed: 37,
+        tone: 'light',
+        bullets: [
+          'สร้างแบบทดสอบออนไลน์ Google Forms จากคลังข้อสอบที่ครูอนุมัติแล้ว',
+          'ตรวจคำตอบแยกห้องเรียนอัตโนมัติ พร้อมดูคะแนนรายข้อแบบเรียลไทม์',
+          'เชื่อมต่อบริการของ Google ตามการตั้งค่าบัญชีของคุณครู'
+        ],
+        files: [
+          { name: 'ฟอร์มสอบย่อย ม.4/1 - 4/3', meta: 'แยกห้องอัตโนมัติ', art: 'emeraldStreak' },
+          { name: 'ตรวจคะแนนรายข้อเรียลไทม์', meta: 'อัปเดตแล้ว', art: 'forest' },
+          { name: 'การตั้งค่าเชื่อมต่อ Google', meta: 'เชื่อมบัญชีแล้ว' }
+        ],
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" x2="16" y1="7" y2="7"/><line x1="8" x2="16" y1="12" y2="12"/><line x1="8" x2="13" y1="17" y2="17"/></svg>'
+      },
+      {
+        id: 'gradebook',
+        category: 'grade-ai',
+        title: 'สมุดคะแนนออนไลน์',
+        description: 'รวมคะแนนงานและข้อสอบ พร้อมจัดการคะแนนของแต่ละห้องเรียน',
+        status: 'พร้อมใช้งาน',
+        actionLabel: 'เข้าสู่ระบบ',
+        art: 'jadeMarble',
+        seed: 41,
+        tone: 'light',
+        bullets: [
+          'รวบรวมคะแนนเก็บจากใบงานและการสอบทุกครั้งไว้ในตารางเดียว',
+          'คำนวณคะแนนรวมและสรุปผลการเรียนของแต่ละห้องเรียนอย่างแม่นยำ',
+          'อัปเดตข้อมูลทันทีเมื่อครูยืนยันผลการตรวจข้อสอบ'
+        ],
+        files: [
+          { name: 'สมุดคะแนน ม.4/1 (ว31101)', meta: 'เฉลี่ย 81.5%', art: 'jadeMarble' },
+          { name: 'คะแนนเก็บใบงาน + สอบกลางภาค', meta: 'รวมอัตโนมัติ', art: 'verdant' },
+          { name: 'ตารางสรุปผลการเรียน', meta: 'พร้อมส่งออก' }
+        ],
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" x2="21" y1="9" y2="9"/><line x1="3" x2="21" y1="15" y2="15"/><line x1="9" x2="9" y1="9" y2="21"/><line x1="15" x2="15" y1="9" y2="21"/></svg>'
+      },
+      {
+        id: 'ai-assistant',
+        category: 'grade-ai',
+        title: 'ผู้ช่วย AI สำหรับครู',
+        description: 'แชท สร้างข้อสอบ หรือร่างเอกสารการสอนให้ครูตรวจทาน',
+        status: 'พร้อมใช้งาน',
+        actionLabel: 'เข้าสู่ระบบ',
+        art: 'forest',
+        seed: 43,
+        tone: 'dark',
+        bullets: [
+          'ช่วยร่างแผนการสอน ใบงาน และแนวข้อสอบตามตัวชี้วัดที่ต้องการ',
+          'ออกแบบขั้นตอนให้ครูตรวจสอบและแก้ไขเนื้อหาได้ก่อนนำไปใช้งานจริง',
+          'ประหยัดเวลาเตรียมเอกสารงานสอนในแต่ละสัปดาห์'
+        ],
+        files: [
+          { name: 'ร่างข้อสอบปรนัย 20 ข้อ', meta: 'รอครูตรวจทาน', art: 'forest' },
+          { name: 'ใบงานทดลองวิทยาศาสตร์', meta: 'พร้อมเกณฑ์คะแนน', art: 'verdant' },
+          { name: 'แผนจัดการเรียนรู้รายสัปดาห์', meta: 'สร้างด้วย AI' }
+        ],
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+      }
+    ];
+
+    const APP_TOOL_ROUTES = {
+      'classroom-students': '/dashboard/classes',
+      attendance: '/dashboard/attendance',
+      assignments: '/dashboard/assignments',
+      subjects: '/dashboard/subjects',
+      'exam-manager': '/dashboard/exams',
+      'qr-grader': '/dashboard/scan',
+      'answer-sheet': '/dashboard/answer-sheet',
+      'google-forms': '/dashboard/google-forms',
+      gradebook: '/dashboard/gradebook',
+      'ai-assistant': '/dashboard/ai'
+    };
+    const APP_FEATURE_BY_TOOL = {
+      attendance: 'attendance',
+      assignments: 'assignments',
+      'exam-manager': 'exams',
+      'qr-grader': 'answer_sheet',
+      'answer-sheet': 'answer_sheet',
+      'google-forms': 'ai',
+      gradebook: 'gradebook',
+      'ai-assistant': 'ai'
+    };
+    let parentSignedIn = false;
+    let parentAvailability = {};
+    let currentToolId = null;
+
+    function requestParentSignIn(redirectTo = '/') {
+      window.parent.postMessage({ type: 'ngankhongkhru-signin', redirectTo }, window.location.origin);
+    }
+
+    function openToolRoute(toolId) {
+      const route = APP_TOOL_ROUTES[toolId];
+      if (!route) return;
+      const feature = APP_FEATURE_BY_TOOL[toolId];
+      const state = feature ? parentAvailability[feature] : null;
+      if (state && state.status !== 'AVAILABLE') {
+        showToast(state.reason || (state.status === 'MAINTENANCE' ? 'เครื่องมือนี้กำลังปิดปรับปรุง' : 'เครื่องมือนี้ยังไม่พร้อมใช้งาน'));
+        return;
+      }
+      if (parentSignedIn) {
+        window.parent.postMessage({ type: 'ngankhongkhru-navigate', href: route }, window.location.origin);
+      } else {
+        requestParentSignIn(route);
+      }
+    }
+
+    function applyParentAvailability() {
+      document.querySelectorAll('.gf-root[data-tool-id]').forEach((root) => {
+        const feature = APP_FEATURE_BY_TOOL[root.dataset.toolId];
+        const state = feature ? parentAvailability[feature] : null;
+        if (!state) return;
+        const meta = root.querySelector('.gf-meta');
+        if (!meta) return;
+        const countSuffix = meta.textContent.includes('·') ? meta.textContent.slice(meta.textContent.indexOf('·')) : '';
+        const label = state.status === 'AVAILABLE' ? 'พร้อมใช้งาน' : state.status === 'MAINTENANCE' ? 'ปิดปรับปรุง' : 'ยังไม่พร้อมใช้งาน';
+        meta.textContent = label + ' ' + countSuffix;
+      });
+    }
+
+    let activeCategory = 'all';
+    let isScoreConfirmed = false;
+    let currentConsoleStudentIdx = 0;
+    let selectedQuestionNum = 18;
+    const folderExtraFiles = new Map();
+    const folderOpenState = new Map();
+
+    // -----------------------------------------------------------------------
+    // 1B. HERO CONSOLE STUDENTS & STUDENT ASSIGNMENT RECORDS
+    // -----------------------------------------------------------------------
+    const CONSOLE_STUDENTS = [
+      {
+        heading: 'ผลการตรวจคำตอบ · นางสาวพิมพ์ชนก ใจดี (เลขที่ 14)',
+        total: 40,
+        wrong: [7, 23, 34],
+        review: [18]
+      },
+      {
+        heading: 'ผลการตรวจคำตอบ · นายกิตติภพ รัตนโชติ (เลขที่ 01)',
+        total: 40,
+        wrong: [12, 29],
+        review: []
+      },
+      {
+        heading: 'ผลการตรวจคำตอบ · นางสาวณัฐธิดา สุขเกษม (เลขที่ 02)',
+        total: 40,
+        wrong: [5, 19, 27, 38],
+        review: [14]
+      }
+    ];
+
+    const STUDENT_RECORDS = {
+      '67201': {
+        name: 'นายกิตติภพ รัตนโชติ',
+        no: 'เลขที่ 01',
+        examScore: '38 / 40 คะแนน (95%)',
+        tasks: [
+          { title: 'ใบงานที่ 1 โครงสร้างอะตอม', status: 'ส่งแล้ว · 10/10', ok: true },
+          { title: 'ใบงานที่ 2 พันธะเคมี', status: 'ส่งแล้ว · 9/10', ok: true },
+          { title: 'แบบทดสอบกลางภาค ว31101', status: 'ตรวจแล้ว · 38/40', ok: true }
+        ]
+      },
+      '67202': {
+        name: 'นางสาวณัฐธิดา สุขเกษม',
+        no: 'เลขที่ 02',
+        examScore: '35 / 40 คะแนน (88%)',
+        tasks: [
+          { title: 'ใบงานที่ 1 โครงสร้างอะตอม', status: 'ส่งแล้ว · 10/10', ok: true },
+          { title: 'ใบงานที่ 2 พันธะเคมี', status: 'รอส่งงาน · ครบกำหนดพรุ่งนี้', ok: false },
+          { title: 'แบบทดสอบกลางภาค ว31101', status: 'ตรวจแล้ว · 35/40', ok: true }
+        ]
+      }
+    };
+
+    function switchHeroTab(tabKey) {
+      const tabs = ['qr', 'forms', 'classroom', 'ai'];
+      tabs.forEach((key) => {
+        const panel = document.getElementById(`hero-panel-${key}`);
+        const btn = document.getElementById(`tab-btn-${key}`);
+        const isActive = key === tabKey;
+        if (panel) panel.classList.toggle('hidden', !isActive);
+        if (btn) {
+          btn.className = isActive
+            ? 'hero-tab-btn flex-1 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold bg-brand-800 text-white shadow-xs whitespace-nowrap transition-all inline-flex items-center justify-center gap-1.5'
+            : 'hero-tab-btn flex-1 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-medium text-slate-600 dark:text-emerald-200/75 hover:text-brand-900 dark:hover:text-white whitespace-nowrap transition-all inline-flex items-center justify-center gap-1.5';
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 1A. ANIMATED CIRCULAR VIEW-TRANSITION THEME & SILKY BRIGHTNESS ENGINE
+    // -----------------------------------------------------------------------
+    let isDarkMode = false;
+    let targetBrightness = 100;
+    let renderedBrightness = 100;
+    let brightnessRafId = 0;
+
+    function syncThemeIcons(dark) {
+      const sunIcon = document.getElementById('themeSunIcon');
+      const moonIcon = document.getElementById('themeMoonIcon');
+      if (sunIcon && moonIcon) {
+        if (dark) {
+          sunIcon.classList.add('hidden');
+          moonIcon.classList.remove('hidden');
+          moonIcon.classList.remove('theme-glyph-enter');
+          void moonIcon.offsetWidth;
+          moonIcon.classList.add('theme-glyph-enter');
+        } else {
+          moonIcon.classList.add('hidden');
+          sunIcon.classList.remove('hidden');
+          sunIcon.classList.remove('theme-glyph-enter');
+          void sunIcon.offsetWidth;
+          sunIcon.classList.add('theme-glyph-enter');
+        }
+      }
+      // Sync Glass Folder Card tones dynamically with active theme
+      document.querySelectorAll('.gf-root').forEach((root) => {
+        const toolId = root.dataset.toolId;
+        const tool = TOOLS_CATALOG.find((t) => t.id === toolId);
+        root.dataset.tone = dark ? 'dark' : (tool?.tone || 'light');
+      });
+      // Refresh slider track gradient color to match active theme
+      updateBrightnessSliderUI(targetBrightness);
+    }
+
+    function applyThemeState(dark) {
+      isDarkMode = dark;
+      document.documentElement.classList.toggle('dark', dark);
+      window.parent.postMessage({ type: 'ngankhongkhru-theme', dark }, window.location.origin);
+      try {
+        localStorage.setItem('ngankhongkhru-theme', dark ? 'dark' : 'light');
+      } catch (_) {}
+      syncThemeIcons(dark);
+    }
+
+    function spawnThemeShockwave(centerX, centerY, maxDistance) {
+      const ring = document.createElement('div');
+      ring.className = 'theme-shockwave-ring';
+      const diameter = maxDistance * 2;
+      ring.style.left = `${centerX}px`;
+      ring.style.top = `${centerY}px`;
+      ring.style.width = `${diameter}px`;
+      ring.style.height = `${diameter}px`;
+      document.body.appendChild(ring);
+      window.setTimeout(() => ring.remove(), 820);
+    }
+
+    async function toggleThemeWithTransition(triggerBtn) {
+      const nextDark = !isDarkMode;
+      const btn = triggerBtn || document.getElementById('themeToggleBtn');
+      const rect = btn ? btn.getBoundingClientRect() : { left: window.innerWidth / 2, top: 36, width: 40, height: 40 };
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxDistance = Math.hypot(
+        Math.max(centerX, window.innerWidth - centerX),
+        Math.max(centerY, window.innerHeight - centerY)
+      );
+
+      spawnThemeShockwave(centerX, centerY, maxDistance);
+
+      if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        applyThemeState(nextDark);
+        return;
+      }
+
+      const transition = document.startViewTransition(() => {
+        applyThemeState(nextDark);
+      });
+
+      try {
+        await transition.ready;
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${centerX}px ${centerY}px)`,
+              `circle(${maxDistance}px at ${centerX}px ${centerY}px)`
+            ]
+          },
+          {
+            duration: 680,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)'
+          }
+        );
+      } catch (_) {
+        applyThemeState(nextDark);
+      }
+    }
+
+    function applyRenderedBrightnessFrame(val) {
+      const overlay = document.getElementById('screenBrightnessOverlay');
+      const mainEl = document.querySelector('main');
+      const footerEl = document.querySelector('footer');
+
+      if (val < 99.95) {
+        // Silky night-time dimming via non-blocking dark overlay (50% -> 0.68 opacity)
+        const dimOpacity = ((100 - val) / 50) * 0.68;
+        if (overlay) overlay.style.opacity = dimOpacity.toFixed(4);
+        if (mainEl && mainEl.style.filter) mainEl.style.filter = '';
+        if (footerEl && footerEl.style.filter) footerEl.style.filter = '';
+      } else if (val > 100.05) {
+        if (overlay && overlay.style.opacity !== '0') overlay.style.opacity = '0';
+        const boost = (val / 100).toFixed(3);
+        if (mainEl) mainEl.style.filter = `brightness(${boost})`;
+        if (footerEl) footerEl.style.filter = `brightness(${boost})`;
+      } else {
+        if (overlay) overlay.style.opacity = '0';
+        if (mainEl) mainEl.style.filter = '';
+        if (footerEl) footerEl.style.filter = '';
+      }
+    }
+
+    function runBrightnessAnimationLoop() {
+      const diff = targetBrightness - renderedBrightness;
+      if (Math.abs(diff) < 0.08) {
+        renderedBrightness = targetBrightness;
+        applyRenderedBrightnessFrame(renderedBrightness);
+        brightnessRafId = 0;
+        return;
+      }
+      // Exponential ease-out interpolation for ultra-smooth luminance gliding
+      renderedBrightness += diff * 0.16;
+      applyRenderedBrightnessFrame(renderedBrightness);
+      brightnessRafId = window.requestAnimationFrame(runBrightnessAnimationLoop);
+    }
+
+    function updateBrightnessSliderUI(clamped) {
+      const slider = document.getElementById('brightnessSlider');
+      const badge = document.getElementById('themeBrightnessBadge');
+      const valText = document.getElementById('brightnessValueText');
+      const resetBtn = document.getElementById('brightnessResetBtn');
+
+      if (slider) {
+        slider.value = String(clamped);
+        const pct = ((clamped - 50) / (115 - 50)) * 100;
+        const fillCol = isDarkMode ? '#34D399' : '#064E3B';
+        const trackCol = isDarkMode ? '#05261D' : '#DCECE5';
+        slider.style.background = `linear-gradient(to right, ${fillCol} 0%, ${fillCol} ${pct}%, ${trackCol} ${pct}%, ${trackCol} 100%)`;
+      }
+      if (badge) badge.textContent = `${clamped}%`;
+      if (valText) valText.textContent = `${clamped}%`;
+      if (resetBtn) resetBtn.classList.toggle('hidden', clamped === 100);
+
+      document.querySelectorAll('.b-preset-btn').forEach((btn) => {
+        const p = Number(btn.dataset.bPreset);
+        btn.className = p === clamped
+          ? 'b-preset-btn font-mono text-[10px] py-1 rounded-full bg-brand-800 text-white font-semibold transition-colors'
+          : 'b-preset-btn font-mono text-[10px] py-1 rounded-full bg-surface-sage dark:bg-[#06211A] text-slate-600 dark:text-emerald-200 hover:bg-brand-100 dark:hover:bg-brand-800 transition-colors';
+      });
+    }
+
+    function setWebBrightness(percent, immediate = false) {
+      const clamped = Math.min(115, Math.max(50, Math.round(percent)));
+      targetBrightness = clamped;
+      try {
+        localStorage.setItem('ngankhongkhru-brightness', String(clamped));
+      } catch (_) {}
+
+      updateBrightnessSliderUI(clamped);
+
+      if (immediate) {
+        renderedBrightness = clamped;
+        applyRenderedBrightnessFrame(renderedBrightness);
+        return;
+      }
+
+      if (!brightnessRafId) {
+        brightnessRafId = window.requestAnimationFrame(runBrightnessAnimationLoop);
+      }
+    }
+
+    function initThemeAndBrightnessControls() {
+      // Restore saved theme & brightness preferences
+      let savedTheme = null;
+      let savedBrightness = 100;
+      try {
+        savedTheme = localStorage.getItem('ngankhongkhru-theme');
+        const rawB = Number(localStorage.getItem('ngankhongkhru-brightness'));
+        if (!Number.isNaN(rawB) && rawB >= 50 && rawB <= 115) savedBrightness = rawB;
+      } catch (_) {}
+
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyThemeState(savedTheme ? savedTheme === 'dark' : prefersDark);
+      setWebBrightness(savedBrightness, true);
+
+      const wrapper = document.getElementById('themeControlWrapper');
+      const toggleBtn = document.getElementById('themeToggleBtn');
+      const popover = document.getElementById('brightnessPopover');
+      if (!wrapper || !toggleBtn || !popover) return;
+
+      let hoverOpenTimer = 0;
+      let hoverCloseTimer = 0;
+      let longPressTimer = 0;
+      let wasLongPress = false;
+
+      const openPopover = () => {
+        window.clearTimeout(hoverCloseTimer);
+        popover.classList.add('is-open');
+      };
+      const scheduleClosePopover = () => {
+        window.clearTimeout(hoverOpenTimer);
+        hoverCloseTimer = window.setTimeout(() => {
+          popover.classList.remove('is-open');
+        }, 240);
+      };
+
+      // Hover ("แช่เมาส์ไว้") reveals the brightness control bar
+      wrapper.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch') return;
+        window.clearTimeout(hoverCloseTimer);
+        hoverOpenTimer = window.setTimeout(openPopover, 210);
+      });
+      wrapper.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'touch') return;
+        scheduleClosePopover();
+      });
+
+      // Press-and-Hold ("กดแช่ไว้") on mouse or touch opens brightness slider without toggling theme
+      toggleBtn.addEventListener('pointerdown', () => {
+        wasLongPress = false;
+        window.clearTimeout(longPressTimer);
+        longPressTimer = window.setTimeout(() => {
+          wasLongPress = true;
+          openPopover();
+        }, 260);
+      });
+      toggleBtn.addEventListener('pointerup', () => {
+        window.clearTimeout(longPressTimer);
+      });
+      toggleBtn.addEventListener('pointercancel', () => {
+        window.clearTimeout(longPressTimer);
+      });
+
+      // Short click / tap triggers the circular View-Transition theme animation
+      toggleBtn.addEventListener('click', (e) => {
+        if (wasLongPress) {
+          e.preventDefault();
+          wasLongPress = false;
+          return;
+        }
+        popover.classList.remove('is-open');
+        toggleThemeWithTransition(toggleBtn);
+      });
+
+      // Close popover when clicking/tapping outside
+      document.addEventListener('pointerdown', (e) => {
+        if (popover.classList.contains('is-open') && !wrapper.contains(e.target)) {
+          popover.classList.remove('is-open');
+        }
+      });
+    }
+
+    function selectConsoleStudent(idx) {
+      currentConsoleStudentIdx = idx;
+      isScoreConfirmed = false;
+      const stu = CONSOLE_STUDENTS[idx];
+      selectedQuestionNum = stu.review[0] || stu.wrong[0] || 1;
+      [0, 1, 2].forEach((i) => {
+        const pill = document.getElementById(`stu-pill-${i}`);
+        if (!pill) return;
+        pill.className = i === idx
+          ? 'stu-pill px-3 py-1 rounded-full text-xs font-semibold bg-brand-800 text-white transition-all'
+          : 'stu-pill px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-[#06211A] text-slate-600 dark:text-emerald-100/80 border border-slate-200 dark:border-brand-800 hover:border-brand-300 transition-all';
+      });
+      renderConsoleTelemetry();
+    }
+
+    function approveQuestionItem(qNum) {
+      const stu = CONSOLE_STUDENTS[currentConsoleStudentIdx];
+      stu.review = stu.review.filter((n) => n !== qNum);
+      stu.wrong = stu.wrong.filter((n) => n !== qNum);
+      renderConsoleTelemetry();
+      showToast(`ปรับตัวอย่างข้อที่ ${qNum} (+1 คะแนน) · ไม่มีการบันทึกข้อมูลจริง`);
+    }
+
+    function selectQuestion(qNum) {
+      selectedQuestionNum = qNum;
+      renderConsoleTelemetry();
+    }
+
+    function renderConsoleTelemetry() {
+      const stu = CONSOLE_STUDENTS[currentConsoleStudentIdx];
+      if (!stu) return;
+
+      const correctCount = stu.total - stu.wrong.length - stu.review.length;
+      const percent = Math.round((correctCount / stu.total) * 100);
+
+      const headingEl = document.getElementById('consoleStudentHeading');
+      const scoreEl = document.getElementById('consoleScoreNum');
+      const percentEl = document.getElementById('consolePercentBadge');
+      const barEl = document.getElementById('consoleScoreBar');
+      const breakdownEl = document.getElementById('consoleScoreBreakdown');
+      const matrixEl = document.getElementById('questionMatrix');
+      const inspectorEl = document.getElementById('questionInspector');
+      const statusPill = document.getElementById('verificationStatusPill');
+      const statusDot = document.getElementById('verificationDot');
+      const statusText = document.getElementById('verificationText');
+      const confirmBtnText = document.getElementById('confirmScoreBtnText');
+
+      if (headingEl) headingEl.textContent = stu.heading;
+      if (scoreEl) scoreEl.textContent = String(correctCount);
+      if (percentEl) percentEl.textContent = `${percent}%`;
+      if (barEl) barEl.style.width = `${percent}%`;
+      if (breakdownEl) {
+        breakdownEl.textContent = `ถูกต้อง ${correctCount} ข้อ · ผิด ${stu.wrong.length} ข้อ · ตรวจทานเพิ่ม ${stu.review.length} ข้อ`;
+      }
+
+      if (statusPill && statusDot && statusText && confirmBtnText) {
+        if (isScoreConfirmed) {
+          statusPill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand-50 dark:bg-brand-950 border border-brand-200 dark:border-brand-800 text-brand-800 dark:text-emerald-300 text-xs font-semibold shrink-0 self-start sm:self-center';
+          statusDot.className = 'w-2 h-2 rounded-full bg-brand-700 dark:bg-emerald-400';
+          statusText.textContent = 'ยืนยันและบันทึกคะแนนแล้ว';
+          confirmBtnText.textContent = 'บันทึกเข้าสมุดคะแนนเรียบร้อย';
+        } else {
+          statusPill.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300 text-xs font-semibold shrink-0 self-start sm:self-center';
+          statusDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          statusText.textContent = 'รอตรวจทานก่อนยืนยัน';
+          confirmBtnText.textContent = 'ยืนยันผลและบันทึกเข้าสมุดคะแนน';
+        }
+      }
+
+      if (matrixEl) {
+        let html = '';
+        for (let q = 1; q <= stu.total; q++) {
+          const isWrong = stu.wrong.includes(q);
+          const isReview = stu.review.includes(q);
+          const isSelected = q === selectedQuestionNum;
+          let cls = 'bg-brand-800 text-white';
+          if (isWrong) cls = 'bg-rose-500 text-white';
+          else if (isReview) cls = 'bg-amber-400 text-slate-950 font-bold';
+          const ring = isSelected ? 'ring-2 ring-offset-1 ring-slate-900 dark:ring-emerald-300 dark:ring-offset-[#041712] scale-105' : 'opacity-90 hover:opacity-100';
+          html += `<button type="button" onclick="selectQuestion(${q})" class="h-7 rounded-lg font-mono text-[11px] font-semibold flex items-center justify-center transition-all ${cls} ${ring}">${q}</button>`;
+        }
+        matrixEl.innerHTML = html;
+      }
+
+      if (inspectorEl) {
+        const isWrong = stu.wrong.includes(selectedQuestionNum);
+        const isReview = stu.review.includes(selectedQuestionNum);
+        if (isReview) {
+          inspectorEl.innerHTML = `
+            <span class="text-slate-700 dark:text-emerald-100/85 font-medium">ข้อที่ <strong class="font-mono text-slate-900 dark:text-white">${selectedQuestionNum}</strong> · รอยฝนจางเล็กน้อย (ระบบแนะนำให้ครูตรวจทาน)</span>
+            <button type="button" onclick="approveQuestionItem(${selectedQuestionNum})" class="px-3 py-1 rounded-full bg-brand-800 hover:bg-brand-900 text-white font-semibold transition-colors">
+              อนุมัติคะแนนข้อนี้ (+1)
+            </button>
+          `;
+        } else if (isWrong) {
+          inspectorEl.innerHTML = `
+            <span class="text-slate-700 dark:text-emerald-100/85 font-medium">ข้อที่ <strong class="font-mono text-slate-900 dark:text-white">${selectedQuestionNum}</strong> · ตอบตัวเลือก ข (เฉลย: ค)</span>
+            <button type="button" onclick="approveQuestionItem(${selectedQuestionNum})" class="px-3 py-1 rounded-full bg-white dark:bg-[#06211A] hover:bg-brand-50 dark:hover:bg-brand-900 text-brand-900 dark:text-emerald-200 border border-brand-200 dark:border-brand-800 font-semibold transition-colors">
+              ปรับเป็นถูกต้อง (+1)
+            </button>
+          `;
+        } else {
+          inspectorEl.innerHTML = `
+            <span class="text-slate-700 dark:text-emerald-100/85 font-medium">ข้อที่ <strong class="font-mono text-slate-900 dark:text-white">${selectedQuestionNum}</strong> · ตอบถูกต้องตรงตามเฉลย (+1 คะแนน)</span>
+            <span class="font-mono text-[11px] font-semibold text-brand-800 dark:text-emerald-300">ตรวจทานแล้ว</span>
+          `;
+        }
+      }
+    }
+
+    function toggleScoreConfirmation() {
+      isScoreConfirmed = !isScoreConfirmed;
+      renderConsoleTelemetry();
+      if (isScoreConfirmed) {
+        showToast('ยืนยันตัวอย่างเรียบร้อย · ไม่มีการบันทึกคะแนนจริง');
+      }
+    }
+
+    function runAiSample(type) {
+      const quizBtn = document.getElementById('ai-chip-quiz');
+      const workBtn = document.getElementById('ai-chip-worksheet');
+      const output = document.getElementById('aiDraftOutput');
+      if (!output) return;
+
+      if (type === 'quiz') {
+        if (quizBtn) quizBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-800 text-white transition-all';
+        if (workBtn) workBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface-sage dark:bg-[#06211A] text-slate-700 dark:text-emerald-100/80 hover:bg-brand-100 dark:hover:bg-brand-900 transition-all';
+        output.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-brand-900 dark:text-white">ร่างข้อสอบปรนัย · รายวิชา ว31101</span>
+            <span class="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-white dark:bg-[#06211A] border border-brand-200 dark:border-brand-800 text-brand-800 dark:text-emerald-300">พร้อมตรวจทาน</span>
+          </div>
+          <p class="text-slate-700 dark:text-emerald-100/85"><strong>ข้อ 1.</strong> อนุภาคมูลฐานใดในอะตอมที่มีประจุไฟฟ้าเป็นบวกและอยู่ภายในนิวเคลียส?</p>
+          <div class="grid grid-cols-2 gap-1.5 text-xs text-slate-600 dark:text-emerald-200/80">
+            <div class="px-3 py-1.5 rounded-xl bg-white dark:bg-[#06211A] border border-brand-300 dark:border-brand-700 font-semibold text-brand-900 dark:text-emerald-200">ก. โปรตอน (เฉลย)</div>
+            <div class="px-3 py-1.5 rounded-xl bg-white dark:bg-[#041712] border border-slate-200 dark:border-brand-900/70">ข. นิวตรอน</div>
+            <div class="px-3 py-1.5 rounded-xl bg-white dark:bg-[#041712] border border-slate-200 dark:border-brand-900/70">ค. อิเล็กตรอน</div>
+            <div class="px-3 py-1.5 rounded-xl bg-white dark:bg-[#041712] border border-slate-200 dark:border-brand-900/70">ง. โพซิตรอน</div>
+          </div>
+        `;
+      } else {
+        if (workBtn) workBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-800 text-white transition-all';
+        if (quizBtn) quizBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface-sage dark:bg-[#06211A] text-slate-700 dark:text-emerald-100/80 hover:bg-brand-100 dark:hover:bg-brand-900 transition-all';
+        output.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-brand-900 dark:text-white">ร่างใบงานทดลอง · ปฏิกิริยาเคมีในชีวิตประจำวัน</span>
+            <span class="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-white dark:bg-[#06211A] border border-brand-200 dark:border-brand-800 text-brand-800 dark:text-emerald-300">10 คะแนน</span>
+          </div>
+          <p class="text-slate-700 dark:text-emerald-100/85"><strong>จุดประสงค์การเรียนรู้:</strong> นักเรียนสามารถสังเกตและบันทึกการเปลี่ยนแปลงของสารเมื่อเกิดปฏิกิริยาเคมีได้อย่างถูกต้อง</p>
+          <div class="px-3 py-2 rounded-xl bg-white dark:bg-[#041712] border border-slate-200 dark:border-brand-900/70 text-xs text-slate-600 dark:text-emerald-200/80">
+            เกณฑ์การให้คะแนน: บันทึกผลการทดลองครบถ้วน (5 คะแนน) · สรุปผลการทดลอง (5 คะแนน)
+          </div>
+        `;
+      }
+    }
+
+    function setSheetPreset(count) {
+      [20, 40, 60].forEach((n) => {
+        const btn = document.getElementById(`preset-${n}`);
+        if (!btn) return;
+        btn.className = n === count
+          ? 'preset-btn font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-brand-800 text-white font-semibold'
+          : 'preset-btn font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-white dark:bg-[#06211A] border border-slate-200 dark:border-brand-800 text-slate-600 dark:text-emerald-200/80 hover:border-brand-300';
+      });
+      const label = document.getElementById('sheetPresetLabel');
+      if (label) label.textContent = `ชุด ${count} ข้อ · 4 ตัวเลือก (ก–ง)`;
+    }
+
+    function triggerMiniScan() {
+      const title = document.getElementById('miniScanTitle');
+      const sub = document.getElementById('miniScanSub');
+      const badge = document.getElementById('miniScanBadge');
+      if (title) title.textContent = 'กำลังอ่านรหัส QR และตรวจสอบคำตอบ...';
+      if (badge) badge.textContent = 'กำลังสแกน';
+      window.setTimeout(() => {
+        if (title) title.textContent = 'ตรวจพบข้อมูล: เลขที่ 14 ห้อง ม.4/1';
+        if (sub) sub.textContent = 'QR: M401-67214 · คะแนนเบื้องต้น 36/40';
+        if (badge) badge.textContent = 'แม่นยำ 100%';
+        showToast('สแกนกระดาษคำตอบ QR สำเร็จ พร้อมให้ครูตรวจทาน');
+      }, 450);
+    }
+
+    function openModal(id) {
+      if (id === 'loginModal') {
+        requestParentSignIn('/');
+        return;
+      }
+      if (id === 'studentModal') {
+        window.parent.postMessage({ type: 'ngankhongkhru-navigate', href: '/student' }, window.location.origin);
+        return;
+      }
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      if (id === 'commandModal') {
+        const input = document.getElementById('commandSearchInput');
+        if (input) {
+          input.value = '';
+          renderCommandResults();
+          window.setTimeout(() => input.focus(), 40);
+        }
+      }
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobileMenu');
+      const btn = document.getElementById('mobileMenuBtn');
+      const openIcon = document.getElementById('menuIconOpen');
+      const closeIcon = document.getElementById('menuIconClose');
+      if (!menu) return;
+      const isHidden = menu.classList.toggle('hidden');
+      if (btn) btn.setAttribute('aria-expanded', String(!isHidden));
+      if (openIcon) openIcon.classList.toggle('hidden', !isHidden);
+      if (closeIcon) closeIcon.classList.toggle('hidden', isHidden);
+    }
+
+    function handleLoginSubmit(event) {
+      event.preventDefault();
+      closeModal('loginModal');
+      requestParentSignIn('/');
+    }
+
+    function setStudentSample(code) {
+      const input = document.getElementById('studentIdInput');
+      if (input) input.value = code;
+      lookupStudentWork();
+    }
+
+    function lookupStudentWork() {
+      const room = document.getElementById('studentRoomSelect')?.value || 'ม.4/1';
+      const code = (document.getElementById('studentIdInput')?.value || '').trim();
+      const box = document.getElementById('studentWorkResult');
+      if (!box) return;
+
+      const rec = STUDENT_RECORDS[code] || {
+        name: `นักเรียนรหัส ${code || '67201'}`,
+        no: 'ตรวจสอบสถานะ',
+        examScore: '36 / 40 คะแนน (90%)',
+        tasks: [
+          { title: 'ใบงานที่ 1 โครงสร้างอะตอม', status: 'ส่งแล้ว · 10/10', ok: true },
+          { title: 'แบบทดสอบกลางภาค ว31101', status: 'ตรวจแล้ว · 36/40', ok: true }
+        ]
+      };
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-surface-sageBorder dark:border-brand-900/70">
+          <div>
+            <div class="text-sm font-bold text-slate-900 dark:text-white">${rec.name}</div>
+            <div class="text-xs text-slate-500 dark:text-emerald-200/70">ห้อง ${room} · ${rec.no} · รหัส ${code || '67201'}</div>
+          </div>
+          <span class="font-mono text-xs font-bold px-3 py-1 rounded-full bg-brand-800 text-white">${rec.examScore}</span>
+        </div>
+        <div class="space-y-2">
+          ${rec.tasks.map((t) => `
+            <div class="px-3.5 py-2 rounded-xl bg-white dark:bg-[#041712] border border-slate-200 dark:border-brand-900/70 flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-800 dark:text-emerald-100">${t.title}</span>
+              <span class="font-semibold px-2.5 py-0.5 rounded-full ${t.ok ? 'bg-brand-50 dark:bg-brand-950 text-brand-800 dark:text-emerald-300 border border-brand-200 dark:border-brand-800' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70'}">${t.status}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openToolDetail(toolId) {
+      currentToolId = toolId;
+      const tool = TOOLS_CATALOG.find((t) => t.id === toolId);
+      if (!tool) return;
+      const iconEl = document.getElementById('toolDetailIcon');
+      const statusEl = document.getElementById('toolDetailStatus');
+      const titleEl = document.getElementById('toolDetailTitle');
+      const descEl = document.getElementById('toolDetailDesc');
+      const bulletsEl = document.getElementById('toolDetailBullets');
+
+      if (iconEl) iconEl.innerHTML = tool.icon;
+      if (statusEl) statusEl.textContent = tool.status;
+      if (titleEl) titleEl.textContent = tool.title;
+      if (descEl) descEl.textContent = tool.description;
+      if (bulletsEl) {
+        bulletsEl.innerHTML = tool.bullets.map((b) => `
+          <li class="flex items-start gap-2">
+            <span class="w-4 h-4 rounded-full bg-brand-800 text-white flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <span>${b}</span>
+          </li>
+        `).join('');
+      }
+      openModal('toolDetailModal');
+    }
+
+    function openCommandPalette() {
+      openModal('commandModal');
+    }
+
+    function renderCommandResults() {
+      const q = (document.getElementById('commandSearchInput')?.value || '').trim().toLowerCase();
+      const list = document.getElementById('commandResultsList');
+      if (!list) return;
+
+      const quickActions = [
+        { label: 'เปิดเครื่องมือสำหรับนักเรียน (เช็กงาน)', meta: 'ทางลัดด่วน', run: () => { closeModal('commandModal'); openModal('studentModal'); } },
+        { label: 'เข้าสู่ระบบพื้นที่ทำงานครู', meta: 'บัญชีผู้สอน', run: () => { closeModal('commandModal'); requestParentSignIn('/'); } }
+      ];
+
+      const matchedTools = TOOLS_CATALOG.filter((t) => !q || t.title.toLowerCase().includes(q) || t.description.toLowerCase().includes(q));
+      const matchedActions = quickActions.filter((a) => !q || a.label.toLowerCase().includes(q));
+
+      if (matchedTools.length === 0 && matchedActions.length === 0) {
+        list.innerHTML = `<div class="py-8 text-center text-xs text-slate-500 dark:text-emerald-200/70">ไม่พบคำสั่งหรือเครื่องมือที่ตรงกัน</div>`;
+        return;
+      }
+
+      list.innerHTML = [
+        ...matchedActions.map((a, idx) => `
+          <button type="button" data-cmd-action="${idx}" class="cmd-action-btn w-full text-left px-3.5 py-2.5 rounded-2xl hover:bg-brand-50 dark:hover:bg-[#06211A] flex items-center justify-between transition-colors">
+            <span class="text-xs sm:text-sm font-semibold text-brand-900 dark:text-emerald-100">${a.label}</span>
+            <span class="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-900 dark:text-emerald-300">${a.meta}</span>
+          </button>
+        `),
+        ...matchedTools.map((t) => `
+          <button type="button" onclick="closeModal('commandModal'); openToolDetail('${t.id}')" class="w-full text-left px-3.5 py-2.5 rounded-2xl hover:bg-surface-sage dark:hover:bg-[#06211A] flex items-center justify-between gap-3 transition-colors">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-full bg-brand-800 text-white flex items-center justify-center shrink-0">${t.icon}</span>
+              <div class="truncate">
+                <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">${t.title}</div>
+                <div class="text-[11px] text-slate-500 dark:text-emerald-200/70 truncate">${t.description}</div>
+              </div>
+            </div>
+            <span class="font-mono text-[11px] text-brand-800 dark:text-emerald-300 shrink-0">ดูรายละเอียด</span>
+          </button>
+        `)
+      ].join('');
+
+      list.querySelectorAll('.cmd-action-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = matchedActions[Number(btn.dataset.cmdAction)];
+          item?.run();
+        });
+      });
+    }
+
+    let toastTimer = 0;
+    function showToast(message) {
+      const banner = document.getElementById('toastBanner');
+      const msgEl = document.getElementById('toastMessage');
+      if (!banner || !msgEl) return;
+      msgEl.textContent = message;
+      banner.classList.remove('hidden');
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3600);
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. TOOLS CATALOG FILTERING & GLASS FOLDER CARDS RENDERER
+    // -----------------------------------------------------------------------
+    const GF_W = 340;
+    const GF_H = 272;
+    const GF_HEADROOM = 54;
+    const GF_FRONT_TOP = 74;
+    const GF_FRONT_H = GF_H - GF_FRONT_TOP;
+    const GF_SHEET_W = 272;
+    const GF_SHEET_H = 184;
+    const GF_BACK_PATH =
+      'M0 56A22 22 0 0 1 22 34L146 34C170 34 172 0 198 0L318 0A22 22 0 0 1 340 22L340 250A22 22 0 0 1 318 272L22 272A22 22 0 0 1 0 250Z';
+    const GF_FRONT_PATH =
+      'M0 22A22 22 0 0 1 22 0L118 0C144 0 146 32 172 32L318 32A22 22 0 0 1 340 54L340 ' +
+      (GF_FRONT_H - 22) +
+      'A22 22 0 0 1 318 ' +
+      GF_FRONT_H +
+      'L22 ' +
+      GF_FRONT_H +
+      'A22 22 0 0 1 0 ' +
+      (GF_FRONT_H - 22) +
+      'Z';
+
+    function getFolderCardWidth() {
+      if (typeof window === 'undefined') return 336;
+      return Math.min(336, Math.max(280, window.innerWidth - 40));
+    }
+
+    function setToolCategory(cat) {
+      activeCategory = cat;
+      document.querySelectorAll('.tool-cat-btn').forEach((btn) => {
+        if (btn.dataset.cat === cat) {
+          btn.className = 'tool-cat-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-brand-800 text-white shadow-sm whitespace-nowrap transition-all';
+        } else {
+          btn.className = 'tool-cat-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-surface-sage dark:bg-[#041712] text-slate-700 dark:text-emerald-200/80 hover:bg-brand-100/70 dark:hover:bg-brand-900 whitespace-nowrap transition-all';
+        }
+      });
+      filterTools();
+    }
+
+    function resetToolFilters() {
+      const input = document.getElementById('toolSearchInput');
+      if (input) input.value = '';
+      setToolCategory('all');
+    }
+
+    function getMergedFolderFiles(tool) {
+      const extras = folderExtraFiles.get(tool.id) || [];
+      return [...tool.files, ...extras];
+    }
+
+    function addQuickItemToFolder(toolId) {
+      const tool = TOOLS_CATALOG.find((t) => t.id === toolId);
+      if (!tool) return;
+      const extras = folderExtraFiles.get(toolId) || [];
+      const nextNum = tool.files.length + extras.length + 1;
+      extras.push({
+        name: `ทางลัดด่วน #${nextNum}`,
+        meta: 'เพิ่มเมื่อสักครู่',
+      });
+      folderExtraFiles.set(toolId, extras);
+      filterTools(toolId);
+      showToast(`เพิ่มรายการใหม่ลงในแฟ้ม "${tool.title}" เรียบร้อย`);
+    }
+
+    function filterTools(droppedToolId = null) {
+      const query = (document.getElementById('toolSearchInput')?.value || '').trim().toLowerCase();
+      const grid = document.getElementById('toolsGrid');
+      const empty = document.getElementById('toolsEmptyState');
+      if (!grid || !empty) return;
+
+      const filtered = TOOLS_CATALOG.filter((tool) => {
+        const matchesCat = activeCategory === 'all' || tool.category === activeCategory;
+        const matchesQuery = !query || tool.title.toLowerCase().includes(query) || tool.description.toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      const width = getFolderCardWidth();
+      const k = width / GF_W;
+      const density = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1)) * k;
+
+      grid.innerHTML = filtered.map((tool, index) => {
+        const allFiles = getMergedFolderFiles(tool);
+        const start = Math.max(0, allFiles.length - 4);
+        const visible = allFiles.slice(start);
+        const isOpen = !!folderOpenState.get(tool.id);
+        const uid = `${tool.id}-${index}`;
+        const hasDrop = droppedToolId === tool.id;
+
+        const sheetsHtml = visible.map((file, v) => {
+          const globalIdx = start + v;
+          const slot = fanSlot(v, visible.length);
+          const jitter = rng(hashString(file.name) + globalIdx);
+          const jx = ((jitter() - 0.5) * 10).toFixed(2) + 'px';
+          const jr = ((jitter() - 0.5) * 3.2).toFixed(2) + 'deg';
+          const depth = visible.length - 1 - v;
+          const isPicture = !!file.art;
+          const isNewestDrop = hasDrop && v === visible.length - 1;
+
+          const innerMedia = isPicture
+            ? `<canvas class="gf-sheet-art" data-art="${file.art}" data-seed="${hashString(file.name) % 997}" data-w="${Math.round(GF_SHEET_W * Math.min(density, 1.25))}" data-h="${Math.round(GF_SHEET_H * Math.min(density, 1.25))}" data-priority="1" style="width:${GF_SHEET_W}px;height:${GF_SHEET_H}px;"></canvas>`
+            : `<span class="gf-lines" aria-hidden="true">
+                <i style="width:86%"></i>
+                <i style="width:92%"></i>
+                <i style="width:64%"></i>
+                <i style="width:88%"></i>
+                <i style="width:42%"></i>
+              </span>`;
+
+          return `
+            <div role="listitem" class="gf-sheet-slot">
+              <button
+                type="button"
+                onclick="openToolDetail('${tool.id}')"
+                class="gf-sheet${isPicture ? ' gf-sheet--art' : ''}${isNewestDrop ? ' gf-sheet--drop' : ''}"
+                style="--gf-slot:${slot};--gf-depth:${depth};--gf-jx:${jx};--gf-jr:${jr};z-index:${v + 1};"
+              >
+                ${innerMedia}
+                <span class="gf-sheet-head">
+                  <span class="gf-sheet-name">${file.name}</span>
+                  ${file.meta ? `<span class="gf-sheet-meta">${file.meta}</span>` : ''}
+                </span>
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div
+            class="gf-root"
+            data-tool-id="${tool.id}"
+            data-tone="${isDarkMode ? 'dark' : (tool.tone || 'light')}"
+            data-place="bottom-left"
+            ${isOpen ? 'data-open="true"' : ''}
+            data-appear-delay="${(index % 3) * 110}"
+            style="width:${width}px;height:${(GF_H + GF_HEADROOM) * k}px;"
+          >
+            <div class="gf-stage" style="transform:translateY(${GF_HEADROOM * k}px) scale(${k});">
+              <div class="gf-tilt">
+                <div class="gf-shadow" aria-hidden="true"></div>
+
+                <!-- Back Panel & Procedural Liquid Canvas -->
+                <div class="gf-back" style="clip-path:path('${GF_BACK_PATH}');" aria-hidden="true">
+                  <canvas
+                    class="gf-art"
+                    data-art="${tool.art}"
+                    data-seed="${tool.seed}"
+                    data-w="${Math.round((GF_W + 24) * density)}"
+                    data-h="${Math.round((GF_H + 24) * density)}"
+                    data-priority="0"
+                    style="width:${GF_W + 24}px;height:${GF_H + 24}px;"
+                  ></canvas>
+                  <div class="gf-back-sheen"></div>
+                </div>
+                <svg class="gf-rim gf-back-rim" viewBox="0 0 ${GF_W} ${GF_H}" aria-hidden="true">
+                  <path d="${GF_BACK_PATH}" />
+                </svg>
+
+                <!-- Frosted Front Glass Panel -->
+                <div class="gf-front${hasDrop ? ' gf-front--bump' : ''}" style="clip-path:path('${GF_FRONT_PATH}');">
+                  <div class="gf-tint" aria-hidden="true"></div>
+                  <div class="gf-spec" aria-hidden="true"></div>
+                  <svg class="gf-rim gf-front-rim" viewBox="0 0 ${GF_W} ${GF_FRONT_H}" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="gf-rim-${uid}" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#fff" stop-opacity="0.95" />
+                        <stop offset="0.35" stop-color="#fff" stop-opacity="0.35" />
+                        <stop offset="1" stop-color="#fff" stop-opacity="0.12" />
+                      </linearGradient>
+                    </defs>
+                    <path d="${GF_FRONT_PATH}" stroke="url(#gf-rim-${uid})" />
+                  </svg>
+                  <button
+                    type="button"
+                    class="gf-hit"
+                    aria-expanded="${isOpen}"
+                    aria-label="${isOpen ? 'ปิดแฟ้ม ' : 'เปิดแฟ้ม '}${tool.title}"
+                  ></button>
+                  <div class="gf-badge-icon" aria-hidden="true">
+                    ${tool.icon}
+                  </div>
+                  <div class="gf-label">
+                    <span class="gf-title">${tool.title}</span>
+                    <span class="gf-meta">${tool.status} · ${allFiles.length} รายการ</span>
+                  </div>
+                </div>
+
+                <!-- Pocket Files (Fan out when open) -->
+                <div class="gf-files" role="list" aria-label="รายการใน ${tool.title}" ${isOpen ? '' : 'inert'}>
+                  ${sheetsHtml}
+                </div>
+
+                <!-- Tactile Frosted Action Key (···) -->
+                <button
+                  type="button"
+                  class="gf-key gf-key--more"
+                  aria-label="ตัวเลือกเพิ่มเติมสำหรับ ${tool.title}"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  aria-controls="gf-menu-${uid}"
+                >
+                  <svg class="gf-glyph gf-glyph--more" viewBox="0 0 30 12" aria-hidden="true">
+                    <rect x="1" y="1.5" width="8" height="9" rx="3.4" />
+                    <rect x="11" y="1.5" width="8" height="9" rx="3.4" />
+                    <rect x="21" y="1.5" width="8" height="9" rx="3.4" />
+                  </svg>
+                </button>
+
+                <!-- Frosted Dropdown Menu -->
+                <div
+                  id="gf-menu-${uid}"
+                  role="menu"
+                  aria-label="เมนู ${tool.title}"
+                  class="gf-menu"
+                >
+                  <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="toggle">
+                    ${isOpen ? 'ปิดแฟ้มเครื่องมือ' : 'เปิดแฟ้มเครื่องมือ'}
+                  </button>
+                  <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="add">
+                    เพิ่มทางลัดในแฟ้ม (+)
+                  </button>
+                  <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="detail">
+                    ดูรายละเอียดเครื่องมือ
+                  </button>
+                  <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="login">
+                    เข้าสู่ระบบเพื่อใช้งาน
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      hydrateGlassFolders(grid);
+      applyParentAvailability();
+    }
+
+    function hydrateGlassFolders(grid) {
+      // 1. Paint procedural liquid canvases asynchronously
+      grid.querySelectorAll('canvas[data-art]').forEach((canvas) => {
+        const art = canvas.dataset.art;
+        const seed = Number(canvas.dataset.seed || 3);
+        const w = Number(canvas.dataset.w || 340);
+        const h = Number(canvas.dataset.h || 272);
+        const priority = Number(canvas.dataset.priority || 0);
+        paintArtRecipe(art, seed, w, h, priority).then((src) => {
+          if (!canvas.isConnected) return;
+          canvas.width = src.width;
+          canvas.height = src.height;
+          canvas.getContext('2d')?.drawImage(src, 0, 0);
+          canvas.dataset.ready = 'true';
+        });
+      });
+
+      // 2. Attach 3D pointer parallax, folder open/close, menu, & entrance animation
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const el = entry.target;
+            io.unobserve(el);
+            const delay = Number(el.dataset.appearDelay || 0);
+            window.setTimeout(() => {
+              el.dataset.entered = 'true';
+            }, delay);
+          });
+        },
+        { threshold: 0.18 }
+      );
+
+      grid.querySelectorAll('.gf-root').forEach((root) => {
+        io.observe(root);
+        const toolId = root.dataset.toolId;
+        const hitBtn = root.querySelector('.gf-hit');
+        const filesEl = root.querySelector('.gf-files');
+        const keyBtn = root.querySelector('.gf-key--more');
+        const menuEl = root.querySelector('.gf-menu');
+        const toggleMenuItem = menuEl?.querySelector('[data-menu-action="toggle"]');
+
+        let raf = 0;
+        let px = 0;
+        let py = 0;
+        const writePointer = () => {
+          raf = 0;
+          root.style.setProperty('--gf-px', px.toFixed(3));
+          root.style.setProperty('--gf-py', py.toFixed(3));
+        };
+
+        root.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') return;
+          const r = root.getBoundingClientRect();
+          px = ((e.clientX - r.left) / r.width) * 2 - 1;
+          py = ((e.clientY - r.top) / r.height) * 2 - 1;
+          if (!raf) raf = requestAnimationFrame(writePointer);
+        });
+
+        root.addEventListener('pointerleave', () => {
+          px = 0;
+          py = 0;
+          if (!raf) raf = requestAnimationFrame(writePointer);
+        });
+
+        const setFolderOpen = (next) => {
+          folderOpenState.set(toolId, next);
+          if (next) {
+            root.dataset.open = 'true';
+            filesEl?.removeAttribute('inert');
+          } else {
+            delete root.dataset.open;
+            filesEl?.setAttribute('inert', '');
+          }
+          hitBtn?.setAttribute('aria-expanded', String(next));
+          if (toggleMenuItem) {
+            toggleMenuItem.textContent = next ? 'ปิดแฟ้มเครื่องมือ' : 'เปิดแฟ้มเครื่องมือ';
+          }
+        };
+
+        const setMenuOpen = (next) => {
+          if (!menuEl || !keyBtn) return;
+          if (next) {
+            menuEl.dataset.open = 'true';
+            keyBtn.setAttribute('aria-expanded', 'true');
+            menuEl.querySelector('[role="menuitem"]')?.focus();
+          } else {
+            delete menuEl.dataset.open;
+            keyBtn.setAttribute('aria-expanded', 'false');
+          }
+        };
+
+        hitBtn?.addEventListener('click', () => {
+          setMenuOpen(false);
+          setFolderOpen(!root.dataset.open);
+        });
+
+        keyBtn?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setMenuOpen(!menuEl?.dataset.open);
+        });
+
+        menuEl?.addEventListener('keydown', (e) => {
+          const items = Array.from(menuEl.querySelectorAll('[role="menuitem"]'));
+          const at = items.indexOf(document.activeElement);
+          const go = (i) => {
+            e.preventDefault();
+            items[(i + items.length) % items.length]?.focus();
+          };
+          if (e.key === 'ArrowDown') go(at + 1);
+          else if (e.key === 'ArrowUp') go(at - 1);
+          else if (e.key === 'Home') go(0);
+          else if (e.key === 'End') go(items.length - 1);
+          else if (e.key === 'Escape' || e.key === 'Tab') {
+            setMenuOpen(false);
+            keyBtn?.focus();
+          }
+        });
+
+        menuEl?.querySelectorAll('[role="menuitem"]').forEach((item) => {
+          item.addEventListener('click', () => {
+            const action = item.dataset.menuAction;
+            setMenuOpen(false);
+            if (action === 'toggle') setFolderOpen(!root.dataset.open);
+            else if (action === 'add') addQuickItemToFolder(toolId);
+            else if (action === 'detail') openToolDetail(toolId);
+            else if (action === 'login') openToolRoute(toolId);
+          });
+        });
+
+        document.addEventListener('pointerdown', (e) => {
+          if (menuEl?.dataset.open && !menuEl.contains(e.target) && !keyBtn?.contains(e.target)) {
+            setMenuOpen(false);
+          }
+        });
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. PROCEDURAL LIQUID CANVAS ENGINE FOR GLASS FOLDER CARDS
+    // -----------------------------------------------------------------------
+    const GF_ART_RECIPES = {
+      forest: {
+        style: 'marble',
+        colors: ['#02261C', '#064E3B', '#16654B', '#2E7D61', '#8ABEA9', '#DCECE5'],
+        scale: 0.72,
+        warp: 3.1,
+        angle: -0.5,
+        gloss: 0.45,
+        veins: 0.45
+      },
+      verdant: {
+        style: 'marble',
+        colors: ['#021B14', '#064E3B', '#2E7D61', '#569D82', '#B9D9CC', '#F0F7F4'],
+        scale: 0.68,
+        warp: 3.4,
+        angle: 1.9,
+        gloss: 0.48,
+        veins: 0.4
+      },
+      emeraldStreak: {
+        style: 'streak',
+        colors: ['#F0F7F4', '#B9D9CC', '#2E7D61', '#064E3B', '#02261C', '#569D82', '#DCECE5'],
+        scale: 0.7,
+        warp: 1.5,
+        angle: -0.58,
+        gloss: 0.25,
+        veins: 0
+      },
+      jadeMarble: {
+        style: 'marble',
+        colors: ['#04392B', '#0E513B', '#2E7D61', '#8ABEA9', '#DCECE5', '#FFFFFF'],
+        scale: 0.65,
+        warp: 2.8,
+        angle: 0.75,
+        gloss: 0.42,
+        veins: 0.35
+      },
+      glacier: {
+        style: 'streak',
+        colors: ['#F7FAF8', '#DCECE5', '#8ABEA9', '#E2F5EE', '#B9D9CC', '#FFFFFF'],
+        scale: 0.7,
+        warp: 1.6,
+        angle: 0.35,
+        gloss: 0.25,
+        veins: 0
+      }
+    };
+
+    function hexToRgbTuple(hex) {
+      let h = hex.trim().replace(/^#/, '');
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      const n = /^[0-9a-f]{6}$/i.test(h) ? parseInt(h, 16) : 0x064e3b;
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function rng(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function hashString(s) {
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) {
+        h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function fanSlot(index, count) {
+      return count <= 1 ? 0 : (index / (count - 1)) * 2 - 1;
+    }
+
+    function makeFbmNoise(seed) {
+      const r = rng(seed);
+      const perm = new Uint8Array(512);
+      const grad = new Float32Array(512);
+      const p = [];
+      for (let i = 0; i < 256; i++) p.push(i);
+      for (let i = 255; i > 0; i--) {
+        const j = Math.floor(r() * (i + 1));
+        const t = p[i];
+        p[i] = p[j];
+        p[j] = t;
+      }
+      for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+      for (let i = 0; i < 256; i++) {
+        const a = r() * Math.PI * 2;
+        grad[i * 2] = Math.cos(a);
+        grad[i * 2 + 1] = Math.sin(a);
+      }
+      const noise = (x, y) => {
+        const xi = Math.floor(x);
+        const yi = Math.floor(y);
+        const xf = x - xi;
+        const yf = y - yi;
+        const X = xi & 255;
+        const Y = yi & 255;
+        const h00 = perm[X + perm[Y]] * 2;
+        const h10 = perm[X + 1 + perm[Y]] * 2;
+        const h01 = perm[X + perm[Y + 1]] * 2;
+        const h11 = perm[X + 1 + perm[Y + 1]] * 2;
+        const d00 = grad[h00] * xf + grad[h00 + 1] * yf;
+        const d10 = grad[h10] * (xf - 1) + grad[h10 + 1] * yf;
+        const d01 = grad[h01] * xf + grad[h01 + 1] * (yf - 1);
+        const d11 = grad[h11] * (xf - 1) + grad[h11 + 1] * (yf - 1);
+        const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10);
+        const v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
+        return d00 + u * (d10 - d00) + v * (d01 - d00 + u * (d11 - d01 - d10 + d00));
+      };
+      return (x, y, octaves) => {
+        let sum = 0;
+        let amp = 0.5;
+        for (let i = 0; i < octaves; i++) {
+          sum += amp * noise(x, y);
+          const nx = 1.6 * x + 1.2 * y + 7.1;
+          y = -1.2 * x + 1.6 * y + 3.3;
+          x = nx;
+          amp *= 0.5;
+        }
+        return sum;
+      };
+    }
+
+    function createArtJob(width, height, recipe, seed) {
+      const w = Math.max(1, Math.round(width));
+      const h = Math.max(1, Math.round(height));
+      const stops = recipe.colors.map((c, i) => ({
+        t: i / (recipe.colors.length - 1),
+        c: hexToRgbTuple(c)
+      }));
+      const scale = recipe.scale ?? 0.7;
+      const warp = recipe.warp ?? 3;
+      const gloss = recipe.gloss ?? 0.4;
+      const veins = recipe.veins ?? 0;
+      const streak = recipe.style === 'streak';
+      const fbm = makeFbmNoise(seed * 977 + 13);
+      const r = rng(seed + 1);
+      const ox = r() * 50;
+      const oy = r() * 50;
+      const angle = (recipe.angle ?? 0) + (r() - 0.5) * 0.5;
+      const ca = Math.cos(angle);
+      const sa = Math.sin(angle);
+      const m = Math.min(w, h);
+      const gw = Math.ceil(w / 2) + 3;
+      const gh = Math.ceil(h / 2) + 3;
+      const G = new Float32Array(gw * gh);
+      const GQ = new Float32Array(gw * gh);
+      const F = new Float32Array(w * h);
+      const Q = new Float32Array(w * h);
+      const pixels = new Uint8ClampedArray(w * h * 4);
+      let row = 0;
+
+      const field = (gy) => {
+        for (let gx = 0; gx < gw; gx++) {
+          const u = ((gx - 1) * 2 - w / 2) / m;
+          const v = ((gy - 1) * 2 - h / 2) / m;
+          let px = (u * ca - v * sa) * scale;
+          let py = (u * sa + v * ca) * scale;
+          if (streak) {
+            px *= 0.14;
+            py *= 2.2;
+          }
+          px += ox;
+          py += oy;
+          const qx = fbm(px, py, 3);
+          const qy = fbm(px + 5.2, py + 1.3, 3);
+          const rx = fbm(px + warp * qx + 1.7, py + warp * qy + 9.2, 3);
+          const ry = fbm(px + warp * qx + 8.3, py + warp * qy + 2.8, 3);
+          G[gy * gw + gx] = fbm(px + warp * rx, py + warp * ry, 4);
+          GQ[gy * gw + gx] = Math.sqrt(qx * qx + qy * qy);
+        }
+      };
+
+      const upsample = () => {
+        const cr = (a, b, c, d) => (-a + 9 * b + 9 * c - d) / 16;
+        const T = new Float32Array(w * gh);
+        for (let gy = 0; gy < gh; gy++) {
+          const rowIdx = gy * gw;
+          for (let x = 0; x < w; x++) {
+            const c = (x >> 1) + 1;
+            T[gy * w + x] = x & 1 ? cr(G[rowIdx + c - 1], G[rowIdx + c], G[rowIdx + c + 1], G[rowIdx + c + 2]) : G[rowIdx + c];
+          }
+        }
+        for (let y = 0; y < h; y++) {
+          const c = (y >> 1) + 1;
+          for (let x = 0; x < w; x++) {
+            F[y * w + x] = y & 1 ? cr(T[(c - 1) * w + x], T[c * w + x], T[(c + 1) * w + x], T[(c + 2) * w + x]) : T[c * w + x];
+            const gx = (x >> 1) + 1;
+            const q0 = GQ[c * gw + gx];
+            const qx = x & 1 ? (q0 + GQ[c * gw + gx + 1]) / 2 : q0;
+            const q1 = y & 1 ? (x & 1 ? (GQ[(c + 1) * gw + gx] + GQ[(c + 1) * gw + gx + 1]) / 2 : GQ[(c + 1) * gw + gx]) : qx;
+            Q[y * w + x] = (qx + q1) / 2;
+          }
+        }
+      };
+
+      const colorize = () => {
+        const sample = [];
+        const stride = Math.max(1, Math.floor(F.length / 4096));
+        for (let i = 0; i < F.length; i += stride) sample.push(F[i]);
+        sample.sort((a, b) => a - b);
+        const lo = sample[Math.floor(sample.length * 0.02)];
+        const hi = sample[Math.floor(sample.length * 0.98)];
+        const k = 1 / (hi - lo || 1);
+        const lx = -0.55;
+        const ly = -0.65;
+        const lz = 0.52;
+        const slope = k * m * 0.012;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const i = y * w + x;
+            let t = (F[i] - lo) * k;
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            let j = 1;
+            while (j < stops.length - 1 && stops[j].t < t) j++;
+            const a = stops[j - 1];
+            const b = stops[j];
+            let f = (t - a.t) / (b.t - a.t || 1);
+            f = f < 0 ? 0 : f > 1 ? 1 : f;
+            f = f * f * (3 - 2 * f);
+            const gx = (F[x < w - 1 ? i + 1 : i] - F[x > 0 ? i - 1 : i]) * slope;
+            const gy = (F[y < h - 1 ? i + w : i] - F[y > 0 ? i - w : i]) * slope;
+            const nd = (-gx * lx - gy * ly + lz) / Math.sqrt(gx * gx + gy * gy + 1);
+            const spec = Math.pow(nd > 0 ? nd : 0, 24) * gloss * 255;
+            const silk = 1 + 0.035 * Math.sin(t * 150 + Q[i] * 24);
+            const vein = veins * Math.max(0, 1 - Math.abs(Q[i] - 0.42) * 14) * 0.6;
+            const lit = (0.82 + 0.28 * nd) * silk * (1 - vein);
+            pixels[i * 4] = (a.c[0] + (b.c[0] - a.c[0]) * f) * lit + spec;
+            pixels[i * 4 + 1] = (a.c[1] + (b.c[1] - a.c[1]) * f) * lit + spec;
+            pixels[i * 4 + 2] = (a.c[2] + (b.c[2] - a.c[2]) * f) * lit + spec;
+            pixels[i * 4 + 3] = 255;
+          }
+        }
+      };
+
+      const step = (rows) => {
+        if (row >= gh) return true;
+        const end = Math.min(gh, row + Math.max(1, rows));
+        while (row < end) field(row++);
+        if (row < gh) return false;
+        upsample();
+        colorize();
+        return true;
+      };
+
+      return { width: w, height: h, pixels, step };
+    }
+
+    const gfArtCache = new Map();
+    const gfArtQueue = [];
+    let gfPumping = false;
+
+    function pumpGfArtQueue() {
+      if (gfPumping) return;
+      gfPumping = true;
+      const tick = () => {
+        const until = performance.now() + 7;
+        while (gfArtQueue.length && performance.now() < until) {
+          const head = gfArtQueue[0];
+          if (head.job.step(4)) {
+            gfArtQueue.shift();
+            const c = document.createElement('canvas');
+            c.width = head.job.width;
+            c.height = head.job.height;
+            c.getContext('2d')?.putImageData(new ImageData(head.job.pixels, c.width, c.height), 0, 0);
+            head.done(c);
+          }
+        }
+        if (gfArtQueue.length) requestAnimationFrame(tick);
+        else gfPumping = false;
+      };
+      requestAnimationFrame(tick);
+    }
+
+    function paintArtRecipe(artName, seed, w, h, priority) {
+      const recipe = GF_ART_RECIPES[artName] || GF_ART_RECIPES.forest;
+      const key = `${artName}:${seed}:${w}:${h}`;
+      let p = gfArtCache.get(key);
+      if (!p) {
+        p = new Promise((done) => {
+          let at = gfArtQueue.length;
+          while (at > 1 && gfArtQueue[at - 1].priority > priority) at--;
+          gfArtQueue.splice(at, 0, { job: createArtJob(w, h, recipe, seed), priority, done });
+          pumpGfArtQueue();
+        });
+        gfArtCache.set(key, p);
+      }
+      return p;
+    }
+
+    let lastFolderWidth = getFolderCardWidth();
+    window.addEventListener('resize', () => {
+      const nextWidth = getFolderCardWidth();
+      if (Math.abs(nextWidth - lastFolderWidth) >= 8) {
+        lastFolderWidth = nextWidth;
+        filterTools();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCommandPalette();
+      }
+      if (e.key === 'Escape') {
+        ['loginModal', 'studentModal', 'toolDetailModal', 'commandModal'].forEach(closeModal);
+      }
+    });
+
+    // Initialize UI & Scroll Reveal Observer on DOM load
+    document.addEventListener('DOMContentLoaded', () => {
+      initThemeAndBrightnessControls();
+      renderConsoleTelemetry();
+      runAiSample('quiz');
+      filterTools();
+      lookupStudentWork();
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+          }
+        });
+      }, { threshold: 0.12 });
+
+      document.querySelectorAll('.reveal-on-scroll').forEach((el) => observer.observe(el));
+
+      // Top-Proximity Navbar Animation: Hides on scroll down, smoothly reveals only near top
+      const navbar = document.getElementById('mainNavbar');
+      const mobileMenu = document.getElementById('mobileMenu');
+      const TOP_REVEAL_THRESHOLD = 180;
+      let scrollTicking = false;
+
+      const updateNavbarOnScroll = () => {
+        const currentScrollY = window.scrollY;
+        const isMobileDrawerOpen = mobileMenu && !mobileMenu.classList.contains('hidden');
+
+        if (navbar && !isMobileDrawerOpen) {
+          if (currentScrollY <= TOP_REVEAL_THRESHOLD) {
+            // Near top of page: smoothly glide navbar back into view
+            navbar.classList.remove('navbar-hidden');
+            navbar.classList.add('navbar-visible');
+            if (currentScrollY > 24) {
+              navbar.classList.add('shadow-md');
+            } else {
+              navbar.classList.remove('shadow-md');
+            }
+          } else {
+            // Below top threshold: keep navbar smoothly tucked away
+            navbar.classList.add('navbar-hidden');
+            navbar.classList.remove('navbar-visible', 'shadow-md');
+          }
+        }
+        scrollTicking = false;
+      };
+
+      window.addEventListener('scroll', () => {
+        if (!scrollTicking) {
+          window.requestAnimationFrame(updateNavbarOnScroll);
+          scrollTicking = true;
+        }
+      }, { passive: true });
+    });
+  </script>
+
+  <script>
+    (() => {
+      const sendHeight = () => {
+        const height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+        window.parent.postMessage({ type: 'ngankhongkhru-height', height }, window.location.origin);
+      };
+
+      window.addEventListener('message', (event) => {
+        if (event.source !== window.parent || event.origin !== window.location.origin) return;
+        const data = event.data || {};
+        if (data.type !== 'ngankhongkhru-init') return;
+        parentSignedIn = Boolean(data.signedIn);
+        parentAvailability = data.availability && typeof data.availability === 'object' ? data.availability : {};
+        document.body.dataset.signedIn = parentSignedIn ? 'true' : 'false';
+        document.querySelectorAll('button[onclick*="openModal(\'loginModal\')"]').forEach((button) => {
+          button.classList.toggle('hidden', parentSignedIn);
+        });
+        applyParentAvailability();
+        sendHeight();
+      });
+
+      const observer = new ResizeObserver(() => requestAnimationFrame(sendHeight));
+      observer.observe(document.documentElement);
+      window.addEventListener('load', sendHeight);
+      window.addEventListener('resize', sendHeight, { passive: true });
+      requestAnimationFrame(sendHeight);
+    })();
+  </script>
+
+</body>
+</html>
