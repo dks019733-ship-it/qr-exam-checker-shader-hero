@@ -41,7 +41,13 @@ No JSON import, extension popup, student-ID-column selection, or manual table se
 8. Never click Save/Submit or claim server persistence from DOM input values.
 9. Preserve working code and fix root causes only.
 
-## Current verification state (2026-12-03)\n- PR #60 head `f141106e973df7052a452d347f2db247830baad6` had a READY Vercel Preview deployment.\n- Guardian CI failed at `SGS transfer matching tests` because the test still asserted that the Mock Lab route was public after owner-only route protection was added. The regression test must assert the server-side owner guard and conditional link.\n- Keep the PR Draft; the real SGS DOM and server-side persistence remain unverified.\n\n## Required work before merge
+## Current verification state (2026-12-03)
+- Latest PR head: `c794316abb24d3adf574b4d9644f26554a44415e`. The last commit changes handoff documentation only; application code and tests are unchanged from `60cd64c75f9bfb7d04b2c0df33250a1f4d6d1777`.
+- Guardian CI run `47035180023`, attempt 2, passed, including SGS transfer tests and Production build.
+- Vercel Preview for the latest head is READY. The owner-only Mock Lab can be opened on Preview after signing in with the allowlisted owner Google account.
+- Real SGS DOM and server-side persistence remain unverified because SGS is not currently available for a safe live test. Keep the PR Draft and do not merge until that verification is completed.
+
+## Required work before merge
 1. Review the complete PR diff against current \`main\`.
 2. Run \`npm ci\`, \`npm run test:sgs-transfer\`, \`npx tsc --noEmit\`, and \`npm run build\`, plus all CI regression tests. Record exact results.
 3. Test the Mock Lab on the Preview URL using Chrome with the unpacked extension. Verify normal transfer and every failure scenario.
