@@ -2,7 +2,6 @@ import { auth, signIn } from "@/lib/auth";
 import { SignOutButton } from "@/components/auth-buttons";
 import { HomepageWorkspace, type HomepageAvailability } from "@/components/homepage-workspace";
 import { SystemGuardianPanel } from "@/components/system-guardian-panel";
-import { SiteAnnouncementBanner } from "@/components/site-announcement-banner";
 import { isSystemOwner } from "@/lib/system-guardian";
 import { getFeatureAvailabilitySnapshot } from "@/lib/feature-availability";
 
@@ -48,7 +47,6 @@ export default async function HomePage() {
 
   return (
     <>
-      <SiteAnnouncementBanner />
       <HomepageWorkspace
         signedIn={signedIn}
         availability={clientAvailability as HomepageAvailability}
