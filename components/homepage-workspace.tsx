@@ -220,12 +220,13 @@ function WorkspaceAction({ signedIn, href, action, label, className }: {
   );
 }
 
-function StatusLabel({ feature, availability }: {
+function StatusLabel({ feature, availability, signedIn }: {
   feature?: FeatureKey;
   availability: HomepageAvailability;
+  signedIn: boolean;
 }) {
   if (!feature) {
-    return <span className="rounded-full border border-[#d6e8dc] bg-[#edf6ef] px-2.5 py-1 text-[10px] font-semibold text-[#286044]">พร้อมใช้งาน</span>;
+    return <span className="rounded-full border border-[#d6e8dc] bg-[#edf6ef] px-2.5 py-1 text-[10px] font-semibold text-[#286044]">{signedIn ? "พร้อมใช้งาน" : "เข้าสู่ระบบเพื่อเริ่ม"}</span>;
   }
   const state = availability[feature];
   if (state.status === "MAINTENANCE") {
@@ -413,8 +414,8 @@ export function HomepageWorkspace({
   };
 
   return (
-    <main id="top" className="min-h-screen overflow-x-hidden bg-white text-[#20382a] selection:bg-[#dcece5] selection:text-[#04392b]">
-      <header className="sticky top-0 z-40 border-b border-[#e2e8e5]/90 bg-white/90 shadow-[0_8px_28px_-26px_rgba(2,38,28,.4)] backdrop-blur-xl">
+    <main id="top" className="min-h-screen overflow-x-hidden bg-white text-[#20382a] selection:bg-[#dcece5] selection:text-[#04392b]" style={{ backgroundColor: "#ffffff" }}>
+      <header className="sticky top-12 z-40 border-b border-[#e2e8e5]/90 bg-white/90 shadow-[0_8px_28px_-26px_rgba(2,38,28,.4)] backdrop-blur-xl">
         <div className="mx-auto flex min-h-[68px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:min-h-[74px] lg:px-8">
           <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="งานของครู หน้าแรก">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#16654b] via-[#064e3b] to-[#02261c] text-white shadow-md shadow-[#02261c]/20 ring-1 ring-inset ring-white/15 sm:h-11 sm:w-11">
@@ -598,7 +599,7 @@ export function HomepageWorkspace({
                           <div aria-hidden="true" className="pointer-events-none absolute -right-7 -top-8 h-28 w-28 rounded-full bg-[#e7f2e9] blur-2xl transition group-hover:bg-[#dcece5]" />
                           <div className="relative flex items-start justify-between gap-3">
                             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eaf3ec] text-[#286044] transition group-hover:bg-[#dcece5]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
-                            <StatusLabel feature={tool.feature} availability={availability} />
+                            <StatusLabel feature={tool.feature} availability={availability} signedIn={signedIn} />
                           </div>
                           <h4 className="relative mt-5 text-base font-bold text-[#244532]">{tool.title}</h4>
                           <p className="relative mt-2 min-h-[3.5rem] text-sm leading-6 text-[#6b7c70]">{tool.description}</p>
