@@ -366,13 +366,23 @@
       transform: translateY(0) scale(1);
     }
 
-    /* Smooth Spring Navbar Hide & Top-Proximity Reveal Animation */
+    /* Navbar hides while scrolling down and returns only near the page top. */
     .navbar-motion {
       transition:
-        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
         box-shadow 0.35s ease,
         background-color 0.35s ease;
+    }
+    .navbar-motion.navbar-hidden {
+      transform: translate3d(0, -110%, 0);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .navbar-motion.navbar-visible {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      pointer-events: auto;
     }
     #mainNavbar nav[aria-label="เมนูหลัก"] a,
     #mainNavbar nav[aria-label="เมนูหลัก"] button {
@@ -400,6 +410,7 @@
       .hero-panel-enter { animation-duration: .01ms !important; }
     }
     @media (prefers-reduced-motion: reduce) {
+      #mainNavbar,
       #mainNavbar nav[aria-label="เมนูหลัก"] a,
       #mainNavbar nav[aria-label="เมนูหลัก"] button,
       #mobileMenu {
@@ -423,12 +434,6 @@
       opacity: 1;
       transform: translateY(0);
     }
-    .navbar-visible {
-      transform: translateY(0);
-      opacity: 1;
-      pointer-events: auto;
-    }
-
     /* ===================================================================== */
     /* GLASS FOLDER CARDS (3D FROSTED POCKET & PROCEDURAL LIQUID CANVAS)     */
     /* ===================================================================== */
@@ -1093,7 +1098,7 @@
   <!-- ===================================================================== -->
   <!-- STICKY ARCHITECTURAL NAVIGATION BAR                                   -->
   <!-- ===================================================================== -->
-  <header id="mainNavbar" class="sticky top-0 z-40 bg-white/90 dark:bg-night-900/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-brand-900/70 navbar-motion navbar-visible will-change-transform">
+  <header id="mainNavbar" class="sticky top-0 z-40 bg-white/90 dark:bg-night-900/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-brand-900/70 navbar-motion navbar-visible">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16 sm:h-[74px]">
         
@@ -3863,14 +3868,25 @@
 
       document.querySelectorAll('.reveal-on-scroll').forEach((el) => observer.observe(el));
 
-      // Keep the navigation pinned and add a soft surface shadow while scrolling.
+      // Hide the navbar while moving down; reveal it only when returning close to the top.
       const navbar = document.getElementById('mainNavbar');
+      const TOP_REVEAL_THRESHOLD = 112;
       let scrollTicking = false;
 
       const updateNavbarOnScroll = () => {
-        if (navbar) navbar.classList.toggle('shadow-md', window.scrollY > 24);
+        if (navbar) {
+          const nearTop = window.scrollY <= TOP_REVEAL_THRESHOLD;
+          navbar.classList.toggle('navbar-visible', nearTop);
+          navbar.classList.toggle('navbar-hidden', !nearTop);
+          navbar.classList.toggle('shadow-md', window.scrollY > 24);
+          navbar.setAttribute('aria-hidden', String(!nearTop));
+          navbar.inert = !nearTop;
+        }
         scrollTicking = false;
       };
+
+      // Apply the correct state immediately (including restored scroll positions).
+      updateNavbarOnScroll();
 
       window.addEventListener('scroll', () => {
         if (!scrollTicking) {
