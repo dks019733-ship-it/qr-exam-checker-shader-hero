@@ -2460,6 +2460,22 @@
     let parentWorkspaceLoaded = false;
     let parentWorkspaceFolders = {};
 
+    // Shared route map for the folder renderer and the parent-bridge script.
+    // Keep this in the first script's global lexical scope: filterTools() runs
+    // before the later bridge IIFE, whose local constants are not visible here.
+    const APP_TOOL_ROUTES = Object.freeze({
+      "classroom-students": "/dashboard/classes",
+      attendance: "/dashboard/attendance",
+      assignments: "/dashboard/assignments",
+      subjects: "/dashboard/subjects",
+      "exam-manager": "/dashboard/exams",
+      "qr-grader": "/dashboard/scan",
+      "answer-sheet": "/dashboard/answer-sheet",
+      "google-forms": "/dashboard/google-forms",
+      gradebook: "/dashboard/gradebook",
+      "documents-worksheets": "/dashboard/documents"
+    });
+
     // -----------------------------------------------------------------------
     // 1B. HERO CONSOLE STUDENTS & STUDENT ASSIGNMENT RECORDS
     // -----------------------------------------------------------------------
@@ -3196,7 +3212,7 @@
     function openFolderItem(anchor) {
       const route = anchor?.dataset?.itemHref;
       if (typeof route !== "string" || !route.startsWith("/") || route.startsWith("//") || route.includes("\\\\")) return;
-      navigateToRoute(route);
+      window.navigateToRoute?.(route);
     }
 
     function syncAuthControls() {
@@ -3535,7 +3551,7 @@
             const action = item.dataset.menuAction;
             setMenuOpen(false);
             if (action === 'toggle') setFolderOpen(!root.dataset.open);
-            else if (action === 'login' && !parentSignedIn) requestParentSignIn(APP_TOOL_ROUTES[toolId]);
+            else if (action === 'login' && !parentSignedIn) window.requestParentSignIn?.(APP_TOOL_ROUTES[toolId]);
           });
         });
 
@@ -3966,6 +3982,9 @@
         requestParentSignIn(route);
       }
     }
+    // Expose only the two bridge actions consumed by the folder renderer.
+    window.navigateToRoute = navigateToRoute;
+    window.requestParentSignIn = requestParentSignIn;
 
     function openToolRoute(toolId) {
       const route = APP_TOOL_ROUTES[toolId];
