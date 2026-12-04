@@ -1,0 +1,179 @@
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+function dateLabel(value: Date) {
+  return new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(value);
+}
+
+function assignmentStatusLabel(status: string) {
+  if (status === "PUBLISHED") return "เผยแพร่แล้ว";
+  if (status === "CLOSED") return "ปิดรับแล้ว";
+  return "ฉบับร่าง";
+}
+
+export async function GET() {
+  const session = await auth();
+  const ownerId = session?.user?.id;
+  if (!ownerId) {
+    return NextResponse.json({ error: "กรุณาเข้าสู่ระบบ" }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
+
+  const [
+    user, classes, attendanceSessions, assignments, teachingAssignments,
+    exams, answerSheetTemplate, googleForms, gradeColumns, generatedMaterials,
+  ] = await Promise.all([
+    prisma.user.findUnique({ where: { id: ownerId }, select: { themePreference: true } }),
+    prisma.class.findMany({
+      where: { ownerId },
+      select: { name: true, updatedAt: true, _count: { select: { students: true } } },
+      orderBy: { updatedAt: "desc" },
+      take: 4,
+    }),
+    prisma.attendanceSession.findMany({
+      where: { ownerId },
+      select: {
+        date: true, period: true, topic: true,
+        classroom: { select: { name: true } },
+        records: { select: { status: true } },
+      },
+      orderBy: [{ date: "desc" }, { period: "desc" }],
+      take: 4,
+    }),
+    prisma.assignment.findMany({
+      where: { ownerId },
+      select: {
+        title: true, status: true, updatedAt: true, dueAt: true,
+        classroom: { select: { name: true } },
+        _count: { select: { submissions: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 4,
+    }),
+    prisma.teachingAssignment.findMany({
+      where: { ownerId },
+      select: {
+        updatedAt: true,
+        subject: { select: { code: true, name: true } },
+        classroom: { select: { name: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 4,
+    }),
+    prisma.exam.findMany({
+      where: { ownerId },
+      select: {
+        title: true, subject: true, status: true, updatedAt: true,
+        class: { select: { name: true } },
+        _count: { select: { attempts: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 4,
+    }),
+    prisma.answerSheetTemplate.findUnique({
+      where: { ownerId },
+      select: { schoolName: true, examTitle: true, subject: true, questionCount: true, updatedAt: true },
+    }),
+    prisma.googleForm.findMany({
+      where: { ownerId },
+      select: {
+        createdAt: true,
+        material: { select: { title: true, subject: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+    }),
+    prisma.gradeColumn.findMany({
+      where: { ownerId },
+      select: {
+        title: true, period: true, maxScore: true, updatedAt: true,
+        classroom: { select: { name: true } },
+        _count: { select: { scores: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 4,
+    }),
+    prisma.generatedMaterial.findMany({
+      where: { ownerId },
+      select: { title: true, subject: true, kind: true, status: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
+      take: 4,
+    }),
+  ]);
+
+  const attendanceItems = attendanceSessions.map((item) => {
+    const present = item.records.filter((record) => record.status === "PRESENT").length;
+    const late = item.records.filter((record) => record.status === "LATE").length;
+    return {
+      name: `${item.classroom.name} · ${item.topic.trim() || `เช็กชื่อคาบ ${item.period}`}`,
+      meta: `${dateLabel(item.date)} · มา ${present}/${item.records.length} · สาย ${late}`,
+    };
+  });
+
+  const folders = {
+    "classroom-students": classes.map((item) => ({
+      name: item.name,
+      meta: `${item._count.students} คน · อัปเดต ${dateLabel(item.updatedAt)}`,
+    })),
+    attendance: attendanceItems,
+    assignments: assignments.map((item) => ({
+      name: item.title,
+      meta: `${item.classroom.name} · ส่งแล้ว ${item._count.submissions} · ${assignmentStatusLabel(item.status)}`,
+    })),
+    subjects: teachingAssignments.map((item) => ({
+      name: [item.subject.code, item.subject.name].filter(Boolean).join(" "),
+      meta: `ห้อง ${item.classroom.name}`,
+    })),
+    "exam-manager": exams.map((item) => ({
+      name: item.title,
+      meta: `${item.subject || item.class?.name || "ข้อสอบ"} · ${item._count.attempts} ผลสอบ`,
+    })),
+    "qr-grader": exams.map((item) => ({
+      name: item.title,
+      meta: `${item._count.attempts} ใบคำตอบ · ${item.status === "CONFIRMED" ? "ยืนยันผลแล้ว" : "กำลังดำเนินการ"}`,
+    })),
+    "answer-sheet": answerSheetTemplate ? [{
+      name: answerSheetTemplate.examTitle || "ตั้งค่ากระดาษคำตอบ",
+      meta: `${answerSheetTemplate.questionCount} ข้อ · ${answerSheetTemplate.schoolName}`,
+    }] : [],
+    "google-forms": googleForms.map((item) => ({
+      name: item.material.title,
+      meta: `Google Forms · ${item.material.subject || "ไม่ระบุรายวิชา"} · ${dateLabel(item.createdAt)}`,
+    })),
+    gradebook: gradeColumns.map((item) => ({
+      name: `${item.title} · ${item.classroom.name}`,
+      meta: `${item.period === "MIDTERM" ? "กลางภาค" : item.period === "AFTER_MIDTERM" ? "ปลายภาค" : "ก่อนกลางภาค"} · เต็ม ${item.maxScore} · ${item._count.scores} คะแนน`,
+    })),
+    "ai-assistant": generatedMaterials.map((item) => ({
+      name: item.title,
+      meta: `${item.subject || "สื่อการสอน"} · ${item.status === "approved" ? "อนุมัติแล้ว" : "รอตรวจทาน"}`,
+    })),
+  };
+
+  return NextResponse.json({
+    themePreference: user?.themePreference === "dark" ? "dark" : "light",
+    folders,
+  }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+}
+
+export async function PATCH(request: Request) {
+  const session = await auth();
+  const ownerId = session?.user?.id;
+  if (!ownerId) {
+    return NextResponse.json({ error: "กรุณาเข้าสู่ระบบ" }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
+
+  const body = await request.json().catch(() => null);
+  const themePreference = body?.themePreference;
+  if (themePreference !== "light" && themePreference !== "dark") {
+    return NextResponse.json({ error: "ค่าโหมดสีไม่ถูกต้อง" }, { status: 400 });
+  }
+
+  await prisma.user.update({
+    where: { id: ownerId },
+    data: { themePreference },
+    select: { id: true },
+  });
+
+  return NextResponse.json({ themePreference }, { headers: { "Cache-Control": "no-store" } });
+}
