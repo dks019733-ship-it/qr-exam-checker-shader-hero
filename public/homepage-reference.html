@@ -100,7 +100,6 @@
     main,
     footer {
       transition: filter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: filter;
     }
 
     /* View Transition API: Circular Radial Theme Wipe */
@@ -3384,22 +3383,37 @@
       hydrateGlassFolders(grid);
     }
 
+    let gfCanvasObserver = null;
+
     function hydrateGlassFolders(grid) {
-      // 1. Paint procedural liquid canvases asynchronously
-      grid.querySelectorAll('canvas[data-art]').forEach((canvas) => {
-        const art = canvas.dataset.art;
-        const seed = Number(canvas.dataset.seed || 3);
-        const w = Number(canvas.dataset.w || 340);
-        const h = Number(canvas.dataset.h || 272);
-        const priority = Number(canvas.dataset.priority || 0);
-        paintArtRecipe(art, seed, w, h, priority).then((src) => {
-          if (!canvas.isConnected) return;
-          canvas.width = src.width;
-          canvas.height = src.height;
-          canvas.getContext('2d')?.drawImage(src, 0, 0);
-          canvas.dataset.ready = 'true';
+      // Defer procedural artwork until its canvas approaches the viewport.
+      // This keeps the first interactive frame responsive on mobile and low-end devices.
+      gfCanvasObserver?.disconnect();
+      gfCanvasObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const canvas = entry.target;
+          observer.unobserve(canvas);
+          if (canvas.dataset.ready === 'true' || canvas.dataset.loading === 'true') return;
+          canvas.dataset.loading = 'true';
+          const art = canvas.dataset.art;
+          const seed = Number(canvas.dataset.seed || 3);
+          const w = Number(canvas.dataset.w || 340);
+          const h = Number(canvas.dataset.h || 272);
+          const priority = Number(canvas.dataset.priority || 0);
+          paintArtRecipe(art, seed, w, h, priority).then((src) => {
+            if (!canvas.isConnected) return;
+            canvas.width = src.width;
+            canvas.height = src.height;
+            canvas.getContext('2d')?.drawImage(src, 0, 0);
+            canvas.dataset.ready = 'true';
+            delete canvas.dataset.loading;
+          }).catch(() => {
+            delete canvas.dataset.loading;
+          });
         });
-      });
+      }, { rootMargin: '180px 0px', threshold: 0.01 });
+      grid.querySelectorAll('canvas[data-art]').forEach((canvas) => gfCanvasObserver.observe(canvas));
 
       // 2. Attach 3D pointer parallax, folder open/close, menu, & entrance animation
       const io = new IntersectionObserver(
