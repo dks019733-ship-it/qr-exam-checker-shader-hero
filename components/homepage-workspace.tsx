@@ -155,7 +155,7 @@ export function HomepageWorkspace({
   }, []);
 
   const sendFrameState = useCallback(() => {
-    const dark = signedIn && accountTheme === "dark";
+    const dark = accountTheme === "dark";
     let brightness = 100;
     try {
       const savedBrightness = Number(window.localStorage.getItem("ngankhongkhru-brightness"));
