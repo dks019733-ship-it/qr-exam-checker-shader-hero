@@ -52,11 +52,11 @@ jobs:
             echo "package-lock.json is already in sync"
           fi
 
-      - name: Validate Prisma schema
-        run: npx prisma validate
-
       - name: Install locked dependencies
         run: npm ci
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
 
       - name: Run guardian and authentication tests
         run: npm run test:guardian
