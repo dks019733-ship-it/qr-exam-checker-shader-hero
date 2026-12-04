@@ -4015,6 +4015,8 @@
       });
     }
 
+    let applyingParentTheme = false;
+
     window.addEventListener("message", (event) => {
       const parentOrigin = new URL(document.referrer || window.location.href).origin;
       if (event.source !== window.parent || event.origin !== parentOrigin) return;
@@ -4044,7 +4046,9 @@
         }
       }
       document.body.dataset.signedIn = parentSignedIn ? "true" : "false";
+      applyingParentTheme = true;
       applyThemeState(data.dark === true);
+      applyingParentTheme = false;
       if (Number.isFinite(Number(data.brightness))) setWebBrightness(Number(data.brightness), true);
       applyParentAvailability();
       filterTools();
@@ -4054,7 +4058,9 @@
     if (typeof originalApplyThemeState === "function") {
       window.applyThemeState = function (dark) {
         const result = originalApplyThemeState.apply(this, arguments);
-        window.parent.postMessage({ type: "ngankhongkhru-theme", dark: Boolean(dark) }, "*");
+        if (!applyingParentTheme) {
+          window.parent.postMessage({ type: "ngankhongkhru-theme", dark: Boolean(dark) }, "*");
+        }
         return result;
       };
     }
