@@ -27,14 +27,16 @@ const connectionLimit = Number.parseInt(
   process.env.PRISMA_CONNECTION_LIMIT || (process.env.VERCEL === "1" ? "1" : "10"),
   10,
 );
-const adapter = new PrismaPg({
-  ...(runtimeDatabaseUrl ? { connectionString: runtimeDatabaseUrl } : {}),
-  max: Number.isFinite(connectionLimit) && connectionLimit > 0 ? connectionLimit : 1,
-  connectionTimeoutMillis: 5_000,
-  idleTimeoutMillis: 300_000,
-});
-
-export const prisma = globalForPrisma.prisma ?? new PrismaClient({ adapter });
+export const prisma =
+  globalForPrisma.prisma ??
+  new PrismaClient({
+    adapter: new PrismaPg({
+      ...(runtimeDatabaseUrl ? { connectionString: runtimeDatabaseUrl } : {}),
+      max: Number.isFinite(connectionLimit) && connectionLimit > 0 ? connectionLimit : 1,
+      connectionTimeoutMillis: 5_000,
+      idleTimeoutMillis: 300_000,
+    }),
+  });
 
 // Reuse a single Prisma client within each warm serverless runtime as well as in development.
 globalForPrisma.prisma = prisma;
