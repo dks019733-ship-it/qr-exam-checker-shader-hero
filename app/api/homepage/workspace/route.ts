@@ -40,14 +40,14 @@ export async function GET() {
     prisma.user.findUnique({ where: { id: ownerId }, select: { themePreference: true } }).catch(() => null),
     prisma.class.findMany({
       where: { ownerId },
-      select: { name: true, updatedAt: true, _count: { select: { students: true } } },
+      select: { id: true, name: true, updatedAt: true, _count: { select: { students: true } } },
       orderBy: { updatedAt: "desc" },
       take: 4,
     }),
     prisma.attendanceSession.findMany({
       where: { ownerId },
       select: {
-        date: true, period: true, topic: true,
+        id: true, date: true, period: true, topic: true,
         classroom: { select: { name: true } },
         records: { select: { status: true } },
       },
@@ -57,7 +57,7 @@ export async function GET() {
     prisma.assignment.findMany({
       where: { ownerId },
       select: {
-        title: true, status: true,
+        id: true, title: true, status: true,
         classroom: { select: { name: true } },
         _count: { select: { submissions: true } },
       },
@@ -67,6 +67,7 @@ export async function GET() {
     prisma.teachingAssignment.findMany({
       where: { ownerId },
       select: {
+        id: true,
         subject: { select: { code: true, name: true } },
         classroom: { select: { name: true } },
       },
@@ -76,7 +77,7 @@ export async function GET() {
     prisma.exam.findMany({
       where: { ownerId },
       select: {
-        title: true, subject: true, status: true,
+        id: true, title: true, subject: true, status: true,
         class: { select: { name: true } },
         _count: { select: { attempts: true } },
       },
@@ -99,7 +100,7 @@ export async function GET() {
     prisma.gradeColumn.findMany({
       where: { ownerId },
       select: {
-        title: true, period: true, maxScore: true,
+        id: true, title: true, period: true, maxScore: true,
         classroom: { select: { name: true } },
         _count: { select: { scores: true } },
       },
@@ -108,7 +109,7 @@ export async function GET() {
     }),
     prisma.generatedMaterial.findMany({
       where: { ownerId },
-      select: { title: true, subject: true, status: true },
+      select: { id: true, title: true, subject: true, status: true },
       orderBy: { updatedAt: "desc" },
       take: 4,
     }),
@@ -120,6 +121,7 @@ export async function GET() {
     return {
       name: `${item.classroom.name} · ${item.topic.trim() || `เช็กชื่อคาบ ${item.period}`}`,
       meta: `${dateLabel(item.date)} · มา ${present}/${item.records.length} · สาย ${late}`,
+      href: "/dashboard/attendance",
     };
   });
 
@@ -127,23 +129,28 @@ export async function GET() {
     "classroom-students": classes.map((item) => ({
       name: item.name,
       meta: `${item._count.students} คน · อัปเดต ${dateLabel(item.updatedAt)}`,
+      href: "/dashboard/classes",
     })),
     attendance: attendanceItems,
     assignments: assignments.map((item) => ({
       name: item.title,
       meta: `${item.classroom.name} · ส่งแล้ว ${item._count.submissions} · ${assignmentStatusLabel(item.status)}`,
+      href: `/dashboard/assignments/${item.id}`,
     })),
     subjects: teachingAssignments.map((item) => ({
       name: [item.subject.code, item.subject.name].filter(Boolean).join(" "),
       meta: `ห้อง ${item.classroom.name}`,
+      href: "/dashboard/subjects",
     })),
     "exam-manager": exams.map((item) => ({
       name: item.title,
       meta: `${item.subject || item.class?.name || "ข้อสอบ"} · ${item._count.attempts} ผลสอบ`,
+      href: "/dashboard/exams",
     })),
     "qr-grader": exams.map((item) => ({
       name: item.title,
       meta: `${item._count.attempts} ใบคำตอบ · ${examStatusLabel(item.status)}`,
+      href: "/dashboard/scan",
     })),
     "answer-sheet": answerSheetTemplate ? [{
       name: answerSheetTemplate.examTitle || "ตั้งค่ากระดาษคำตอบ",
@@ -152,14 +159,17 @@ export async function GET() {
     "google-forms": googleForms.map((item) => ({
       name: item.material.title,
       meta: `Google Forms · ${item.material.subject || "ไม่ระบุรายวิชา"} · ${dateLabel(item.createdAt)}`,
+      href: "/dashboard/google-forms",
     })),
     gradebook: gradeColumns.map((item) => ({
       name: `${item.title} · ${item.classroom.name}`,
       meta: `${item.period === "MIDTERM" ? "กลางภาค" : item.period === "AFTER_MIDTERM" ? "ปลายภาค" : "ก่อนกลางภาค"} · เต็ม ${item.maxScore} · ${item._count.scores} คะแนน`,
+      href: `/dashboard/gradebook/review/${item.id}`,
     })),
-    "ai-assistant": generatedMaterials.map((item) => ({
+    "documents-worksheets": generatedMaterials.map((item) => ({
       name: item.title,
-      meta: `${item.subject || "สื่อการสอน"} · ${item.status === "approved" ? "อนุมัติแล้ว" : "รอตรวจทาน"}`,
+      meta: `${item.subject || "เอกสารและใบงาน"} · ${item.status === "approved" ? "อนุมัติแล้ว" : "รอตรวจทาน"}`,
+      href: `/dashboard/ai/materials/${item.id}`,
     })),
   };
 
