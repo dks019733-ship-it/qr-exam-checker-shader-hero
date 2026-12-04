@@ -59,10 +59,19 @@ const ALLOWED_APP_ROUTES = new Set([
   "/dashboard/google-forms",
   "/dashboard/gradebook",
   "/dashboard/ai",
+  "/dashboard/documents",
 ]);
 
+const ALLOWED_DYNAMIC_ROUTES = [
+  /^\/dashboard\/assignments\/[\w-]+$/,
+  /^\/dashboard\/ai\/materials\/[\w-]+$/,
+  /^\/dashboard\/gradebook\/review\/[\w-]+$/,
+];
+
 function safeLocalRoute(value: unknown): string {
-  return typeof value === "string" && ALLOWED_APP_ROUTES.has(value) ? value : "/";
+  if (typeof value !== "string" || value.length > 500 || !value.startsWith("/") || value.startsWith("//")) return "/";
+  if (ALLOWED_APP_ROUTES.has(value) || ALLOWED_DYNAMIC_ROUTES.some((pattern) => pattern.test(value))) return value;
+  return "/";
 }
 
 export function HomepageWorkspace({
