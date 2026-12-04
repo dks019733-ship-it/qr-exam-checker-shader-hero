@@ -26,7 +26,7 @@ const sections: { title: string; items: WorkspaceNavItem[] }[] = [
   ] },
   { title: "เครื่องมือเสริม", items: [
     { href: "/dashboard/documents", label: "เอกสารและใบงาน", icon: NotebookPen },
-    { href: "/dashboard/ai", label: "ผู้ช่วย AI สำหรับครู", icon: Sparkles },
+    { href: "/dashboard/ai/chat", label: "ผู้ช่วย AI สำหรับครู", icon: Sparkles },
   ] },
 ];
 
