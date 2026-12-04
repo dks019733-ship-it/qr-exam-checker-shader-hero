@@ -8,14 +8,15 @@ export type ChatMode = "chat" | "worksheet" | "image";
 interface Props {
   onSend: (content: string, files: File[], mode: ChatMode) => void;
   disabled?: boolean;
+  mode: ChatMode;
+  onModeChange: (mode: ChatMode) => void;
 }
 
 const ACCEPTED_FILES = ".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv";
 
-export function ChatInput({ onSend, disabled }: Props) {
+export function ChatInput({ onSend, disabled, mode, onModeChange }: Props) {
   const [value, setValue] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  const [mode, setMode] = useState<ChatMode>("chat");
   const fileInput = useRef<HTMLInputElement>(null);
 
   function addFiles(event: ChangeEvent<HTMLInputElement>) {
@@ -77,7 +78,7 @@ export function ChatInput({ onSend, disabled }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e3ede7] px-2 pt-2">
           <label className="flex items-center gap-2 text-xs font-medium text-[#526b58]">
             <span>โหมด AI</span>
-            <select value={mode} onChange={(event) => setMode(event.target.value as ChatMode)} disabled={disabled} className="rounded-full border-0 bg-[#eff5f1] py-1.5 pl-3 pr-7 text-xs font-medium text-[#3b5949] outline-none focus:ring-2 focus:ring-[#91b09a]">
+            <select value={mode} onChange={(event) => onModeChange(event.target.value as ChatMode)} disabled={disabled} className="rounded-full border-0 bg-[#eff5f1] py-1.5 pl-3 pr-7 text-xs font-medium text-[#3b5949] outline-none focus:ring-2 focus:ring-[#91b09a]">
               <option value="chat">Gemini · แชททั่วไป</option>
               <option value="worksheet">Gemini · สร้างใบงานข้อความ</option>
               <option value="image">Gemini Nano Banana 2.1 · สร้างภาพใบงาน</option>
