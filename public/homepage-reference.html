@@ -434,6 +434,15 @@
       opacity: 1;
       transform: translateY(0);
     }
+    /* Keep mobile navigation comfortable for touch input. */
+    #mobileMenu > a,
+    #mobileMenu > button,
+    #mobileMenuBtn {
+      min-height: 44px;
+    }
+    #mobileMenuBtn {
+      min-width: 44px;
+    }
     /* ===================================================================== */
     /* GLASS FOLDER CARDS (3D FROSTED POCKET & PROCEDURAL LIQUID CANVAS)     */
     /* ===================================================================== */
@@ -3881,6 +3890,12 @@
           navbar.classList.toggle('shadow-md', window.scrollY > 24);
           navbar.setAttribute('aria-hidden', String(!nearTop));
           navbar.inert = !nearTop;
+
+          // Close the mobile drawer before hiding its parent navigation.
+          const mobileMenu = document.getElementById('mobileMenu');
+          if (!nearTop && mobileMenu?.dataset.open === 'true') {
+            toggleMobileMenu();
+          }
         }
         scrollTicking = false;
       };
