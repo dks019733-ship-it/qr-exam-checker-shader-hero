@@ -1,0 +1,77 @@
+name: Prisma bundle optimization validation
+
+on:
+  push:
+    branches:
+      - perf/function-bundle-optimization
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prisma-bundle-optimization-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/qr_exam_checker?connection_limit=1
+      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/qr_exam_checker
+      AUTH_SECRET: ci-only-placeholder-secret-not-for-production
+      AUTH_URL: http://localhost:3000
+      NEXTAUTH_URL: http://localhost:3000
+      GOOGLE_CLIENT_ID: ci-placeholder
+      GOOGLE_CLIENT_SECRET: ci-placeholder
+    steps:
+      - name: Checkout optimization branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Regenerate package lock
+        run: npm install --package-lock-only --ignore-scripts
+
+      - name: Commit generated lockfile on this branch
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: regenerate lockfile for Prisma adapter"
+            git push origin HEAD:perf/function-bundle-optimization
+          else
+            echo "package-lock.json is already in sync"
+          fi
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Run guardian and authentication tests
+        run: npm run test:guardian
+
+      - name: Run attendance tests
+        run: npm run test:attendance
+
+      - name: Run spreadsheet tests
+        run: npm run test:spreadsheet
+
+      - name: Run storage tests
+        run: npm run test:storage
+
+      - name: Run OMR and QR tests
+        run: npm run test:omr
+
+      - name: Build production bundle
+        run: npm run build
