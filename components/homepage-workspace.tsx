@@ -3,6 +3,30 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 type HomepageAnnouncement = { active: boolean; message: string };
+type WorkspaceFolderItem = { name: string; meta?: string };
+type WorkspaceFolderData = Record<string, WorkspaceFolderItem[]>;
+type ThemePreference = "light" | "dark";
+
+function normalizeFolderData(value: unknown): WorkspaceFolderData {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).map(([key, items]) => [
+      key,
+      Array.isArray(items)
+        ? items.flatMap((item) =>
+            item && typeof item === "object" && typeof (item as WorkspaceFolderItem).name === "string"
+              ? [{
+                  name: (item as WorkspaceFolderItem).name.slice(0, 180),
+                  meta: typeof (item as WorkspaceFolderItem).meta === "string"
+                    ? (item as WorkspaceFolderItem).meta.slice(0, 180)
+                    : undefined,
+                }]
+              : [],
+          ).slice(0, 4)
+        : [],
+    ]),
+  );
+}
 type FeatureKey = "answer_sheet" | "attendance" | "assignments" | "exams" | "gradebook" | "ai";
 type FeatureState = "AVAILABLE" | "UNAVAILABLE" | "MAINTENANCE";
 
@@ -54,6 +78,48 @@ export function HomepageWorkspace({
     active: true,
     message: "งานของครู · ระบบพร้อมใช้งาน",
   });
+  const [accountTheme, setAccountTheme] = useState<ThemePreference>("light");
+  const [workspaceFolders, setWorkspaceFolders] = useState<WorkspaceFolderData>({});
+  const [workspaceLoaded, setWorkspaceLoaded] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!signedIn) {
+      setAccountTheme("light");
+      setWorkspaceFolders({});
+      setWorkspaceLoaded(false);
+      return;
+    }
+
+    const loadWorkspace = async () => {
+      try {
+        const response = await fetch("/api/homepage/workspace", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (!response.ok) throw new Error("Unable to load teacher workspace");
+        const data = await response.json() as {
+          themePreference?: unknown;
+          folders?: unknown;
+        };
+        if (cancelled) return;
+        setAccountTheme(data.themePreference === "dark" ? "dark" : "light");
+        setWorkspaceFolders(normalizeFolderData(data.folders));
+        setWorkspaceLoaded(true);
+      } catch {
+        if (cancelled) return;
+        // Fail closed: do not show demo records in an authenticated account.
+        setAccountTheme("light");
+        setWorkspaceFolders({});
+        setWorkspaceLoaded(true);
+      }
+    };
+
+    void loadWorkspace();
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn]);
 
   useEffect(() => {
     let cancelled = false;
@@ -90,16 +156,15 @@ export function HomepageWorkspace({
   }, []);
 
   const sendFrameState = useCallback(() => {
-    let dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const dark = signedIn && accountTheme === "dark";
     let brightness = 100;
     try {
-      const savedTheme = window.localStorage.getItem("ngankhongkhru-theme");
-      if (savedTheme === "dark" || savedTheme === "light") dark = savedTheme === "dark";
       const savedBrightness = Number(window.localStorage.getItem("ngankhongkhru-brightness"));
       if (Number.isFinite(savedBrightness) && savedBrightness >= 50 && savedBrightness <= 115) brightness = savedBrightness;
     } catch {
-      // Use system theme and default brightness when storage is unavailable.
+      // Use default brightness when storage is unavailable.
     }
+    document.documentElement.classList.toggle("dark", dark);
     initializedRef.current = true;
     frameRef.current?.contentWindow?.postMessage({
       type: "ngankhongkhru-init",
@@ -108,8 +173,10 @@ export function HomepageWorkspace({
       announcement,
       dark,
       brightness,
+      workspaceLoaded: signedIn && workspaceLoaded,
+      folders: workspaceFolders,
     }, "*");
-  }, [signedIn, availability, announcement]);
+  }, [signedIn, availability, announcement, accountTheme, workspaceFolders, workspaceLoaded]);
 
   useEffect(() => {
     if (frameRef.current?.contentWindow) sendFrameState();
@@ -130,12 +197,27 @@ export function HomepageWorkspace({
 
       if (data.type === "ngankhongkhru-theme" && typeof data.dark === "boolean") {
         if (!initializedRef.current) return;
+        const nextTheme: ThemePreference = data.dark ? "dark" : "light";
+        setAccountTheme(nextTheme);
         document.documentElement.classList.toggle("dark", data.dark);
-        try {
-          window.localStorage.setItem("ngankhongkhru-theme", data.dark ? "dark" : "light");
-        } catch {
-          // Keep the theme for the current page session.
-        }
+        if (!signedIn) return;
+
+        void fetch("/api/homepage/workspace", {
+          method: "PATCH",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ themePreference: nextTheme }),
+        }).then((response) => {
+          frameRef.current?.contentWindow?.postMessage({
+            type: "ngankhongkhru-theme-save-result",
+            saved: response.ok,
+          }, "*");
+        }).catch(() => {
+          frameRef.current?.contentWindow?.postMessage({
+            type: "ngankhongkhru-theme-save-result",
+            saved: false,
+          }, "*");
+        });
         return;
       }
 
