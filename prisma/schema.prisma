@@ -15,6 +15,7 @@ model User {
   emailVerified DateTime?
   image         String?
   defaultLearningArea String @default("")
+  themePreference String?   @db.VarChar(5)
   schoolKey     String    @default(cuid())
   accounts      Account[]
   sessions      Session[]
