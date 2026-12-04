@@ -21,8 +21,17 @@ async function startGoogleSignIn(formData: FormData) {
     "/dashboard/google-forms",
     "/dashboard/gradebook",
     "/dashboard/ai",
+    "/dashboard/documents",
   ]);
-  const redirectTo = typeof requested === "string" && allowedRedirects.has(requested) ? requested : "/";
+  const allowedDynamicRedirects = [
+    /^\/dashboard\/assignments\/[\w-]+$/,
+    /^\/dashboard\/ai\/materials\/[\w-]+$/,
+    /^\/dashboard\/gradebook\/review\/[\w-]+$/,
+  ];
+  const redirectTo = typeof requested === "string" && requested.length <= 500 &&
+    (allowedRedirects.has(requested) || allowedDynamicRedirects.some((pattern) => pattern.test(requested)))
+    ? requested
+    : "/";
   await signIn("google", { redirectTo });
 }
 
