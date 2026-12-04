@@ -108,7 +108,7 @@ export async function GET() {
       take: 4,
     }),
     prisma.generatedMaterial.findMany({
-      where: { ownerId },
+      where: { ownerId, kind: "document" },
       select: { id: true, title: true, subject: true, status: true },
       orderBy: { updatedAt: "desc" },
       take: 4,
