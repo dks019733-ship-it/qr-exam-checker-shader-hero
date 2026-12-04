@@ -12,6 +12,18 @@ function assignmentStatusLabel(status: string) {
   return "ฉบับร่าง";
 }
 
+function examStatusLabel(status: string) {
+  const labels: Record<string, string> = {
+    DRAFT: "ฉบับร่าง",
+    READY: "พร้อมตรวจ",
+    CHECKING: "กำลังตรวจ",
+    REVIEW: "รอตรวจทาน",
+    CONFIRMED: "ยืนยันผลแล้ว",
+    ARCHIVED: "เก็บถาวร",
+  };
+  return labels[status] || "ไม่ทราบสถานะ";
+}
+
 export async function GET() {
   const session = await auth();
   const ownerId = session?.user?.id;
@@ -23,7 +35,9 @@ export async function GET() {
     user, classes, attendanceSessions, assignments, teachingAssignments,
     exams, answerSheetTemplate, googleForms, gradeColumns, generatedMaterials,
   ] = await Promise.all([
-    prisma.user.findUnique({ where: { id: ownerId }, select: { themePreference: true } }),
+    // Keep folder data available during Preview if its database has not received
+    // the additive theme-preference migration yet.
+    prisma.user.findUnique({ where: { id: ownerId }, select: { themePreference: true } }).catch(() => null),
     prisma.class.findMany({
       where: { ownerId },
       select: { name: true, updatedAt: true, _count: { select: { students: true } } },
@@ -43,7 +57,7 @@ export async function GET() {
     prisma.assignment.findMany({
       where: { ownerId },
       select: {
-        title: true, status: true, updatedAt: true, dueAt: true,
+        title: true, status: true,
         classroom: { select: { name: true } },
         _count: { select: { submissions: true } },
       },
@@ -53,7 +67,6 @@ export async function GET() {
     prisma.teachingAssignment.findMany({
       where: { ownerId },
       select: {
-        updatedAt: true,
         subject: { select: { code: true, name: true } },
         classroom: { select: { name: true } },
       },
@@ -63,7 +76,7 @@ export async function GET() {
     prisma.exam.findMany({
       where: { ownerId },
       select: {
-        title: true, subject: true, status: true, updatedAt: true,
+        title: true, subject: true, status: true,
         class: { select: { name: true } },
         _count: { select: { attempts: true } },
       },
@@ -72,7 +85,7 @@ export async function GET() {
     }),
     prisma.answerSheetTemplate.findUnique({
       where: { ownerId },
-      select: { schoolName: true, examTitle: true, subject: true, questionCount: true, updatedAt: true },
+      select: { schoolName: true, examTitle: true, questionCount: true },
     }),
     prisma.googleForm.findMany({
       where: { ownerId },
@@ -86,7 +99,7 @@ export async function GET() {
     prisma.gradeColumn.findMany({
       where: { ownerId },
       select: {
-        title: true, period: true, maxScore: true, updatedAt: true,
+        title: true, period: true, maxScore: true,
         classroom: { select: { name: true } },
         _count: { select: { scores: true } },
       },
@@ -95,7 +108,7 @@ export async function GET() {
     }),
     prisma.generatedMaterial.findMany({
       where: { ownerId },
-      select: { title: true, subject: true, kind: true, status: true, updatedAt: true },
+      select: { title: true, subject: true, status: true },
       orderBy: { updatedAt: "desc" },
       take: 4,
     }),
@@ -130,7 +143,7 @@ export async function GET() {
     })),
     "qr-grader": exams.map((item) => ({
       name: item.title,
-      meta: `${item._count.attempts} ใบคำตอบ · ${item.status === "CONFIRMED" ? "ยืนยันผลแล้ว" : "กำลังดำเนินการ"}`,
+      meta: `${item._count.attempts} ใบคำตอบ · ${examStatusLabel(item.status)}`,
     })),
     "answer-sheet": answerSheetTemplate ? [{
       name: answerSheetTemplate.examTitle || "ตั้งค่ากระดาษคำตอบ",
@@ -169,11 +182,18 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "ค่าโหมดสีไม่ถูกต้อง" }, { status: 400 });
   }
 
-  await prisma.user.update({
-    where: { id: ownerId },
-    data: { themePreference },
-    select: { id: true },
-  });
+  try {
+    await prisma.user.update({
+      where: { id: ownerId },
+      data: { themePreference },
+      select: { id: true },
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "ฐานข้อมูลยังไม่พร้อมบันทึกการตั้งค่านี้ กรุณาลองอีกครั้งภายหลัง" },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 
   return NextResponse.json({ themePreference }, { headers: { "Cache-Control": "no-store" } });
 }
