@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { chatApi, ChatSession } from "@/lib/ai-api";
 import { defaultTeacherAiProfile, getTeacherAiProfileStorageKey, sanitizeTeacherAiProfile, type TeacherAiProfile } from "@/lib/teacher-ai-profile";
 import { Sidebar } from "@/components/ai-chat/Sidebar";
 import { ChatWindow } from "@/components/ai-chat/ChatWindow";
 import { ChatInput, type ChatMode } from "@/components/ai-chat/ChatInput";
 import { TeacherAvatar } from "@/components/ai-chat/TeacherAvatar";
+import { AiToolMenu } from "@/components/ai-chat/AiToolMenu";
 
 export default function ChatIndexPage() {
   const router = useRouter();
@@ -18,6 +19,7 @@ export default function ChatIndexPage() {
   const [isStarting, setIsStarting] = useState(false);
   const [pendingSessionId, setPendingSessionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<ChatMode>("chat");
 
   useEffect(() => {
     chatApi.listSessions().then((res) => setSessions(res.sessions)).catch(() => setSessions([]));
@@ -76,9 +78,7 @@ export default function ChatIndexPage() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <Link href="/dashboard/ai" className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-[#637367] transition hover:bg-[#eff6f1] hover:text-[#286044] sm:inline-flex">
-              <ArrowLeft className="h-3.5 w-3.5" />เลือกเครื่องมือ
-            </Link>
+            <AiToolMenu mode={mode} onChange={setMode} />
             <Link href="/dashboard/ai/profile" aria-label="ปรับแต่งตัวละคร AI" className="flex items-center gap-2 rounded-xl border border-[#dce8df] bg-white py-1.5 pl-1.5 pr-3 text-xs font-semibold text-[#526b58] transition hover:bg-[#f6faf6]">
               <TeacherAvatar profile={profile} size={30} /><span className="hidden sm:inline">ปรับแต่ง AI</span>
             </Link>
@@ -87,7 +87,7 @@ export default function ChatIndexPage() {
 
         <ChatWindow messages={[]} isReplying={isStarting} profile={profile} onPrompt={handlePrompt} />
         {error && <p role="alert" className="px-4 pb-2 text-center text-sm text-red-700">{error}</p>}
-        <ChatInput onSend={handleSend} disabled={isStarting} />
+        <ChatInput onSend={handleSend} disabled={isStarting} mode={mode} onModeChange={setMode} />
       </main>
     </div>
   );
