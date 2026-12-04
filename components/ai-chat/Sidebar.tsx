@@ -49,7 +49,6 @@ export function Sidebar({ sessions, activeSessionId, onNewSession }: Props) {
         <button onClick={() => setOpen(false)} className="rounded-lg p-2 text-[#74776f] hover:bg-[#f0eee7] md:hidden" aria-label="ปิดเมนู"><X className="h-4 w-4" /></button>
       </div>
       <div className="px-3 pb-3">
-        <button onClick={() => { router.push("/dashboard/ai"); setOpen(false); }} className="mb-2 w-full rounded-xl px-3 py-2 text-left text-sm text-[#69736a] hover:bg-[#f0eee7]">← หน้า AI</button>
         <button
           onClick={() => { void onNewSession(); setOpen(false); }}
           className="group w-full rounded-2xl border border-[#d6e4dc] bg-white px-3.5 py-2.5 text-sm font-bold text-[#183d2b] shadow-sm transition hover:border-[#9fbea8] hover:bg-[#fbfdfb]"
@@ -88,7 +87,6 @@ export function Sidebar({ sessions, activeSessionId, onNewSession }: Props) {
           </div>
         ))}
       </div>
-      <div className="border-t border-[#d6e4dc] px-4 py-3"><button onClick={() => router.push("/dashboard")} className="text-xs font-medium text-[#748378] hover:text-[#286044]">← กลับหน้าหลัก</button></div>
     </aside>
     </>
   );
