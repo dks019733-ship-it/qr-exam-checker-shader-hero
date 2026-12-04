@@ -2449,7 +2449,6 @@
     let isScoreConfirmed = false;
     let currentConsoleStudentIdx = 0;
     let selectedQuestionNum = 18;
-    const folderExtraFiles = new Map();
     const folderOpenState = new Map();
 
     // -----------------------------------------------------------------------
@@ -2560,9 +2559,6 @@
     function applyThemeState(dark) {
       isDarkMode = dark;
       document.documentElement.classList.toggle('dark', dark);
-      try {
-        localStorage.setItem('ngankhongkhru-theme', dark ? 'dark' : 'light');
-      } catch (_) {}
       syncThemeIcons(dark);
     }
 
@@ -2703,17 +2699,15 @@
     }
 
     function initThemeAndBrightnessControls() {
-      // Restore saved theme & brightness preferences
-      let savedTheme = null;
+      // Theme is account-scoped and arrives from the authenticated parent.
+      // A first visit always starts in light mode; brightness remains device-local.
       let savedBrightness = 100;
       try {
-        savedTheme = localStorage.getItem('ngankhongkhru-theme');
         const rawB = Number(localStorage.getItem('ngankhongkhru-brightness'));
         if (!Number.isNaN(rawB) && rawB >= 50 && rawB <= 115) savedBrightness = rawB;
       } catch (_) {}
 
-      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      applyThemeState(savedTheme ? savedTheme === 'dark' : prefersDark);
+      applyThemeState(false);
       setWebBrightness(savedBrightness, true);
 
       const wrapper = document.getElementById('themeControlWrapper');
@@ -3186,25 +3180,23 @@
     }
 
     function getMergedFolderFiles(tool) {
-      const extras = folderExtraFiles.get(tool.id) || [];
-      return [...tool.files, ...extras];
+      if (parentSignedIn) {
+        return parentWorkspaceLoaded ? (parentWorkspaceFolders[tool.id] || []) : [];
+      }
+      return tool.files;
     }
 
-    function addQuickItemToFolder(toolId) {
-      const tool = TOOLS_CATALOG.find((t) => t.id === toolId);
-      if (!tool) return;
-      const extras = folderExtraFiles.get(toolId) || [];
-      const nextNum = tool.files.length + extras.length + 1;
-      extras.push({
-        name: `ทางลัดด่วน #${nextNum}`,
-        meta: 'เพิ่มเมื่อสักครู่',
-      });
-      folderExtraFiles.set(toolId, extras);
-      filterTools(toolId);
-      showToast(`เพิ่มรายการใหม่ลงในแฟ้ม "${tool.title}" เรียบร้อย`);
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[character]);
     }
 
-    function filterTools(droppedToolId = null) {
+    function filterTools() {
       const query = (document.getElementById('toolSearchInput')?.value || '').trim().toLowerCase();
       const grid = document.getElementById('toolsGrid');
       const empty = document.getElementById('toolsEmptyState');
@@ -3233,7 +3225,7 @@
         const visible = allFiles.slice(start);
         const isOpen = !!folderOpenState.get(tool.id);
         const uid = `${tool.id}-${index}`;
-        const hasDrop = droppedToolId === tool.id;
+        const hasDrop = false;
 
         const sheetsHtml = visible.map((file, v) => {
           const globalIdx = start + v;
@@ -3265,8 +3257,8 @@
               >
                 ${innerMedia}
                 <span class="gf-sheet-head">
-                  <span class="gf-sheet-name">${file.name}</span>
-                  ${file.meta ? `<span class="gf-sheet-meta">${file.meta}</span>` : ''}
+                  <span class="gf-sheet-name">${escapeHtml(file.name)}</span>
+                  ${file.meta ? `<span class="gf-sheet-meta">${escapeHtml(file.meta)}</span>` : ''}
                 </span>
               </button>
             </div>
@@ -3329,7 +3321,7 @@
                   </div>
                   <div class="gf-label">
                     <span class="gf-title">${tool.title}</span>
-                    <span class="gf-meta">${tool.status} · ${allFiles.length} รายการ</span>
+                    <span class="gf-meta">${parentSignedIn ? 'ข้อมูลของคุณ' : tool.status} · ${allFiles.length} รายการ</span>
                   </div>
                 </div>
 
@@ -3363,9 +3355,6 @@
                 >
                   <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="toggle">
                     ${isOpen ? 'ปิดแฟ้มเครื่องมือ' : 'เปิดแฟ้มเครื่องมือ'}
-                  </button>
-                  <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="add">
-                    เพิ่มทางลัดในแฟ้ม (+)
                   </button>
                   <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="detail">
                     ดูรายละเอียดเครื่องมือ
@@ -3522,7 +3511,6 @@
             const action = item.dataset.menuAction;
             setMenuOpen(false);
             if (action === 'toggle') setFolderOpen(!root.dataset.open);
-            else if (action === 'add') addQuickItemToFolder(toolId);
             else if (action === 'detail') openToolDetail(toolId);
             else if (action === 'login') openModal('loginModal');
           });
@@ -3915,6 +3903,8 @@
     };
     let parentSignedIn = false;
     let parentAvailability = {};
+    let parentWorkspaceLoaded = false;
+    let parentWorkspaceFolders = {};
     let currentToolId = null;
 
     function requestParentSignIn(redirectTo) {
@@ -4029,10 +4019,20 @@
       const parentOrigin = new URL(document.referrer || window.location.href).origin;
       if (event.source !== window.parent || event.origin !== parentOrigin) return;
       const data = event.data || {};
+      if (data.type === "ngankhongkhru-theme-save-result") {
+        showToast(data.saved === true
+          ? "บันทึกโหมดสีไว้กับบัญชีแล้ว"
+          : "บันทึกโหมดสีไม่สำเร็จ การตั้งค่าจะยังไม่ถูกจำข้ามการเข้าสู่ระบบ");
+        return;
+      }
       if (data.type !== "ngankhongkhru-init") return;
 
       parentSignedIn = Boolean(data.signedIn);
       parentAvailability = data.availability && typeof data.availability === "object" ? data.availability : {};
+      parentWorkspaceLoaded = parentSignedIn && data.workspaceLoaded === true;
+      parentWorkspaceFolders = parentWorkspaceLoaded && data.folders && typeof data.folders === "object"
+        ? data.folders
+        : {};
       const announcementLabel = document.getElementById("announcementLabel");
       const announcementMessage = document.getElementById("announcementMessage");
       if (announcementLabel && announcementMessage && data.announcement && typeof data.announcement === "object") {
@@ -4044,9 +4044,10 @@
         }
       }
       document.body.dataset.signedIn = parentSignedIn ? "true" : "false";
-      if (typeof data.dark === "boolean") applyThemeState(data.dark);
+      applyThemeState(data.dark === true);
       if (Number.isFinite(Number(data.brightness))) setWebBrightness(Number(data.brightness), true);
       applyParentAvailability();
+      filterTools();
     });
 
     const originalApplyThemeState = window.applyThemeState;
