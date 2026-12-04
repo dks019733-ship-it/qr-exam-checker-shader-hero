@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 type HomepageAnnouncement = { active: boolean; message: string };
-type WorkspaceFolderItem = { name: string; meta?: string };
+type WorkspaceFolderItem = { name: string; meta?: string; href?: string };
 type WorkspaceFolderData = Record<string, WorkspaceFolderItem[]>;
 type ThemePreference = "light" | "dark";
 
@@ -20,6 +20,9 @@ function normalizeFolderData(value: unknown): WorkspaceFolderData {
             return [{
               name: record.name.slice(0, 180),
               meta: typeof record.meta === "string" ? record.meta.slice(0, 180) : undefined,
+              href: typeof record.href === "string" && record.href.startsWith("/") && !record.href.startsWith("//") && !record.href.includes("\\\\")
+                ? record.href.slice(0, 500)
+                : undefined,
             }];
           }).slice(0, 4)
         : [],
