@@ -3392,53 +3392,67 @@
     let gfCanvasObserver = null;
 
     function hydrateGlassFolders(grid) {
-      // Defer procedural artwork until its canvas approaches the viewport.
-      // This keeps the first interactive frame responsive on mobile and low-end devices.
-      gfCanvasObserver?.disconnect();
-      gfCanvasObserver = new IntersectionObserver((entries, observer) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const canvas = entry.target;
-          observer.unobserve(canvas);
-          if (canvas.dataset.ready === 'true' || canvas.dataset.loading === 'true') return;
-          canvas.dataset.loading = 'true';
-          const art = canvas.dataset.art;
-          const seed = Number(canvas.dataset.seed || 3);
-          const w = Number(canvas.dataset.w || 340);
-          const h = Number(canvas.dataset.h || 272);
-          const priority = Number(canvas.dataset.priority || 0);
-          paintArtRecipe(art, seed, w, h, priority).then((src) => {
-            if (!canvas.isConnected) return;
-            canvas.width = src.width;
-            canvas.height = src.height;
-            canvas.getContext('2d')?.drawImage(src, 0, 0);
-            canvas.dataset.ready = 'true';
-            delete canvas.dataset.loading;
-          }).catch(() => {
-            delete canvas.dataset.loading;
-          });
+      // Keep the original lazy rendering where IntersectionObserver is available,
+      // but never let a missing observer hide the complete folder directory.
+      const supportsIntersectionObserver = typeof window.IntersectionObserver === 'function';
+      const loadCanvas = (canvas) => {
+        if (canvas.dataset.ready === 'true' || canvas.dataset.loading === 'true') return;
+        canvas.dataset.loading = 'true';
+        const art = canvas.dataset.art;
+        const seed = Number(canvas.dataset.seed || 3);
+        const w = Number(canvas.dataset.w || 340);
+        const h = Number(canvas.dataset.h || 272);
+        const priority = Number(canvas.dataset.priority || 0);
+        paintArtRecipe(art, seed, w, h, priority).then((src) => {
+          if (!canvas.isConnected) return;
+          canvas.width = src.width;
+          canvas.height = src.height;
+          canvas.getContext('2d')?.drawImage(src, 0, 0);
+          canvas.dataset.ready = 'true';
+          delete canvas.dataset.loading;
+        }).catch(() => {
+          delete canvas.dataset.loading;
         });
-      }, { rootMargin: '180px 0px', threshold: 0.01 });
-      grid.querySelectorAll('canvas[data-art]').forEach((canvas) => gfCanvasObserver.observe(canvas));
+      };
+
+      gfCanvasObserver?.disconnect();
+      gfCanvasObserver = supportsIntersectionObserver
+        ? new IntersectionObserver((entries, observer) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              observer.unobserve(entry.target);
+              loadCanvas(entry.target);
+            });
+          }, { rootMargin: '180px 0px', threshold: 0.01 })
+        : null;
+      const artworkCanvases = grid.querySelectorAll('canvas[data-art]');
+      if (gfCanvasObserver) {
+        artworkCanvases.forEach((canvas) => gfCanvasObserver.observe(canvas));
+      } else {
+        artworkCanvases.forEach(loadCanvas);
+      }
 
       // 2. Attach 3D pointer parallax, folder open/close, menu, & entrance animation
-      const io = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            const el = entry.target;
-            io.unobserve(el);
-            const delay = Number(el.dataset.appearDelay || 0);
-            window.setTimeout(() => {
-              el.dataset.entered = 'true';
-            }, delay);
-          });
-        },
-        { threshold: 0.18 }
-      );
+      const io = supportsIntersectionObserver
+        ? new IntersectionObserver(
+            (entries) => {
+              entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                const el = entry.target;
+                io.unobserve(el);
+                const delay = Number(el.dataset.appearDelay || 0);
+                window.setTimeout(() => {
+                  el.dataset.entered = 'true';
+                }, delay);
+              });
+            },
+            { threshold: 0.18 }
+          )
+        : null;
 
       grid.querySelectorAll('.gf-root').forEach((root) => {
-        io.observe(root);
+        if (io) io.observe(root);
+        else root.dataset.entered = 'true';
         const toolId = root.dataset.toolId;
         const hitBtn = root.querySelector('.gf-hit');
         const filesEl = root.querySelector('.gf-files');
@@ -3859,23 +3873,29 @@
       }
     });
 
-    // Initialize UI & Scroll Reveal Observer on DOM load
-    document.addEventListener('DOMContentLoaded', () => {
+    // Initialize UI & Scroll Reveal Observer on DOM load.
+    // The readyState check also covers cached/late script execution.
+    const initializeHomepage = () => {
       initThemeAndBrightnessControls();
       renderConsoleTelemetry();
       runAiSample('quiz');
       filterTools();
       lookupStudentWork();
 
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-          }
-        });
-      }, { threshold: 0.12 });
-
-      document.querySelectorAll('.reveal-on-scroll').forEach((el) => observer.observe(el));
+      const revealTargets = document.querySelectorAll('.reveal-on-scroll');
+      if (typeof window.IntersectionObserver === 'function') {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+            }
+          });
+        }, { threshold: 0.12 });
+        revealTargets.forEach((el) => observer.observe(el));
+      } else {
+        // Without IntersectionObserver, reveal the content immediately.
+        revealTargets.forEach((el) => el.classList.add('is-visible'));
+      }
 
       // Hide the navbar while moving down; reveal it only when returning close to the top.
       const navbar = document.getElementById('mainNavbar');
@@ -3909,7 +3929,13 @@
           scrollTicking = true;
         }
       }, { passive: true });
-    });
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initializeHomepage, { once: true });
+    } else {
+      initializeHomepage();
+    }
   </script>
 <script>
   (() => {
