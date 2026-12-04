@@ -2450,6 +2450,9 @@
     let currentConsoleStudentIdx = 0;
     let selectedQuestionNum = 18;
     const folderOpenState = new Map();
+    let parentSignedIn = false;
+    let parentWorkspaceLoaded = false;
+    let parentWorkspaceFolders = {};
 
     // -----------------------------------------------------------------------
     // 1B. HERO CONSOLE STUDENTS & STUDENT ASSIGNMENT RECORDS
@@ -3901,10 +3904,7 @@
       gradebook: "gradebook",
       "ai-assistant": "ai"
     };
-    let parentSignedIn = false;
     let parentAvailability = {};
-    let parentWorkspaceLoaded = false;
-    let parentWorkspaceFolders = {};
     let currentToolId = null;
 
     function requestParentSignIn(redirectTo) {
