@@ -13,16 +13,15 @@ function normalizeFolderData(value: unknown): WorkspaceFolderData {
     Object.entries(value).map(([key, items]) => [
       key,
       Array.isArray(items)
-        ? items.flatMap((item) =>
-            item && typeof item === "object" && typeof (item as WorkspaceFolderItem).name === "string"
-              ? [{
-                  name: (item as WorkspaceFolderItem).name.slice(0, 180),
-                  meta: typeof (item as WorkspaceFolderItem).meta === "string"
-                    ? (item as WorkspaceFolderItem).meta.slice(0, 180)
-                    : undefined,
-                }]
-              : [],
-          ).slice(0, 4)
+        ? items.flatMap((item) => {
+            if (!item || typeof item !== "object") return [];
+            const record = item as Record<string, unknown>;
+            if (typeof record.name !== "string") return [];
+            return [{
+              name: record.name.slice(0, 180),
+              meta: typeof record.meta === "string" ? record.meta.slice(0, 180) : undefined,
+            }];
+          }).slice(0, 4)
         : [],
     ]),
   );
