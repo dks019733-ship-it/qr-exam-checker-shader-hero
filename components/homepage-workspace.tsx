@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 type HomepageAnnouncement = { active: boolean; message: string };
-type WorkspaceFolderItem = { name: string; meta?: string };
+type WorkspaceFolderItem = { name: string; meta?: string; href?: string };
 type WorkspaceFolderData = Record<string, WorkspaceFolderItem[]>;
 type ThemePreference = "light" | "dark";
 
@@ -20,6 +20,9 @@ function normalizeFolderData(value: unknown): WorkspaceFolderData {
             return [{
               name: record.name.slice(0, 180),
               meta: typeof record.meta === "string" ? record.meta.slice(0, 180) : undefined,
+              href: typeof record.href === "string" && record.href.startsWith("/") && !record.href.startsWith("//") && !record.href.includes("\\\\")
+                ? record.href.slice(0, 500)
+                : undefined,
             }];
           }).slice(0, 4)
         : [],
@@ -56,10 +59,19 @@ const ALLOWED_APP_ROUTES = new Set([
   "/dashboard/google-forms",
   "/dashboard/gradebook",
   "/dashboard/ai",
+  "/dashboard/documents",
 ]);
 
+const ALLOWED_DYNAMIC_ROUTES = [
+  /^\/dashboard\/assignments\/[\w-]+$/,
+  /^\/dashboard\/ai\/materials\/[\w-]+$/,
+  /^\/dashboard\/gradebook\/review\/[\w-]+$/,
+];
+
 function safeLocalRoute(value: unknown): string {
-  return typeof value === "string" && ALLOWED_APP_ROUTES.has(value) ? value : "/";
+  if (typeof value !== "string" || value.length > 500 || !value.startsWith("/") || value.startsWith("//")) return "/";
+  if (ALLOWED_APP_ROUTES.has(value) || ALLOWED_DYNAMIC_ROUTES.some((pattern) => pattern.test(value))) return value;
+  return "/";
 }
 
 export function HomepageWorkspace({

@@ -1136,9 +1136,9 @@
           <a href="#top" class="px-4 py-1.5 rounded-full text-sm font-semibold text-brand-900 dark:text-emerald-50 bg-white dark:bg-brand-800/90 shadow-xs transition-all">
             หน้าแรก
           </a>
-          <a href="#workflow" class="px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 dark:text-emerald-200/75 hover:text-brand-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-night-700 transition-all">
-            วิธีใช้งาน
-          </a>
+          <button type="button" onclick="navigateToRoute('/dashboard/ai/chat')" class="px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 dark:text-emerald-200/75 hover:text-brand-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-night-700 transition-all">
+            ผู้ช่วย AI
+          </button>
           <button type="button" onclick="openModal('studentModal')" class="px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 dark:text-emerald-200/75 hover:text-brand-800 dark:hover:text-white hover:bg-white/80 dark:hover:bg-night-700 transition-all inline-flex items-center gap-2">
             <svg class="w-4 h-4 text-brand-800 dark:text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>
@@ -1257,10 +1257,10 @@
               <span class="hidden xl:inline">ค้นหาด่วน</span>
               <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-white dark:bg-night-950 text-slate-500 dark:text-emerald-300/90 border border-slate-200 dark:border-brand-800">⌘K</kbd>
             </button>
-            <button type="button" onclick="openModal('loginModal')" class="px-5 py-2.5 rounded-full text-sm font-semibold text-brand-900 dark:text-emerald-100 hover:text-brand-950 dark:hover:text-white bg-white dark:bg-night-850 hover:bg-brand-50 dark:hover:bg-night-700 border border-slate-200/90 dark:border-brand-800 hover:border-brand-200 transition-all">
+            <button type="button" data-auth-control="signin" onclick="openModal('loginModal')" class="px-5 py-2.5 rounded-full text-sm font-semibold text-brand-900 dark:text-emerald-100 hover:text-brand-950 dark:hover:text-white bg-white dark:bg-night-850 hover:bg-brand-50 dark:hover:bg-night-700 border border-slate-200/90 dark:border-brand-800 hover:border-brand-200 transition-all">
               เข้าสู่ระบบ
             </button>
-            <button type="button" onclick="openModal('loginModal')" class="px-5 py-2.5 rounded-full text-sm font-semibold text-white bg-brand-800 hover:bg-brand-700 dark:bg-brand-700 dark:hover:bg-brand-600 shadow-sm shadow-brand-900/20 dark:shadow-black/50 transition-all inline-flex items-center gap-2 ring-1 ring-inset ring-white/10">
+            <button type="button" data-auth-control="signin" onclick="openModal('loginModal')" class="px-5 py-2.5 rounded-full text-sm font-semibold text-white bg-brand-800 hover:bg-brand-700 dark:bg-brand-700 dark:hover:bg-brand-600 shadow-sm shadow-brand-900/20 dark:shadow-black/50 transition-all inline-flex items-center gap-2 ring-1 ring-inset ring-white/10">
               <span>เริ่มใช้งาน</span>
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
@@ -1270,7 +1270,7 @@
 
           <!-- Mobile Menu Button -->
           <div class="flex items-center gap-2 lg:hidden">
-            <button type="button" onclick="openModal('loginModal')" class="sm:hidden px-3.5 py-2 rounded-full text-xs font-semibold text-white bg-brand-800 hover:bg-brand-900">
+            <button type="button" data-auth-control="signin" onclick="openModal('loginModal')" class="sm:hidden px-3.5 py-2 rounded-full text-xs font-semibold text-white bg-brand-800 hover:bg-brand-900">
               เข้าสู่ระบบ
             </button>
             <button type="button" id="mobileMenuBtn" onclick="toggleMobileMenu()" aria-expanded="false" aria-label="เปิดเมนูนำทาง" class="p-2.5 rounded-full border border-slate-200 dark:border-brand-700 text-slate-700 dark:text-emerald-100 hover:bg-brand-50 dark:hover:bg-brand-900 focus:outline-none">
@@ -1291,9 +1291,9 @@
       <a href="#top" onclick="toggleMobileMenu()" class="block px-4 py-2.5 rounded-full text-sm font-semibold text-brand-900 dark:text-white bg-brand-50 dark:bg-brand-900/80">
         หน้าแรก
       </a>
-      <a href="#workflow" onclick="toggleMobileMenu()" class="block px-4 py-2.5 rounded-full text-sm font-medium text-slate-700 dark:text-emerald-100/80 hover:bg-slate-50 dark:hover:bg-brand-950">
-        วิธีใช้งาน
-      </a>
+      <button type="button" onclick="toggleMobileMenu(); navigateToRoute('/dashboard/ai/chat')" class="block w-full text-left px-4 py-2.5 rounded-full text-sm font-medium text-slate-700 dark:text-emerald-100/80 hover:bg-slate-50 dark:hover:bg-brand-950">
+        ผู้ช่วย AI
+      </button>
       <button type="button" onclick="toggleMobileMenu(); openModal('studentModal')" class="w-full text-left px-4 py-2.5 rounded-full text-sm font-medium text-slate-700 dark:text-emerald-100/80 hover:bg-brand-50 dark:hover:bg-brand-950 hover:text-brand-800 dark:hover:text-white flex items-center justify-between">
         <span>เครื่องมือสำหรับนักเรียน (เช็กงาน)</span>
         <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900 text-brand-900 dark:text-emerald-200 font-semibold">เปิดใช้งาน</span>
@@ -1305,7 +1305,7 @@
         ความเป็นส่วนตัว
       </a>
       <div class="pt-3 border-t border-slate-100 dark:border-brand-900/70 flex flex-col gap-2">
-        <button type="button" onclick="toggleMobileMenu(); openModal('loginModal')" class="w-full py-3 rounded-full text-sm font-semibold text-white bg-brand-800 hover:bg-brand-900 text-center">
+        <button type="button" data-auth-control="signin" onclick="toggleMobileMenu(); openModal('loginModal')" class="w-full py-3 rounded-full text-sm font-semibold text-white bg-brand-800 hover:bg-brand-900 text-center">
           เข้าสู่ระบบพื้นที่ทำงานครู
         </button>
       </div>
@@ -1912,7 +1912,7 @@
               ข้อสอบและ QR (4)
             </button>
             <button type="button" data-cat="grade-ai" onclick="setToolCategory('grade-ai')" class="tool-cat-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-surface-sage dark:bg-[#041712] text-slate-700 dark:text-emerald-200/80 hover:bg-brand-100/70 dark:hover:bg-brand-900 whitespace-nowrap transition-all">
-              สมุดคะแนนและผู้ช่วย AI (2)
+              สมุดคะแนนและเอกสาร/ใบงาน (2)
             </button>
           </div>
 
@@ -2436,26 +2436,18 @@
         icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" x2="21" y1="9" y2="9"/><line x1="3" x2="21" y1="15" y2="15"/><line x1="9" x2="9" y1="9" y2="21"/><line x1="15" x2="15" y1="9" y2="21"/></svg>'
       },
       {
-        id: 'ai-assistant',
+        id: 'documents-worksheets',
         category: 'grade-ai',
-        title: 'ผู้ช่วย AI สำหรับครู',
-        description: 'แชท สร้างข้อสอบ หรือร่างเอกสารการสอนให้ครูตรวจทาน',
-        status: 'พร้อมใช้งาน',
+        title: 'เอกสารและใบงาน',
+        description: 'รวมเอกสาร ใบงาน และสื่อการสอนที่สร้างไว้ พร้อมเปิดดูและตรวจทาน',
+        status: 'เข้าสู่ระบบเพื่อดูเอกสาร',
         actionLabel: 'เข้าสู่ระบบ',
         art: 'forest',
         seed: 43,
         tone: 'dark',
-        bullets: [
-          'ช่วยร่างแผนการสอน ใบงาน และแนวข้อสอบตามตัวชี้วัดที่ต้องการ',
-          'ออกแบบขั้นตอนให้ครูตรวจสอบและแก้ไขเนื้อหาได้ก่อนนำไปใช้งานจริง',
-          'ประหยัดเวลาเตรียมเอกสารงานสอนในแต่ละสัปดาห์'
-        ],
-        files: [
-          { name: 'ร่างข้อสอบปรนัย 20 ข้อ', meta: 'รอครูตรวจทาน', art: 'forest' },
-          { name: 'ใบงานทดลองวิทยาศาสตร์', meta: 'พร้อมเกณฑ์คะแนน', art: 'verdant' },
-          { name: 'แผนจัดการเรียนรู้รายสัปดาห์', meta: 'สร้างด้วย AI' }
-        ],
-        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+        bullets: ['รวมเอกสารและใบงานที่สร้างไว้ในบัญชีของคุณ','เปิดรายการเพื่ออ่าน ตรวจทาน และแก้ไขเนื้อหาได้โดยตรง','แยกข้อมูลตามเจ้าของบัญชีและไม่แสดงข้อมูลตัวอย่างปะปน'],
+        files: [],
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg>'
       }
     ];
 
@@ -2467,6 +2459,22 @@
     let parentSignedIn = false;
     let parentWorkspaceLoaded = false;
     let parentWorkspaceFolders = {};
+
+    // Shared route map for the folder renderer and the parent-bridge script.
+    // Keep this in the first script's global lexical scope: filterTools() runs
+    // before the later bridge IIFE, whose local constants are not visible here.
+    const APP_TOOL_ROUTES = Object.freeze({
+      "classroom-students": "/dashboard/classes",
+      attendance: "/dashboard/attendance",
+      assignments: "/dashboard/assignments",
+      subjects: "/dashboard/subjects",
+      "exam-manager": "/dashboard/exams",
+      "qr-grader": "/dashboard/scan",
+      "answer-sheet": "/dashboard/answer-sheet",
+      "google-forms": "/dashboard/google-forms",
+      gradebook: "/dashboard/gradebook",
+      "documents-worksheets": "/dashboard/documents"
+    });
 
     // -----------------------------------------------------------------------
     // 1B. HERO CONSOLE STUDENTS & STUDENT ASSIGNMENT RECORDS
@@ -3197,10 +3205,22 @@
     }
 
     function getMergedFolderFiles(tool) {
-      if (parentSignedIn) {
-        return parentWorkspaceLoaded ? (parentWorkspaceFolders[tool.id] || []) : [];
-      }
-      return tool.files;
+      if (!parentSignedIn || !parentWorkspaceLoaded) return [];
+      return parentWorkspaceFolders[tool.id] || [];
+    }
+
+    function openFolderItem(anchor) {
+      const route = anchor?.dataset?.itemHref;
+      if (typeof route !== "string" || !route.startsWith("/") || route.startsWith("//") || route.includes("\\\\")) return;
+      window.navigateToRoute?.(route);
+    }
+
+    function syncAuthControls() {
+      document.querySelectorAll('[data-auth-control="signin"]').forEach((control) => {
+        control.classList.toggle("hidden", parentSignedIn);
+        control.setAttribute("aria-hidden", String(parentSignedIn));
+        control.toggleAttribute("inert", parentSignedIn);
+      });
     }
 
     function escapeHtml(value) {
@@ -3239,7 +3259,7 @@
       grid.innerHTML = filtered.map((tool, index) => {
         const allFiles = getMergedFolderFiles(tool);
         const start = Math.max(0, allFiles.length - 4);
-        const visible = allFiles.slice(start);
+        const visible = parentSignedIn ? allFiles.slice(start) : [{ name: 'เข้าสู่ระบบเพื่อใช้งาน', meta: 'เข้าสู่ระบบเพื่อดูข้อมูลของคุณ', href: APP_TOOL_ROUTES[tool.id] || '/dashboard/classes' }];
         const isOpen = !!folderOpenState.get(tool.id);
         const uid = `${tool.id}-${index}`;
         const hasDrop = false;
@@ -3266,9 +3286,11 @@
 
           return `
             <div role="listitem" class="gf-sheet-slot">
-              <button
-                type="button"
-                onclick="openToolDetail('${tool.id}')"
+              <a
+                href="#"
+                onclick="event.preventDefault(); openFolderItem(this)"
+                data-item-href="${escapeHtml(file.href || APP_TOOL_ROUTES[tool.id] || '/dashboard/classes')}"
+                aria-label="เปิด ${escapeHtml(file.name)}"
                 class="gf-sheet${isPicture ? ' gf-sheet--art' : ''}${isNewestDrop ? ' gf-sheet--drop' : ''}"
                 style="--gf-slot:${slot};--gf-depth:${depth};--gf-jx:${jx};--gf-jr:${jr};z-index:${v + 1};"
               >
@@ -3277,7 +3299,7 @@
                   <span class="gf-sheet-name">${escapeHtml(file.name)}</span>
                   ${file.meta ? `<span class="gf-sheet-meta">${escapeHtml(file.meta)}</span>` : ''}
                 </span>
-              </button>
+              </a>
             </div>
           `;
         }).join('');
@@ -3338,7 +3360,7 @@
                   </div>
                   <div class="gf-label">
                     <span class="gf-title">${tool.title}</span>
-                    <span class="gf-meta">${parentSignedIn ? 'ข้อมูลของคุณ' : tool.status} · ${allFiles.length} รายการ</span>
+                    <span class="gf-meta">${parentSignedIn ? (parentWorkspaceLoaded ? 'ข้อมูลของคุณ' : 'กำลังโหลดข้อมูล') : 'เข้าสู่ระบบเพื่อใช้งาน'} · ${parentSignedIn ? allFiles.length : 0} รายการ</span>
                   </div>
                 </div>
 
@@ -3373,12 +3395,7 @@
                   <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="toggle">
                     ${isOpen ? 'ปิดแฟ้มเครื่องมือ' : 'เปิดแฟ้มเครื่องมือ'}
                   </button>
-                  <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="detail">
-                    ดูรายละเอียดเครื่องมือ
-                  </button>
-                  <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="login">
-                    เข้าสู่ระบบเพื่อใช้งาน
-                  </button>
+                  ${!parentSignedIn ? `<button type="button" role="menuitem" class="gf-menu-item" data-menu-action="login">เข้าสู่ระบบเพื่อใช้งาน</button>` : ''}
                 </div>
               </div>
             </div>
@@ -3392,53 +3409,59 @@
     let gfCanvasObserver = null;
 
     function hydrateGlassFolders(grid) {
-      // Defer procedural artwork until its canvas approaches the viewport.
-      // This keeps the first interactive frame responsive on mobile and low-end devices.
-      gfCanvasObserver?.disconnect();
-      gfCanvasObserver = new IntersectionObserver((entries, observer) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const canvas = entry.target;
-          observer.unobserve(canvas);
-          if (canvas.dataset.ready === 'true' || canvas.dataset.loading === 'true') return;
-          canvas.dataset.loading = 'true';
-          const art = canvas.dataset.art;
-          const seed = Number(canvas.dataset.seed || 3);
-          const w = Number(canvas.dataset.w || 340);
-          const h = Number(canvas.dataset.h || 272);
-          const priority = Number(canvas.dataset.priority || 0);
-          paintArtRecipe(art, seed, w, h, priority).then((src) => {
-            if (!canvas.isConnected) return;
-            canvas.width = src.width;
-            canvas.height = src.height;
-            canvas.getContext('2d')?.drawImage(src, 0, 0);
-            canvas.dataset.ready = 'true';
-            delete canvas.dataset.loading;
-          }).catch(() => {
-            delete canvas.dataset.loading;
-          });
+      // Keep lazy rendering when supported, but never hide the folder directory
+      // when IntersectionObserver is unavailable.
+      const supportsIntersectionObserver = typeof window.IntersectionObserver === 'function';
+      const loadCanvas = (canvas) => {
+        if (canvas.dataset.ready === 'true' || canvas.dataset.loading === 'true') return;
+        canvas.dataset.loading = 'true';
+        const art = canvas.dataset.art;
+        const seed = Number(canvas.dataset.seed || 3);
+        const w = Number(canvas.dataset.w || 340);
+        const h = Number(canvas.dataset.h || 272);
+        const priority = Number(canvas.dataset.priority || 0);
+        paintArtRecipe(art, seed, w, h, priority).then((src) => {
+          if (!canvas.isConnected) return;
+          canvas.width = src.width;
+          canvas.height = src.height;
+          canvas.getContext('2d')?.drawImage(src, 0, 0);
+          canvas.dataset.ready = 'true';
+          delete canvas.dataset.loading;
+        }).catch(() => {
+          delete canvas.dataset.loading;
         });
-      }, { rootMargin: '180px 0px', threshold: 0.01 });
-      grid.querySelectorAll('canvas[data-art]').forEach((canvas) => gfCanvasObserver.observe(canvas));
+      };
+
+      gfCanvasObserver?.disconnect();
+      gfCanvasObserver = supportsIntersectionObserver
+        ? new IntersectionObserver((entries, observer) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              observer.unobserve(entry.target);
+              loadCanvas(entry.target);
+            });
+          }, { rootMargin: '180px 0px', threshold: 0.01 })
+        : null;
+      const artworkCanvases = grid.querySelectorAll('canvas[data-art]');
+      if (gfCanvasObserver) artworkCanvases.forEach((canvas) => gfCanvasObserver.observe(canvas));
+      else artworkCanvases.forEach(loadCanvas);
 
       // 2. Attach 3D pointer parallax, folder open/close, menu, & entrance animation
-      const io = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            const el = entry.target;
-            io.unobserve(el);
-            const delay = Number(el.dataset.appearDelay || 0);
-            window.setTimeout(() => {
-              el.dataset.entered = 'true';
-            }, delay);
-          });
-        },
-        { threshold: 0.18 }
-      );
+      const io = supportsIntersectionObserver
+        ? new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              const el = entry.target;
+              io.unobserve(el);
+              const delay = Number(el.dataset.appearDelay || 0);
+              window.setTimeout(() => { el.dataset.entered = 'true'; }, delay);
+            });
+          }, { threshold: 0.18 })
+        : null;
 
       grid.querySelectorAll('.gf-root').forEach((root) => {
-        io.observe(root);
+        if (io) io.observe(root);
+        else root.dataset.entered = 'true';
         const toolId = root.dataset.toolId;
         const hitBtn = root.querySelector('.gf-hit');
         const filesEl = root.querySelector('.gf-files');
@@ -3528,8 +3551,7 @@
             const action = item.dataset.menuAction;
             setMenuOpen(false);
             if (action === 'toggle') setFolderOpen(!root.dataset.open);
-            else if (action === 'detail') openToolDetail(toolId);
-            else if (action === 'login') openModal('loginModal');
+            else if (action === 'login' && !parentSignedIn) window.requestParentSignIn?.(APP_TOOL_ROUTES[toolId]);
           });
         });
 
@@ -3859,23 +3881,25 @@
       }
     });
 
-    // Initialize UI & Scroll Reveal Observer on DOM load
-    document.addEventListener('DOMContentLoaded', () => {
+    // Initialize UI & Scroll Reveal Observer on DOM load.
+    const initializeHomepage = () => {
       initThemeAndBrightnessControls();
       renderConsoleTelemetry();
       runAiSample('quiz');
       filterTools();
       lookupStudentWork();
 
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-          }
-        });
-      }, { threshold: 0.12 });
-
-      document.querySelectorAll('.reveal-on-scroll').forEach((el) => observer.observe(el));
+      const revealTargets = document.querySelectorAll('.reveal-on-scroll');
+      if (typeof window.IntersectionObserver === 'function') {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) entry.target.classList.add('is-visible');
+          });
+        }, { threshold: 0.12 });
+        revealTargets.forEach((el) => observer.observe(el));
+      } else {
+        revealTargets.forEach((el) => el.classList.add('is-visible'));
+      }
 
       // Hide the navbar while moving down; reveal it only when returning close to the top.
       const navbar = document.getElementById('mainNavbar');
@@ -3909,7 +3933,13 @@
           scrollTicking = true;
         }
       }, { passive: true });
-    });
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initializeHomepage, { once: true });
+    } else {
+      initializeHomepage();
+    }
   </script>
 <script>
   (() => {
@@ -3923,7 +3953,7 @@
       "answer-sheet": "/dashboard/answer-sheet",
       "google-forms": "/dashboard/google-forms",
       gradebook: "/dashboard/gradebook",
-      "ai-assistant": "/dashboard/ai"
+      "documents-worksheets": "/dashboard/documents"
     };
     const APP_FEATURE_BY_TOOL = {
       attendance: "attendance",
@@ -3932,8 +3962,7 @@
       "qr-grader": "answer_sheet",
       "answer-sheet": "answer_sheet",
       "google-forms": "ai",
-      gradebook: "gradebook",
-      "ai-assistant": "ai"
+      gradebook: "gradebook"
     };
     let parentAvailability = {};
     let currentToolId = null;
@@ -3953,6 +3982,9 @@
         requestParentSignIn(route);
       }
     }
+    // Expose only the two bridge actions consumed by the folder renderer.
+    window.navigateToRoute = navigateToRoute;
+    window.requestParentSignIn = requestParentSignIn;
 
     function openToolRoute(toolId) {
       const route = APP_TOOL_ROUTES[toolId];
@@ -3974,7 +4006,7 @@
       }
       const text = (button.innerText || button.getAttribute("aria-label") || "").toLowerCase();
       if (text.includes("google forms") || text.includes("ฟอร์ม")) return "/dashboard/google-forms";
-      if (text.includes("ai") || text.includes("ผู้ช่วย")) return "/dashboard/ai";
+      if (text.includes("ai") || text.includes("ผู้ช่วย")) return "/dashboard/ai/chat";
       if (text.includes("คะแนน") || text.includes("sgs")) return "/dashboard/gradebook";
       if (text.includes("ข้อสอบ") || text.includes("แบบทดสอบ")) return "/dashboard/exams";
       if (text.includes("เช็กชื่อ") || text.includes("เข้าเรียน")) return "/dashboard/attendance";
@@ -4077,6 +4109,7 @@
         }
       }
       document.body.dataset.signedIn = parentSignedIn ? "true" : "false";
+      syncAuthControls();
       applyingParentTheme = true;
       applyThemeState(data.dark === true);
       applyingParentTheme = false;
