@@ -1136,7 +1136,7 @@
           <a href="#top" class="px-4 py-1.5 rounded-full text-sm font-semibold text-brand-900 dark:text-emerald-50 bg-white dark:bg-brand-800/90 shadow-xs transition-all">
             หน้าแรก
           </a>
-          <button type="button" onclick="navigateToRoute('/dashboard/ai')" class="px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 dark:text-emerald-200/75 hover:text-brand-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-night-700 transition-all">
+          <button type="button" onclick="navigateToRoute('/dashboard/ai/chat')" class="px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 dark:text-emerald-200/75 hover:text-brand-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-night-700 transition-all">
             ผู้ช่วย AI
           </button>
           <button type="button" onclick="openModal('studentModal')" class="px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 dark:text-emerald-200/75 hover:text-brand-800 dark:hover:text-white hover:bg-white/80 dark:hover:bg-night-700 transition-all inline-flex items-center gap-2">
@@ -1291,7 +1291,7 @@
       <a href="#top" onclick="toggleMobileMenu()" class="block px-4 py-2.5 rounded-full text-sm font-semibold text-brand-900 dark:text-white bg-brand-50 dark:bg-brand-900/80">
         หน้าแรก
       </a>
-      <button type="button" onclick="toggleMobileMenu(); navigateToRoute('/dashboard/ai')" class="block w-full text-left px-4 py-2.5 rounded-full text-sm font-medium text-slate-700 dark:text-emerald-100/80 hover:bg-slate-50 dark:hover:bg-brand-950">
+      <button type="button" onclick="toggleMobileMenu(); navigateToRoute('/dashboard/ai/chat')" class="block w-full text-left px-4 py-2.5 rounded-full text-sm font-medium text-slate-700 dark:text-emerald-100/80 hover:bg-slate-50 dark:hover:bg-brand-950">
         ผู้ช่วย AI
       </button>
       <button type="button" onclick="toggleMobileMenu(); openModal('studentModal')" class="w-full text-left px-4 py-2.5 rounded-full text-sm font-medium text-slate-700 dark:text-emerald-100/80 hover:bg-brand-50 dark:hover:bg-brand-950 hover:text-brand-800 dark:hover:text-white flex items-center justify-between">
@@ -4006,7 +4006,7 @@
       }
       const text = (button.innerText || button.getAttribute("aria-label") || "").toLowerCase();
       if (text.includes("google forms") || text.includes("ฟอร์ม")) return "/dashboard/google-forms";
-      if (text.includes("ai") || text.includes("ผู้ช่วย")) return "/dashboard/ai";
+      if (text.includes("ai") || text.includes("ผู้ช่วย")) return "/dashboard/ai/chat";
       if (text.includes("คะแนน") || text.includes("sgs")) return "/dashboard/gradebook";
       if (text.includes("ข้อสอบ") || text.includes("แบบทดสอบ")) return "/dashboard/exams";
       if (text.includes("เช็กชื่อ") || text.includes("เข้าเรียน")) return "/dashboard/attendance";
