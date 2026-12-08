@@ -44,7 +44,7 @@ function isActivePath(pathname: string, href: string) {
 }
 
 export function WorkspaceShell({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState<"light" | "dark">(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light");
   const pathname = usePathname() || "/";
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -56,7 +56,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     let active = true;
     fetch("/api/homepage/workspace?themeOnly=1", { cache: "no-store", credentials: "same-origin" })
       .then((response) => response.ok ? response.json() : null)
-      .then((data) => { if (active) setTheme(data?.themePreference === "dark" ? "dark" : "light"); })
+      .then((data) => { if (active) { const next = data?.themePreference === "dark" ? "dark" : "light"; setTheme(next); document.documentElement.classList.toggle("dark", next === "dark"); } })
       .catch(() => undefined);
     return () => { active = false; };
   }, []);
@@ -82,8 +82,10 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         body: JSON.stringify({ themePreference: next }),
       });
       if (!response.ok) throw new Error("บันทึกโหมดสีไม่สำเร็จ");
+      document.documentElement.classList.toggle("dark", next === "dark");
     } catch {
       setTheme(previous);
+      document.documentElement.classList.toggle("dark", previous === "dark");
     } finally { setThemeSaving(false); }
   }
 
@@ -112,7 +114,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div id="teacher-workspace" className={`min-h-screen ${theme === "dark" ? "dark bg-[#07150f] text-[#e4eee7]" : "bg-[#f3f7f3]"}`}>
+    <div id="teacher-workspace" suppressHydrationWarning className={`min-h-screen ${theme === "dark" ? "dark bg-[#07150f] text-[#e4eee7]" : "bg-[#f3f7f3]"}`}>
       <aside className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-[#e1eae2] bg-white shadow-[8px_0_32px_-28px_rgba(28,43,32,0.35)] transition-[width] duration-200 lg:flex ${sidebarCollapsed ? "w-[5.25rem] px-2.5 py-5" : "w-64 px-4 py-5"}`}>
         <div className={`flex items-center ${sidebarCollapsed ? "flex-col gap-3" : "justify-between gap-2"}`}>
           <Link href="/" className={`flex min-w-0 items-center ${sidebarCollapsed ? "justify-center" : "gap-3 px-2"} py-2`} aria-label="งานของครู">
