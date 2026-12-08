@@ -47,7 +47,7 @@ export async function GET(request: Request) {
       where: { ownerId },
       select: {
         id: true, date: true, period: true, topic: true,
-        classroom: { select: { name: true } },
+        classroom: { select: { id: true, name: true } },
         records: { select: { status: true } },
       },
       orderBy: [{ date: "desc" }, { period: "desc" }],
@@ -100,7 +100,7 @@ export async function GET(request: Request) {
     return {
       name: `${item.classroom.name} · ${item.topic.trim() || `เช็กชื่อคาบ ${item.period}`}`,
       meta: `${dateLabel(item.date)} · มา ${present}/${item.records.length} · สาย ${late}`,
-      href: "/dashboard/attendance",
+      href: `/dashboard/attendance?classId=${item.classroom.id}`,
     };
   });
 
