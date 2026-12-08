@@ -85,12 +85,12 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
     try {
       const [courseResponse, assignmentResponse] = await Promise.all([
         fetch("/api/teaching-assignments", { cache: "no-store" }),
-        fetch(initialClassId ? `/api/assignments?classId=${encodeURIComponent(initialClassId)}` : "/api/assignments", { cache: "no-store" }),
+        fetch("/api/assignments", { cache: "no-store" }),
       ]);
       const [courses, tasks] = await Promise.all([courseResponse.json(), assignmentResponse.json()]);
       if (!courseResponse.ok) throw new Error(courses.error || "โหลดรายวิชาไม่สำเร็จ");
       if (!assignmentResponse.ok) throw new Error(tasks.error || "โหลดงานไม่สำเร็จ");
-      const roomCourses = initialClassId ? courses.filter((course: TeachingAssignment) => course.classroom.id === initialClassId) : courses;
+      const roomCourses = courses as TeachingAssignment[];
       setTeachingAssignments(roomCourses);
       setAssignments(tasks);
       if (initialClassId && roomCourses[0]) {
