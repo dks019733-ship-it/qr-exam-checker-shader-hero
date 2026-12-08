@@ -281,3 +281,19 @@ button, a { -webkit-tap-highlight-color: transparent; }
 #teacher-workspace.dark main > div.pointer-events-none > div { opacity: .08; }
 .room-enter { animation: room-enter 420ms cubic-bezier(.2, .75, .25, 1) both; }
 @media (prefers-reduced-motion: reduce) { .room-enter { animation: none !important; } }
+
+
+/* Complete dark-mode coverage for tool pages that use translucent white utility classes. */
+#teacher-workspace.dark [class*="bg-white/"] { background-color: #10251a !important; color: #e4eee7 !important; }
+#teacher-workspace.dark [class*="border-white"] { border-color: #294536 !important; }
+#teacher-workspace.dark [class*="shadow-"] { --tw-shadow-color: rgb(0 0 0 / .28); }
+#teacher-workspace.dark .attendance-theme-surface { background-color: #10251a !important; color: #e4eee7 !important; }
+#teacher-workspace.dark .attendance-theme-muted { background-color: #14291e !important; color: #c6d8cb !important; }
+#teacher-workspace.dark .attendance-theme-border { border-color: #294536 !important; }
+#teacher-workspace.dark button:focus-visible, #teacher-workspace.dark a:focus-visible, #teacher-workspace.dark input:focus-visible, #teacher-workspace.dark select:focus-visible { outline-color: #6ca987; }
+@media (prefers-reduced-motion: no-preference) {
+  .signout-float button { animation: signout-collapse 720ms cubic-bezier(.2,.75,.25,1) 1800ms both; transition: width 260ms ease, padding 260ms ease, box-shadow 260ms ease; width: 44px; overflow: hidden; white-space: nowrap; font-size: 0; padding-left: 12px; padding-right: 12px; }
+  .signout-float button:hover, .signout-float button:focus-visible { animation: none; width: 132px; font-size: 12px; }
+}
+@keyframes signout-collapse { from { width: 132px; font-size: 12px; } to { width: 44px; font-size: 0; } }
+@media (prefers-reduced-motion: reduce) { .signout-float button { animation: none; transition: none; } }
