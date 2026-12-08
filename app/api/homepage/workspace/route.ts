@@ -40,7 +40,7 @@ export async function GET() {
     prisma.user.findUnique({ where: { id: ownerId }, select: { themePreference: true } }).catch(() => null),
     prisma.class.findMany({
       where: { ownerId },
-      select: { id: true, name: true, updatedAt: true, _count: { select: { students: true } } },
+      select: { id: true, name: true, updatedAt: true, _count: { select: { students: true, assignments: true, gradeColumns: true } } },
       orderBy: { updatedAt: "desc" },
       take: 4,
     }),
@@ -129,13 +129,13 @@ export async function GET() {
     "classroom-students": classes.map((item) => ({
       name: item.name,
       meta: `${item._count.students} คน · อัปเดต ${dateLabel(item.updatedAt)}`,
-      href: "/dashboard/classes",
+      href: `/dashboard/classes?classId=${item.id}`,
     })),
     attendance: attendanceItems,
-    assignments: assignments.map((item) => ({
-      name: item.title,
-      meta: `${item.classroom.name} · ส่งแล้ว ${item._count.submissions} · ${assignmentStatusLabel(item.status)}`,
-      href: `/dashboard/assignments/${item.id}`,
+    assignments: classes.map((item) => ({
+      name: item.name,
+      meta: `${item._count.assignments} งาน · ${item._count.students} นักเรียน`,
+      href: `/dashboard/assignments?classId=${item.id}`,
     })),
     subjects: teachingAssignments.map((item) => ({
       name: [item.subject.code, item.subject.name].filter(Boolean).join(" "),
@@ -161,10 +161,10 @@ export async function GET() {
       meta: `Google Forms · ${item.material.subject || "ไม่ระบุรายวิชา"} · ${dateLabel(item.createdAt)}`,
       href: "/dashboard/google-forms",
     })),
-    gradebook: gradeColumns.map((item) => ({
-      name: `${item.title} · ${item.classroom.name}`,
-      meta: `${item.period === "MIDTERM" ? "กลางภาค" : item.period === "AFTER_MIDTERM" ? "ปลายภาค" : "ก่อนกลางภาค"} · เต็ม ${item.maxScore} · ${item._count.scores} คะแนน`,
-      href: `/dashboard/gradebook/review/${item.id}`,
+    gradebook: classes.map((item) => ({
+      name: item.name,
+      meta: `${item._count.gradeColumns} รายการคะแนน · ${item._count.students} นักเรียน`,
+      href: `/dashboard/gradebook?classId=${item.id}`,
     })),
     "documents-worksheets": generatedMaterials.map((item) => ({
       name: item.title,

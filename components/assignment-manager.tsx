@@ -54,7 +54,7 @@ const fieldClass =
   "min-h-12 w-full rounded-[1.1rem] border border-[#EAE8E3] bg-[#F9F9F8] px-5 py-3 text-sm font-semibold text-[#1A1A1A] outline-none transition-all placeholder:font-medium placeholder:text-[#999999] hover:bg-white focus:border-[#166534] focus:bg-white focus:ring-2 focus:ring-[#166534]/10 disabled:cursor-not-allowed disabled:opacity-60";
 const labelClass = "mb-2.5 block pl-1 text-[10px] font-black uppercase tracking-widest text-[#888888]";
 
-export function AssignmentManager() {
+export function AssignmentManager({ initialClassId = "" }: { initialClassId?: string }) {
   const [teachingAssignments, setTeachingAssignments] = useState<TeachingAssignment[]>([]);
   const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
   const [pendingGroup, setPendingGroup] = useState<PendingAssignmentGroup | null>(null);
@@ -84,23 +84,27 @@ export function AssignmentManager() {
     try {
       const [courseResponse, assignmentResponse] = await Promise.all([
         fetch("/api/teaching-assignments", { cache: "no-store" }),
-        fetch("/api/assignments", { cache: "no-store" }),
+        fetch(initialClassId ? `/api/assignments?classId=${encodeURIComponent(initialClassId)}` : "/api/assignments", { cache: "no-store" }),
       ]);
       const [courses, tasks] = await Promise.all([courseResponse.json(), assignmentResponse.json()]);
       if (!courseResponse.ok) throw new Error(courses.error || "โหลดรายวิชาไม่สำเร็จ");
       if (!assignmentResponse.ok) throw new Error(tasks.error || "โหลดงานไม่สำเร็จ");
-      setTeachingAssignments(courses);
+      const roomCourses = initialClassId ? courses.filter((course: TeachingAssignment) => course.classroom.id === initialClassId) : courses;
+      setTeachingAssignments(roomCourses);
       setAssignments(tasks);
-      if (!teachingAssignmentId && courses.length) {
-        setTeachingAssignmentId(courses[0].id);
-        setTargetTeachingAssignmentIds([courses[0].id]);
+      if (initialClassId && roomCourses[0]) {
+        setTeachingAssignmentId(roomCourses[0].id);
+        setTargetTeachingAssignmentIds([roomCourses[0].id]);
+      } else if (!teachingAssignmentId && roomCourses.length) {
+        setTeachingAssignmentId(roomCourses[0].id);
+        setTargetTeachingAssignmentIds([roomCourses[0].id]);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "โหลดข้อมูลไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
-  }, [teachingAssignmentId]);
+  }, [teachingAssignmentId, initialClassId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 

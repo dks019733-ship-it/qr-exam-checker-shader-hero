@@ -3,8 +3,9 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Gradebook } from "@/components/gradebook";
 
-export default async function GradebookPage() {
+export default async function GradebookPage({ searchParams }: { searchParams: Promise<{ classId?: string }> }) {
   const session = await auth();
   if (!session?.user?.id) redirect("/");
-  return <FeatureAvailabilityGate feature="gradebook"><Gradebook /></FeatureAvailabilityGate>;
+  const { classId } = await searchParams;
+  return <FeatureAvailabilityGate feature="gradebook"><Gradebook initialClassId={typeof classId === "string" ? classId : ""} /></FeatureAvailabilityGate>;
 }

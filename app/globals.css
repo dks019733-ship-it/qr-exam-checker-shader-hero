@@ -228,3 +228,15 @@ button, a { -webkit-tap-highlight-color: transparent; }
     resize: none !important;
   }
 }
+
+
+/* Teacher workspace account theme. */
+#teacher-workspace.dark { color-scheme: dark; --background: 155 42% 8%; --foreground: 145 25% 91%; --muted: 154 28% 13%; --muted-foreground: 145 12% 66%; --border: 151 24% 23%; --primary: 151 48% 43%; --primary-foreground: 0 0% 100%; --card: 153 34% 11%; --card-foreground: 145 25% 91%; background: #07150f !important; color: #e4eee7 !important; }
+#teacher-workspace.dark main.min-h-screen { background: #07150f !important; color: #e4eee7 !important; }
+#teacher-workspace.dark aside, #teacher-workspace.dark .bg-white, #teacher-workspace.dark [class~="bg-white/95"], #teacher-workspace.dark [class~="bg-white/90"] { background-color: #0e2017 !important; color: #e1eee5; }
+#teacher-workspace.dark [class*="bg-[#f"], #teacher-workspace.dark [class*="bg-[#e"], #teacher-workspace.dark [class*="bg-[#d"], #teacher-workspace.dark [class*="bg-[#F"], #teacher-workspace.dark [class*="bg-[#E"] { background-color: #14291e !important; }
+#teacher-workspace.dark [class*="text-[#"], #teacher-workspace.dark [class*="text-slate-6"], #teacher-workspace.dark [class*="text-slate-7"], #teacher-workspace.dark [class*="text-slate-8"], #teacher-workspace.dark [class*="text-slate-9"] { color: #d8e7dc !important; }
+#teacher-workspace.dark [class*="border-[#"], #teacher-workspace.dark [class*="border-slate-1"], #teacher-workspace.dark [class*="border-slate-2"] { border-color: #294536 !important; }
+#teacher-workspace.dark input, #teacher-workspace.dark select, #teacher-workspace.dark textarea { color-scheme: dark; background-color: #10251a !important; color: #e4eee7 !important; border-color: #31513e !important; }
+#teacher-workspace.dark input::placeholder, #teacher-workspace.dark textarea::placeholder { color: #8fa99a !important; }
+#teacher-workspace.dark [class*="hover:bg-[#"]:hover { background-color: #1b3828 !important; }

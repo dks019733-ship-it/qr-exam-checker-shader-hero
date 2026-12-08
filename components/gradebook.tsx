@@ -27,9 +27,9 @@ const inputClass = "w-full rounded-xl border border-[#ddd7c9] bg-[#fffefa] px-3 
 const keyOf = (columnId: string, studentId: string) => `${columnId}:${studentId}`;
 const normalScore = (score: number | null, maxScore: number) => Math.min(Math.max(score ?? 0, 0), maxScore);
 
-export function Gradebook() {
+export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) {
   const [payload, setPayload] = useState<Payload | null>(null);
-  const [classId, setClassId] = useState("");
+  const [classId, setClassId] = useState(initialClassId);
   const [period, setPeriod] = useState<Period>("AFTER_MIDTERM");
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [showAdd, setShowAdd] = useState(false);
@@ -69,7 +69,7 @@ export function Gradebook() {
     setDraft({});
   }, [classId]);
 
-  useEffect(() => { void load("").catch((error) => setMessage(error.message)); }, []);
+  useEffect(() => { void load(initialClassId).catch((error) => setMessage(error.message)); }, [initialClassId]);
   useEffect(() => { if (classId) void load(classId).catch((error) => setMessage(error.message)); }, [classId]);
   useEffect(() => {
     if (payload?.classroom?.id !== classId || subjectFilter !== "__auto__") return;

@@ -44,12 +44,19 @@ function isActivePath(pathname: string, href: string) {
 }
 
 export function WorkspaceShell({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const pathname = usePathname() || "/";
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     setSidebarCollapsed(window.localStorage.getItem("teacher-sidebar-collapsed") === "true");
+    let active = true;
+    fetch("/api/homepage/workspace", { cache: "no-store", credentials: "same-origin" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => { if (active && data?.themePreference === "dark") setTheme("dark"); })
+      .catch(() => undefined);
+    return () => { active = false; };
   }, []);
 
   function toggleSidebar() {
@@ -85,7 +92,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#f3f7f3]">
+    <div id="teacher-workspace" className={`min-h-screen ${theme === "dark" ? "dark bg-[#07150f] text-[#e4eee7]" : "bg-[#f3f7f3]"}`}>
       <aside className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-[#e1eae2] bg-white shadow-[8px_0_32px_-28px_rgba(28,43,32,0.35)] transition-[width] duration-200 lg:flex ${sidebarCollapsed ? "w-[5.25rem] px-2.5 py-5" : "w-64 px-4 py-5"}`}>
         <div className={`flex items-center ${sidebarCollapsed ? "flex-col gap-3" : "justify-between gap-2"}`}>
           <Link href="/" className={`flex min-w-0 items-center ${sidebarCollapsed ? "justify-center" : "gap-3 px-2"} py-2`} aria-label="งานของครู">
