@@ -71,7 +71,7 @@ const ALLOWED_DYNAMIC_ROUTES = [
 function safeLocalRoute(value: unknown): string {
   if (typeof value !== "string" || value.length > 500 || !value.startsWith("/") || value.startsWith("//")) return "/";
   if (ALLOWED_APP_ROUTES.has(value) || ALLOWED_DYNAMIC_ROUTES.some((pattern) => pattern.test(value))) return value;
-  const queryRoute = value.match(/^(\\/dashboard\\/(?:classes|assignments|gradebook))\\?classId=([A-Za-z0-9_-]{1,128})$/);
+  const queryRoute = value.match(/^(\/dashboard\/(?:classes|assignments|gradebook))\?classId=([A-Za-z0-9_-]{1,128})$/);
   if (queryRoute) return `${queryRoute[1]}?classId=${encodeURIComponent(queryRoute[2])}`;
   return "/";
 }

@@ -6,12 +6,6 @@ function dateLabel(value: Date) {
   return new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(value);
 }
 
-function assignmentStatusLabel(status: string) {
-  if (status === "PUBLISHED") return "เผยแพร่แล้ว";
-  if (status === "CLOSED") return "ปิดรับแล้ว";
-  return "ฉบับร่าง";
-}
-
 function examStatusLabel(status: string) {
   const labels: Record<string, string> = {
     DRAFT: "ฉบับร่าง",
@@ -24,16 +18,21 @@ function examStatusLabel(status: string) {
   return labels[status] || "ไม่ทราบสถานะ";
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const session = await auth();
   const ownerId = session?.user?.id;
   if (!ownerId) {
     return NextResponse.json({ error: "กรุณาเข้าสู่ระบบ" }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
 
+  if (new URL(request.url).searchParams.get("themeOnly") === "1") {
+    const user = await prisma.user.findUnique({ where: { id: ownerId }, select: { themePreference: true } }).catch(() => null);
+    return NextResponse.json({ themePreference: user?.themePreference === "dark" ? "dark" : "light" }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  }
+
   const [
-    user, classes, attendanceSessions, assignments, teachingAssignments,
-    exams, answerSheetTemplate, googleForms, gradeColumns, generatedMaterials,
+    user, classes, attendanceSessions, teachingAssignments,
+    exams, answerSheetTemplate, googleForms, generatedMaterials,
   ] = await Promise.all([
     // Keep folder data available during Preview if its database has not received
     // the additive theme-preference migration yet.
@@ -52,16 +51,6 @@ export async function GET() {
         records: { select: { status: true } },
       },
       orderBy: [{ date: "desc" }, { period: "desc" }],
-      take: 4,
-    }),
-    prisma.assignment.findMany({
-      where: { ownerId },
-      select: {
-        id: true, title: true, status: true,
-        classroom: { select: { name: true } },
-        _count: { select: { submissions: true } },
-      },
-      orderBy: { updatedAt: "desc" },
       take: 4,
     }),
     prisma.teachingAssignment.findMany({
@@ -95,16 +84,6 @@ export async function GET() {
         material: { select: { title: true, subject: true } },
       },
       orderBy: { createdAt: "desc" },
-      take: 4,
-    }),
-    prisma.gradeColumn.findMany({
-      where: { ownerId },
-      select: {
-        id: true, title: true, period: true, maxScore: true,
-        classroom: { select: { name: true } },
-        _count: { select: { scores: true } },
-      },
-      orderBy: { updatedAt: "desc" },
       take: 4,
     }),
     prisma.generatedMaterial.findMany({

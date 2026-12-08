@@ -52,7 +52,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     setSidebarCollapsed(window.localStorage.getItem("teacher-sidebar-collapsed") === "true");
     let active = true;
-    fetch("/api/homepage/workspace", { cache: "no-store", credentials: "same-origin" })
+    fetch("/api/homepage/workspace?themeOnly=1", { cache: "no-store", credentials: "same-origin" })
       .then((response) => response.ok ? response.json() : null)
       .then((data) => { if (active && data?.themePreference === "dark") setTheme("dark"); })
       .catch(() => undefined);
