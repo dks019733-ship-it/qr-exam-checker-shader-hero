@@ -79,7 +79,7 @@ function dateValue(year: number, monthIndex: number, day: number) {
   ].join("-");
 }
 
-export function AttendanceManager() {
+export function AttendanceManager({ initialClassId = "" }: { initialClassId?: string }) {
   const [assignments, setAssignments] = useState<TeachingAssignment[]>([]);
   const [assignmentId, setAssignmentId] = useState("");
   const [date, setDate] = useState(localDateValue);
@@ -112,7 +112,9 @@ export function AttendanceManager() {
       .then((data: TeachingAssignment[]) => {
         if (!active) return;
         setAssignments(data);
-        if (data.length) setAssignmentId(data[0].id);
+        const requestedAssignment = initialClassId ? data.find((item) => item.classroom.id === initialClassId) : null;
+        if (requestedAssignment) setAssignmentId(requestedAssignment.id);
+        else if (data.length) setAssignmentId(data[0].id);
       })
       .catch((err) => {
         if (active) setError(err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
