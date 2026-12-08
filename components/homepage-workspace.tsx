@@ -116,7 +116,10 @@ export function HomepageWorkspace({
           folders?: unknown;
         };
         if (cancelled) return;
-        setAccountTheme(data.themePreference === "dark" ? "dark" : "light");
+        const nextTheme: ThemePreference = data.themePreference === "dark" ? "dark" : "light";
+        setAccountTheme(nextTheme);
+        document.documentElement.classList.toggle("dark", nextTheme === "dark");
+        window.dispatchEvent(new CustomEvent("teacher-theme-change", { detail: { theme: nextTheme } }));
         setWorkspaceFolders(normalizeFolderData(data.folders));
         setWorkspaceLoaded(true);
       } catch {
@@ -213,6 +216,7 @@ export function HomepageWorkspace({
         const nextTheme: ThemePreference = data.dark ? "dark" : "light";
         setAccountTheme(nextTheme);
         document.documentElement.classList.toggle("dark", data.dark);
+        window.dispatchEvent(new CustomEvent("teacher-theme-change", { detail: { theme: nextTheme } }));
         if (!signedIn) return;
 
         void fetch("/api/homepage/workspace", {
