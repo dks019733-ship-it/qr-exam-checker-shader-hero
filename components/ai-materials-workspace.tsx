@@ -56,22 +56,39 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
   useEffect(() => {
+    let active = true;
     setKind(initialKind);
+    setMaterials([]);
+    setSelectedIds([]);
+    setPageError("");
+    setLoading(true);
+
     materialsApi
       .list()
-      .then(({ materials: rows }) => setMaterials(rows.filter((item) => item.kind === initialKind)))
-      .catch((err) => setPageError(err.message));
-    fetch("/api/teacher-settings")
+      .then(({ materials: rows }) => {
+        if (active) setMaterials(rows.filter((item) => item.kind === initialKind));
+      })
+      .catch((err) => {
+        if (active) setPageError(err instanceof Error ? err.message : "โหลดรายการเอกสารไม่สำเร็จ");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    fetch("/api/teacher-settings", { cache: "no-store" })
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) throw new Error(data?.error || "โหลดกลุ่มสาระประจำครูไม่สำเร็จ");
+        if (!active) return;
         const area = typeof data.defaultLearningArea === "string" ? data.defaultLearningArea : "";
         setDefaultLearningArea(area);
         setSubject((current) => current || area);
       })
-      .catch((error) =>
-        setSettingsMessage(error instanceof Error ? error.message : "โหลดกลุ่มสาระประจำครูไม่สำเร็จ"),
-      );
+      .catch((error) => {
+        if (active) setSettingsMessage(error instanceof Error ? error.message : "โหลดกลุ่มสาระประจำครูไม่สำเร็จ");
+      });
+
+    return () => { active = false; };
   }, [initialKind]);
 
   const filteredMaterials = useMemo(() => {
@@ -207,7 +224,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
               onClick={() =>
                 router.push(
                   kind === "document"
-                    ? "/dashboard/documents"
+                    ? "/"
                     : kind === "google_form"
                       ? "/dashboard/google-forms"
                       : "/dashboard/exams",
@@ -216,7 +233,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
               className="mb-4 inline-flex items-center gap-2 text-xs font-semibold text-[#60745e] transition hover:text-[#1d2d1b]"
             >
               <ArrowLeft className="h-4 w-4" />
-              กลับหน้าจัดการ{isGoogleForm ? "Google Forms" : kind === "exam" ? "ข้อสอบกระดาษ" : "เอกสาร"}
+              {kind === "document" ? "กลับหน้ารวมเครื่องมือ" : `กลับหน้าจัดการ${isGoogleForm ? "Google Forms" : "ข้อสอบกระดาษ"}`}
             </button>
             <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-[#6d806a]">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#edf3ea] text-[#354c31]">
