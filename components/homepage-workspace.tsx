@@ -286,7 +286,7 @@ export function HomepageWorkspace({
           style={{ height: "100dvh", minHeight: "100vh" }}
         />
         {signedIn && signOutSlot ? (
-          <div className="absolute right-4 top-[64px] z-[80] sm:right-6 sm:top-[58px]">
+          <div className="signout-float absolute right-4 top-[64px] z-[80] sm:right-6 sm:top-[58px]">
             {signOutSlot}
           </div>
         ) : null}
