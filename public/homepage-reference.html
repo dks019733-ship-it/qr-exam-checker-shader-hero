@@ -3397,6 +3397,7 @@
                   <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="toggle">
                     ${isOpen ? 'ปิดแฟ้มเครื่องมือ' : 'เปิดแฟ้มเครื่องมือ'}
                   </button>
+                  <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="home">เปิดหน้าหลักเครื่องมือ</button>
                   ${!parentSignedIn ? `<button type="button" role="menuitem" class="gf-menu-item" data-menu-action="login">เข้าสู่ระบบเพื่อใช้งาน</button>` : ''}
                 </div>
               </div>
@@ -3553,7 +3554,10 @@
             const action = item.dataset.menuAction;
             setMenuOpen(false);
             if (action === 'toggle') setFolderOpen(!root.dataset.open);
-            else if (action === 'login' && !parentSignedIn) window.requestParentSignIn?.(APP_TOOL_ROUTES[toolId]);
+            else if (action === 'home') {
+              const route = APP_TOOL_ROUTES[toolId];
+              if (route) window.navigateToRoute?.(route);
+            } else if (action === 'login' && !parentSignedIn) window.requestParentSignIn?.(APP_TOOL_ROUTES[toolId]);
           });
         });
 
