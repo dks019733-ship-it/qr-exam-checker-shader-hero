@@ -69,7 +69,7 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
     setDraft({});
   }, [classId]);
 
-  useEffect(() => { void load(initialClassId).catch((error) => setMessage(error.message)); }, [initialClassId]);
+  useEffect(() => { if (!initialClassId) void load("").catch((error) => setMessage(error.message)); }, [initialClassId]);
   useEffect(() => { if (classId) void load(classId).catch((error) => setMessage(error.message)); }, [classId]);
   useEffect(() => {
     if (payload?.classroom?.id !== classId || subjectFilter !== "__auto__") return;
