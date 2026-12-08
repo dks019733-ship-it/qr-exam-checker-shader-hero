@@ -54,11 +54,24 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     setSidebarCollapsed(window.localStorage.getItem("teacher-sidebar-collapsed") === "true");
     if (document.documentElement.classList.contains("dark")) setTheme("dark");
     let active = true;
+    const syncTheme = (event: Event) => {
+      const detail = (event as CustomEvent<{ theme?: "light" | "dark" }>).detail;
+      if (detail?.theme !== "light" && detail?.theme !== "dark") return;
+      setTheme(detail.theme);
+      document.documentElement.classList.toggle("dark", detail.theme === "dark");
+    };
+    window.addEventListener("teacher-theme-change", syncTheme);
     fetch("/api/homepage/workspace?themeOnly=1", { cache: "no-store", credentials: "same-origin" })
       .then((response) => response.ok ? response.json() : null)
-      .then((data) => { if (active) { const next = data?.themePreference === "dark" ? "dark" : "light"; setTheme(next); document.documentElement.classList.toggle("dark", next === "dark"); } })
+      .then((data) => {
+        if (active) {
+          const next = data?.themePreference === "dark" ? "dark" : "light";
+          setTheme(next);
+          document.documentElement.classList.toggle("dark", next === "dark");
+        }
+      })
       .catch(() => undefined);
-    return () => { active = false; };
+    return () => { active = false; window.removeEventListener("teacher-theme-change", syncTheme); };
   }, []);
 
   function toggleSidebar() {
@@ -83,6 +96,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       });
       if (!response.ok) throw new Error("บันทึกโหมดสีไม่สำเร็จ");
       document.documentElement.classList.toggle("dark", next === "dark");
+      window.dispatchEvent(new CustomEvent("teacher-theme-change", { detail: { theme: next } }));
     } catch {
       setTheme(previous);
       document.documentElement.classList.toggle("dark", previous === "dark");
