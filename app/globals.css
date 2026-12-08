@@ -244,4 +244,4 @@ button, a { -webkit-tap-highlight-color: transparent; }
 #teacher-workspace.dark .bg-slate-50, #teacher-workspace.dark .bg-slate-100, #teacher-workspace.dark .bg-slate-200 { background-color: #14291e !important; }
 #teacher-workspace.dark [class*="text-slate-5"], #teacher-workspace.dark [class*="text-slate-4"] { color: #9fb6a7 !important; }
 #teacher-workspace.dark [class*="border-slate-3"] { border-color: #31513e !important; }
-#teacher-workspace.dark .hover\\:bg-slate-50:hover, #teacher-workspace.dark .hover\\:bg-slate-100:hover { background-color: #1b3828 !important; }
+#teacher-workspace.dark .hover\\:bg-slate-50:hover, #teacher-workspace.dark [class~="hover:bg-slate-50"]:hover, #teacher-workspace.dark [class~="hover:bg-slate-100"]:hover { background-color: #1b3828 !important; }
