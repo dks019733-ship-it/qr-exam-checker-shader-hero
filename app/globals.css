@@ -297,3 +297,46 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 @keyframes signout-collapse { from { width: 132px; font-size: 12px; } to { width: 44px; font-size: 0; } }
 @media (prefers-reduced-motion: reduce) { .signout-float button { animation: none; transition: none; } }
+
+
+/* Accessible, consistent dark palette across teacher workspace surfaces. */
+#teacher-workspace.dark {
+  --background: 156 35% 8%;
+  --foreground: 145 28% 94%;
+  --muted: 154 25% 15%;
+  --muted-foreground: 145 18% 76%;
+  --border: 151 22% 30%;
+  --primary: 150 48% 48%;
+  --card: 153 30% 12%;
+  --card-foreground: 145 28% 94%;
+}
+#teacher-workspace.dark main.min-h-screen { background-color: #091a12 !important; color: #e8f2eb !important; }
+#teacher-workspace.dark [class*="bg-white"],
+#teacher-workspace.dark [class*="bg-[#F"],
+#teacher-workspace.dark [class*="bg-[#E"] { background-color: #13291e !important; color: #e8f2eb !important; }
+#teacher-workspace.dark [class*="text-[#"],
+#teacher-workspace.dark [class*="text-slate-6"],
+#teacher-workspace.dark [class*="text-slate-7"],
+#teacher-workspace.dark [class*="text-slate-8"],
+#teacher-workspace.dark [class*="text-slate-9"] { color: #e0ece4 !important; }
+#teacher-workspace.dark [class*="text-slate-4"],
+#teacher-workspace.dark [class*="text-slate-5"] { color: #b5cbbd !important; }
+#teacher-workspace.dark [class*="border-[#"],
+#teacher-workspace.dark [class*="border-slate-"] { border-color: #365443 !important; }
+#teacher-workspace.dark input,
+#teacher-workspace.dark select,
+#teacher-workspace.dark textarea {
+  background-color: #0d2117 !important;
+  color: #f0f6f2 !important;
+  border-color: #456b54 !important;
+}
+#teacher-workspace.dark input::placeholder,
+#teacher-workspace.dark textarea::placeholder { color: #a9c0b1 !important; opacity: 1; }
+#teacher-workspace.dark button:focus-visible,
+#teacher-workspace.dark a:focus-visible,
+#teacher-workspace.dark input:focus-visible,
+#teacher-workspace.dark select:focus-visible,
+#teacher-workspace.dark textarea:focus-visible {
+  outline: 2px solid #8bd5a7;
+  outline-offset: 2px;
+}
