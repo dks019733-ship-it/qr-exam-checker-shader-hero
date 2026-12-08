@@ -279,4 +279,5 @@ button, a { -webkit-tap-highlight-color: transparent; }
 #teacher-workspace.dark #assignment-editor .bg-white\/85 { background-color: #10251a !important; }
 #teacher-workspace.dark main { background-color: #07150f !important; color: #e4eee7 !important; }
 #teacher-workspace.dark main > div.pointer-events-none > div { opacity: .08; }
-@media (prefers-reduced-motion: reduce) { .animate-\\[room-enter_420ms_cubic-bezier\\(\\.2\\,\\.75\\,\\.25\\,1\\)\\] { animation: none !important; } }
+.room-enter { animation: room-enter 420ms cubic-bezier(.2, .75, .25, 1) both; }
+@media (prefers-reduced-motion: reduce) { .room-enter { animation: none !important; } }
