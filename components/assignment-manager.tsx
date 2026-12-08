@@ -39,7 +39,7 @@ type AssignmentRow = {
   mode: "TEACHER_CHECK" | "SYSTEM_UPLOAD" | "GOOGLE_FORM";
   status: "DRAFT" | "PUBLISHED" | "CLOSED";
   classroom: { name: string };
-  teachingAssignment: { subject: { code: string; name: string } };
+  teachingAssignment: { id: string; subject: { code: string; name: string } };
   files?: { fileName: string; contentType: string; sizeBytes: number }[];
   _count: { submissions: number };
   gradeColumn?: { id: string; title: string; period: "BEFORE_MIDTERM" | "MIDTERM" | "AFTER_MIDTERM"; maxScore: number; _count?: { scores: number } } | null;

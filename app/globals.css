@@ -245,3 +245,38 @@ button, a { -webkit-tap-highlight-color: transparent; }
 #teacher-workspace.dark [class*="text-slate-5"], #teacher-workspace.dark [class*="text-slate-4"] { color: #9fb6a7 !important; }
 #teacher-workspace.dark [class*="border-slate-3"] { border-color: #31513e !important; }
 #teacher-workspace.dark .hover\\:bg-slate-50:hover, #teacher-workspace.dark [class~="hover:bg-slate-50"]:hover, #teacher-workspace.dark [class~="hover:bg-slate-100"]:hover { background-color: #1b3828 !important; }
+
+/* Dark theme coverage for legacy hard-coded classroom workflow colors. */
+@keyframes room-enter { from { opacity: 0; transform: translateY(14px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+#teacher-workspace.dark #assignment-editor,
+#teacher-workspace.dark #assignment-editor .bg-white,
+#teacher-workspace.dark #assignment-editor [class*="bg-[#F"],
+#teacher-workspace.dark #assignment-editor [class*="bg-[#E"],
+#teacher-workspace.dark #assignment-editor [class*="bg-[#D"] { background-color: #10251a !important; color: #e4eee7 !important; }
+#teacher-workspace.dark #assignment-editor [class*="text-[#1"],
+#teacher-workspace.dark #assignment-editor [class*="text-[#2"],
+#teacher-workspace.dark #assignment-editor [class*="text-[#3"],
+#teacher-workspace.dark #assignment-editor [class*="text-[#5"],
+#teacher-workspace.dark #assignment-editor [class*="text-[#6"],
+#teacher-workspace.dark #assignment-editor [class*="text-[#8"],
+#teacher-workspace.dark #assignment-editor [class*="text-[#9"] { color: #d5e5da !important; }
+#teacher-workspace.dark #assignment-editor [class*="border-[#"] { border-color: #31513e !important; }
+#teacher-workspace.dark #assignment-editor button,
+#teacher-workspace.dark #assignment-editor label > span,
+#teacher-workspace.dark #assignment-editor p { color: inherit; }
+#teacher-workspace.dark #assignment-editor .bg-amber-50 { background-color: #382b13 !important; color: #f8dda0 !important; }
+#teacher-workspace.dark #assignment-editor .bg-rose-50 { background-color: #351b20 !important; color: #ffd4d9 !important; }
+#teacher-workspace.dark #assignment-editor .bg-emerald-50 { background-color: #123523 !important; color: #c8f3d7 !important; }
+#teacher-workspace.dark #assignment-editor .bg-emerald-50,
+#teacher-workspace.dark #assignment-editor .bg-[#F0FDF4],
+#teacher-workspace.dark #assignment-editor .bg-[#E5F3EB] { background-color: #173b29 !important; }
+#teacher-workspace.dark #assignment-editor input,
+#teacher-workspace.dark #assignment-editor select,
+#teacher-workspace.dark #assignment-editor textarea { background-color: #0b1c13 !important; color: #e4eee7 !important; border-color: #31513e !important; }
+#teacher-workspace.dark #assignment-editor option { background: #10251a; color: #e4eee7; }
+#teacher-workspace.dark #assignment-editor input::placeholder,
+#teacher-workspace.dark #assignment-editor textarea::placeholder { color: #9fb6a7 !important; }
+#teacher-workspace.dark #assignment-editor .bg-white\/85 { background-color: #10251a !important; }
+#teacher-workspace.dark main { background-color: #07150f !important; color: #e4eee7 !important; }
+#teacher-workspace.dark main > div.pointer-events-none > div { opacity: .08; }
+@media (prefers-reduced-motion: reduce) { .animate-\\[room-enter_420ms_cubic-bezier\\(\\.2\\,\\.75\\,\\.25\\,1\\)\\] { animation: none !important; } }

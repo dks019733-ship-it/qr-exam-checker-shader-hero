@@ -51,10 +51,11 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setSidebarCollapsed(window.localStorage.getItem("teacher-sidebar-collapsed") === "true");
+    if (document.documentElement.classList.contains("dark")) setTheme("dark");
     let active = true;
     fetch("/api/homepage/workspace?themeOnly=1", { cache: "no-store", credentials: "same-origin" })
       .then((response) => response.ok ? response.json() : null)
-      .then((data) => { if (active && data?.themePreference === "dark") setTheme("dark"); })
+      .then((data) => { if (active) setTheme(data?.themePreference === "dark" ? "dark" : "light"); })
       .catch(() => undefined);
     return () => { active = false; };
   }, []);
