@@ -91,21 +91,31 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
       if (!courseResponse.ok) throw new Error(courses.error || "โหลดรายวิชาไม่สำเร็จ");
       if (!assignmentResponse.ok) throw new Error(tasks.error || "โหลดงานไม่สำเร็จ");
       const roomCourses = courses as TeachingAssignment[];
+      const defaultCourse = initialClassId
+        ? roomCourses.find((course) => course.classroom.id === initialClassId) ?? roomCourses[0]
+        : roomCourses[0];
+
       setTeachingAssignments(roomCourses);
       setAssignments(tasks);
-      if (initialClassId && roomCourses[0]) {
-        setTeachingAssignmentId(roomCourses[0].id);
-        setTargetTeachingAssignmentIds([roomCourses[0].id]);
-      } else if (!teachingAssignmentId && roomCourses.length) {
-        setTeachingAssignmentId(roomCourses[0].id);
-        setTargetTeachingAssignmentIds([roomCourses[0].id]);
-      }
+      setTeachingAssignmentId((current) =>
+        roomCourses.some((course) => course.id === current)
+          ? current
+          : defaultCourse?.id ?? ""
+      );
+      setTargetTeachingAssignmentIds((current) => {
+        const validTargets = current.filter((id) => roomCourses.some((course) => course.id === id));
+        return validTargets.length > 0
+          ? validTargets
+          : defaultCourse
+            ? [defaultCourse.id]
+            : [];
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "โหลดข้อมูลไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
-  }, [teachingAssignmentId, initialClassId]);
+  }, [initialClassId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
