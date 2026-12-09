@@ -15,9 +15,15 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
-  if (!body || !Object.prototype.hasOwnProperty.call(body, "teachingAssignmentId")) {
-    return NextResponse.json({ error: "กรุณาระบุรายวิชาที่ต้องการเชื่อม" }, { status: 400 });
+  if (!body || (!Object.prototype.hasOwnProperty.call(body, "teachingAssignmentId") && !Object.prototype.hasOwnProperty.call(body, "title"))) {
+    return NextResponse.json({ error: "กรุณาระบุข้อมูลที่ต้องการแก้ไข" }, { status: 400 });
   }
+  const hasTitle = Object.prototype.hasOwnProperty.call(body, "title");
+  const nextTitle = typeof body.title === "string" ? body.title.trim() : "";
+  if (hasTitle && (!nextTitle || nextTitle.length > 120)) {
+    return NextResponse.json({ error: "ชื่องานต้องมี 1–120 ตัวอักษร" }, { status: 400 });
+  }
+  const hasTeachingAssignmentId = Object.prototype.hasOwnProperty.call(body, "teachingAssignmentId");
   const rawAssignmentId = body.teachingAssignmentId;
   if (rawAssignmentId !== null && typeof rawAssignmentId !== "string") {
     return NextResponse.json({ error: "รหัสรายวิชาไม่ถูกต้อง" }, { status: 400 });
@@ -25,6 +31,40 @@ export async function PATCH(request: Request, context: RouteContext) {
   const teachingAssignmentId = typeof rawAssignmentId === "string" && rawAssignmentId.trim()
     ? rawAssignmentId.trim()
     : null;
+
+  if (hasTitle && !hasTeachingAssignmentId) {
+    const column = await prisma.gradeColumn.findFirst({
+      where: { id, ownerId },
+      select: { id: true, assignment: { select: { id: true, groupId: true } } },
+    });
+    if (!column) return NextResponse.json({ error: "ไม่พบช่องคะแนนหรือไม่มีสิทธิ์" }, { status: 404 });
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.gradeColumn.update({ where: { id: column.id }, data: { title: nextTitle } });
+        if (column.assignment) {
+          const assignmentWhere = column.assignment.groupId
+            ? { ownerId, groupId: column.assignment.groupId }
+            : { ownerId, id: column.assignment.id };
+          const linkedAssignments = await tx.assignment.findMany({ where: assignmentWhere, select: { id: true } });
+          const assignmentIds = linkedAssignments.map((item) => item.id);
+          await tx.assignment.updateMany({ where: { ownerId, id: { in: assignmentIds } }, data: { title: nextTitle } });
+          if (assignmentIds.length > 1) {
+            await tx.gradeColumn.updateMany({
+              where: { ownerId, assignmentId: { in: assignmentIds } },
+              data: { title: nextTitle },
+            });
+          }
+        }
+      });
+      return NextResponse.json({ id: column.id, title: nextTitle });
+    } catch (error) {
+      console.error("[Gradebook] rename column and linked assignment failed", error);
+      return NextResponse.json({ error: "แก้ไขชื่องานไม่สำเร็จ กรุณาลองใหม่" }, { status: 500 });
+    }
+  }
+  if (!hasTeachingAssignmentId) {
+    return NextResponse.json({ error: "กรุณาระบุรายวิชาที่ต้องการเชื่อม" }, { status: 400 });
+  }
 
   const column = await prisma.gradeColumn.findFirst({
     where: { id, ownerId: ownerId },
