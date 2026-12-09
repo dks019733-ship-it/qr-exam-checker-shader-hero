@@ -3973,10 +3973,12 @@
     let parentAvailability = {};
     let currentToolId = null;
 
-    function requestParentSignIn(redirectTo) {
+    function requestParentSignIn(_redirectTo) {
+      // After authentication, return teachers to the homepage tools directory.
+      // Do not deep-link into a second workspace page before they choose a tool.
       window.parent.postMessage({
         type: "ngankhongkhru-signin",
-        redirectTo: redirectTo || "/dashboard/classes"
+        redirectTo: "/?section=tools"
       }, "*");
     }
 
@@ -4122,6 +4124,14 @@
       if (Number.isFinite(Number(data.brightness))) setWebBrightness(Number(data.brightness), true);
       applyParentAvailability();
       filterTools();
+      if (data.scrollToTools === true) {
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+          const toolsSection = document.getElementById("tools");
+          if (!toolsSection) return;
+          const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          toolsSection.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+        }));
+      }
     });
 
     const originalApplyThemeState = window.applyThemeState;
