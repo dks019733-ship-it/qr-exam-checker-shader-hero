@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { notifyThemePreference, subscribeThemePreference } from "@/lib/theme-preference";
+import { notifyThemePreference, readCachedThemePreference, subscribeThemePreference } from "@/lib/theme-preference";
 import {
   ArrowUpRight, BookOpen, CalendarCheck, ClipboardList, FileCheck2, FileSpreadsheet, NotebookPen,
   GraduationCap, Home, Menu, PanelLeftClose, PanelLeftOpen,
@@ -45,7 +45,7 @@ function isActivePath(pathname: string, href: string) {
 }
 
 export function WorkspaceShell({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<"light" | "dark">(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light");
+  const [theme, setTheme] = useState<"light" | "dark">(() => readCachedThemePreference() ?? (typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light"));
   const pathname = usePathname() || "/";
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -53,7 +53,11 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setSidebarCollapsed(window.localStorage.getItem("teacher-sidebar-collapsed") === "true");
-    if (document.documentElement.classList.contains("dark")) setTheme("dark");
+    const cachedTheme = readCachedThemePreference();
+    if (cachedTheme) {
+      setTheme(cachedTheme);
+      document.documentElement.classList.toggle("dark", cachedTheme === "dark");
+    } else if (document.documentElement.classList.contains("dark")) setTheme("dark");
     let active = true;
     const unsubscribeTheme = subscribeThemePreference((next) => {
       setTheme(next);
