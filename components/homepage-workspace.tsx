@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { notifyThemePreference, subscribeThemePreference } from "@/lib/theme-preference";
 
 type HomepageAnnouncement = { active: boolean; message: string };
 type WorkspaceFolderItem = { name: string; meta?: string; href?: string };
@@ -99,6 +100,7 @@ export function HomepageWorkspace({
     let cancelled = false;
     if (!signedIn) {
       setAccountTheme("light");
+      document.documentElement.classList.remove("dark");
       setWorkspaceFolders({});
       setWorkspaceLoaded(false);
       return;
@@ -119,13 +121,13 @@ export function HomepageWorkspace({
         const nextTheme: ThemePreference = data.themePreference === "dark" ? "dark" : "light";
         setAccountTheme(nextTheme);
         document.documentElement.classList.toggle("dark", nextTheme === "dark");
-        window.dispatchEvent(new CustomEvent("teacher-theme-change", { detail: { theme: nextTheme } }));
         setWorkspaceFolders(normalizeFolderData(data.folders));
         setWorkspaceLoaded(true);
       } catch {
         if (cancelled) return;
         // Fail closed: do not show demo records in an authenticated account.
         setAccountTheme("light");
+        document.documentElement.classList.remove("dark");
         setWorkspaceFolders({});
         setWorkspaceLoaded(true);
       }
@@ -136,6 +138,11 @@ export function HomepageWorkspace({
       cancelled = true;
     };
   }, [signedIn]);
+
+  useEffect(() => subscribeThemePreference((nextTheme) => {
+    setAccountTheme(nextTheme);
+    document.documentElement.classList.toggle("dark", nextTheme === "dark");
+  }), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -216,7 +223,6 @@ export function HomepageWorkspace({
         const nextTheme: ThemePreference = data.dark ? "dark" : "light";
         setAccountTheme(nextTheme);
         document.documentElement.classList.toggle("dark", data.dark);
-        window.dispatchEvent(new CustomEvent("teacher-theme-change", { detail: { theme: nextTheme } }));
         if (!signedIn) return;
 
         void fetch("/api/homepage/workspace", {
@@ -224,12 +230,28 @@ export function HomepageWorkspace({
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ themePreference: nextTheme }),
-        }).then((response) => {
+        }).then(async (response) => {
+          if (response.ok) {
+            notifyThemePreference(nextTheme);
+          } else {
+            const latestResponse = await fetch("/api/homepage/workspace?themeOnly=1", { cache: "no-store", credentials: "same-origin" }).catch(() => null);
+            const latest = latestResponse?.ok ? await latestResponse.json().catch(() => null) : null;
+            const restored: ThemePreference = latest?.themePreference === "dark" ? "dark" : "light";
+            setAccountTheme(restored);
+            document.documentElement.classList.toggle("dark", restored === "dark");
+          }
           frameRef.current?.contentWindow?.postMessage({
             type: "ngankhongkhru-theme-save-result",
             saved: response.ok,
           }, "*");
         }).catch(() => {
+          void fetch("/api/homepage/workspace?themeOnly=1", { cache: "no-store", credentials: "same-origin" })
+            .then((response) => response.ok ? response.json() : null)
+            .then((latest) => {
+              const restored: ThemePreference = latest?.themePreference === "dark" ? "dark" : "light";
+              setAccountTheme(restored);
+              document.documentElement.classList.toggle("dark", restored === "dark");
+            }).catch(() => undefined);
           frameRef.current?.contentWindow?.postMessage({
             type: "ngankhongkhru-theme-save-result",
             saved: false,
