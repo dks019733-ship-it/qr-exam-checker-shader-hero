@@ -90,6 +90,7 @@ export function HomepageWorkspace({
   const redirectRef = useRef<HTMLInputElement>(null);
   const initializedRef = useRef(false);
   const toolsLandingSentRef = useRef(false);
+  const frameReadyRef = useRef(false);
   const [announcement, setAnnouncement] = useState<HomepageAnnouncement>({
     active: true,
     message: "งานของครู · ระบบพร้อมใช้งาน",
@@ -190,7 +191,7 @@ export function HomepageWorkspace({
       // Use default brightness when storage is unavailable.
     }
     document.documentElement.classList.toggle("dark", dark);
-    const shouldScrollToTools = !toolsLandingSentRef.current && new URLSearchParams(window.location.search).get("section") === "tools";
+    const shouldScrollToTools = frameReadyRef.current && !toolsLandingSentRef.current && new URLSearchParams(window.location.search).get("section") === "tools";
     if (shouldScrollToTools) toolsLandingSentRef.current = true;
     initializedRef.current = true;
     frameRef.current?.contentWindow?.postMessage({
@@ -312,7 +313,10 @@ export function HomepageWorkspace({
           src="/homepage-reference.html"
           title="งานของครู · พื้นที่ทำงานและระบบจัดการงานสอน"
           sandbox="allow-scripts allow-forms"
-          onLoad={sendFrameState}
+          onLoad={() => {
+            frameReadyRef.current = true;
+            sendFrameState();
+          }}
           className="block w-full border-0"
           style={{ height: "100dvh", minHeight: "100vh" }}
         />
