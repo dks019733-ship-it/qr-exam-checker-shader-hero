@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const hasProtectedData = (column: {
+  scores: { id: string }[];
   _count: {
     pendingFormScores: number;
     formResponseReviews: number;
