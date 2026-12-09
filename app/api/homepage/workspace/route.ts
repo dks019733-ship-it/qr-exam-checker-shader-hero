@@ -6,12 +6,6 @@ function dateLabel(value: Date) {
   return new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(value);
 }
 
-function assignmentStatusLabel(status: string) {
-  if (status === "PUBLISHED") return "เผยแพร่แล้ว";
-  if (status === "CLOSED") return "ปิดรับแล้ว";
-  return "ฉบับร่าง";
-}
-
 function examStatusLabel(status: string) {
   const labels: Record<string, string> = {
     DRAFT: "ฉบับร่าง",
@@ -24,23 +18,28 @@ function examStatusLabel(status: string) {
   return labels[status] || "ไม่ทราบสถานะ";
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const session = await auth();
   const ownerId = session?.user?.id;
   if (!ownerId) {
     return NextResponse.json({ error: "กรุณาเข้าสู่ระบบ" }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
 
+  if (new URL(request.url).searchParams.get("themeOnly") === "1") {
+    const user = await prisma.user.findUnique({ where: { id: ownerId }, select: { themePreference: true } }).catch(() => null);
+    return NextResponse.json({ themePreference: user?.themePreference === "dark" ? "dark" : "light" }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  }
+
   const [
-    user, classes, attendanceSessions, assignments, teachingAssignments,
-    exams, answerSheetTemplate, googleForms, gradeColumns, generatedMaterials,
+    user, classes, attendanceSessions, teachingAssignments,
+    exams, answerSheetTemplate, googleForms, generatedMaterials,
   ] = await Promise.all([
     // Keep folder data available during Preview if its database has not received
     // the additive theme-preference migration yet.
     prisma.user.findUnique({ where: { id: ownerId }, select: { themePreference: true } }).catch(() => null),
     prisma.class.findMany({
       where: { ownerId },
-      select: { id: true, name: true, updatedAt: true, _count: { select: { students: true } } },
+      select: { id: true, name: true, updatedAt: true, _count: { select: { students: true, assignments: true, gradeColumns: true } } },
       orderBy: { updatedAt: "desc" },
       take: 4,
     }),
@@ -48,20 +47,10 @@ export async function GET() {
       where: { ownerId },
       select: {
         id: true, date: true, period: true, topic: true,
-        classroom: { select: { name: true } },
+        classroom: { select: { id: true, name: true } },
         records: { select: { status: true } },
       },
       orderBy: [{ date: "desc" }, { period: "desc" }],
-      take: 4,
-    }),
-    prisma.assignment.findMany({
-      where: { ownerId },
-      select: {
-        id: true, title: true, status: true,
-        classroom: { select: { name: true } },
-        _count: { select: { submissions: true } },
-      },
-      orderBy: { updatedAt: "desc" },
       take: 4,
     }),
     prisma.teachingAssignment.findMany({
@@ -97,16 +86,6 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
       take: 4,
     }),
-    prisma.gradeColumn.findMany({
-      where: { ownerId },
-      select: {
-        id: true, title: true, period: true, maxScore: true,
-        classroom: { select: { name: true } },
-        _count: { select: { scores: true } },
-      },
-      orderBy: { updatedAt: "desc" },
-      take: 4,
-    }),
     prisma.generatedMaterial.findMany({
       where: { ownerId, kind: "document" },
       select: { id: true, title: true, subject: true, status: true },
@@ -121,7 +100,7 @@ export async function GET() {
     return {
       name: `${item.classroom.name} · ${item.topic.trim() || `เช็กชื่อคาบ ${item.period}`}`,
       meta: `${dateLabel(item.date)} · มา ${present}/${item.records.length} · สาย ${late}`,
-      href: "/dashboard/attendance",
+      href: `/dashboard/attendance?classId=${item.classroom.id}`,
     };
   });
 
@@ -129,13 +108,13 @@ export async function GET() {
     "classroom-students": classes.map((item) => ({
       name: item.name,
       meta: `${item._count.students} คน · อัปเดต ${dateLabel(item.updatedAt)}`,
-      href: "/dashboard/classes",
+      href: `/dashboard/classes?classId=${item.id}`,
     })),
     attendance: attendanceItems,
-    assignments: assignments.map((item) => ({
-      name: item.title,
-      meta: `${item.classroom.name} · ส่งแล้ว ${item._count.submissions} · ${assignmentStatusLabel(item.status)}`,
-      href: `/dashboard/assignments/${item.id}`,
+    assignments: classes.map((item) => ({
+      name: item.name,
+      meta: `${item._count.assignments} งาน · ${item._count.students} นักเรียน`,
+      href: `/dashboard/assignments?classId=${item.id}`,
     })),
     subjects: teachingAssignments.map((item) => ({
       name: [item.subject.code, item.subject.name].filter(Boolean).join(" "),
@@ -161,10 +140,10 @@ export async function GET() {
       meta: `Google Forms · ${item.material.subject || "ไม่ระบุรายวิชา"} · ${dateLabel(item.createdAt)}`,
       href: "/dashboard/google-forms",
     })),
-    gradebook: gradeColumns.map((item) => ({
-      name: `${item.title} · ${item.classroom.name}`,
-      meta: `${item.period === "MIDTERM" ? "กลางภาค" : item.period === "AFTER_MIDTERM" ? "ปลายภาค" : "ก่อนกลางภาค"} · เต็ม ${item.maxScore} · ${item._count.scores} คะแนน`,
-      href: `/dashboard/gradebook/review/${item.id}`,
+    gradebook: classes.map((item) => ({
+      name: item.name,
+      meta: `${item._count.gradeColumns} รายการคะแนน · ${item._count.students} นักเรียน`,
+      href: `/dashboard/gradebook?classId=${item.id}`,
     })),
     "documents-worksheets": generatedMaterials.map((item) => ({
       name: item.title,

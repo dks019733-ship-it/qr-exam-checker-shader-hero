@@ -5,8 +5,9 @@ import { AssignmentManager } from "@/components/assignment-manager";
 
 export const metadata = { title: "มอบหมายงาน | งานของครู" };
 
-export default async function AssignmentsPage() {
+export default async function AssignmentsPage({ searchParams }: { searchParams: Promise<{ classId?: string }> }) {
   const session = await auth();
   if (!session?.user?.id) redirect("/");
-  return <FeatureAvailabilityGate feature="assignments"><AssignmentManager /></FeatureAvailabilityGate>;
+  const { classId } = await searchParams;
+  return <FeatureAvailabilityGate feature="assignments"><AssignmentManager initialClassId={typeof classId === "string" ? classId : ""} /></FeatureAvailabilityGate>;
 }

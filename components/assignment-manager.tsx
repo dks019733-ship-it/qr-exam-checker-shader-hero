@@ -39,7 +39,7 @@ type AssignmentRow = {
   mode: "TEACHER_CHECK" | "SYSTEM_UPLOAD" | "GOOGLE_FORM";
   status: "DRAFT" | "PUBLISHED" | "CLOSED";
   classroom: { name: string };
-  teachingAssignment: { subject: { code: string; name: string } };
+  teachingAssignment: { id: string; subject: { code: string; name: string } };
   files?: { fileName: string; contentType: string; sizeBytes: number }[];
   _count: { submissions: number };
   gradeColumn?: { id: string; title: string; period: "BEFORE_MIDTERM" | "MIDTERM" | "AFTER_MIDTERM"; maxScore: number; _count?: { scores: number } } | null;
@@ -54,9 +54,10 @@ const fieldClass =
   "min-h-12 w-full rounded-[1.1rem] border border-[#EAE8E3] bg-[#F9F9F8] px-5 py-3 text-sm font-semibold text-[#1A1A1A] outline-none transition-all placeholder:font-medium placeholder:text-[#999999] hover:bg-white focus:border-[#166534] focus:bg-white focus:ring-2 focus:ring-[#166534]/10 disabled:cursor-not-allowed disabled:opacity-60";
 const labelClass = "mb-2.5 block pl-1 text-[10px] font-black uppercase tracking-widest text-[#888888]";
 
-export function AssignmentManager() {
+export function AssignmentManager({ initialClassId = "" }: { initialClassId?: string }) {
   const [teachingAssignments, setTeachingAssignments] = useState<TeachingAssignment[]>([]);
   const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
+  const [assignmentRoomFilter, setAssignmentRoomFilter] = useState(initialClassId);
   const [pendingGroup, setPendingGroup] = useState<PendingAssignmentGroup | null>(null);
   const [teachingAssignmentId, setTeachingAssignmentId] = useState("");
   const [targetTeachingAssignmentIds, setTargetTeachingAssignmentIds] = useState<string[]>([]);
@@ -89,18 +90,22 @@ export function AssignmentManager() {
       const [courses, tasks] = await Promise.all([courseResponse.json(), assignmentResponse.json()]);
       if (!courseResponse.ok) throw new Error(courses.error || "โหลดรายวิชาไม่สำเร็จ");
       if (!assignmentResponse.ok) throw new Error(tasks.error || "โหลดงานไม่สำเร็จ");
-      setTeachingAssignments(courses);
+      const roomCourses = courses as TeachingAssignment[];
+      setTeachingAssignments(roomCourses);
       setAssignments(tasks);
-      if (!teachingAssignmentId && courses.length) {
-        setTeachingAssignmentId(courses[0].id);
-        setTargetTeachingAssignmentIds([courses[0].id]);
+      if (initialClassId && roomCourses[0]) {
+        setTeachingAssignmentId(roomCourses[0].id);
+        setTargetTeachingAssignmentIds([roomCourses[0].id]);
+      } else if (!teachingAssignmentId && roomCourses.length) {
+        setTeachingAssignmentId(roomCourses[0].id);
+        setTargetTeachingAssignmentIds([roomCourses[0].id]);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "โหลดข้อมูลไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
-  }, [teachingAssignmentId]);
+  }, [teachingAssignmentId, initialClassId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -278,8 +283,18 @@ export function AssignmentManager() {
     value === "TEACHER_CHECK" ? "ตรวจกับครู" : value === "SYSTEM_UPLOAD" ? "ส่งในระบบ" : "Google Forms";
   const statusLabel = (value: AssignmentRow["status"]) =>
     value === "PUBLISHED" ? "เผยแพร่แล้ว" : value === "CLOSED" ? "ปิดรับแล้ว" : "ฉบับร่าง";
+  const assignmentRoomOptions = Array.from(
+    new Map(teachingAssignments.map((course) => [course.classroom.id, course.classroom])).values(),
+  );
+  const filteredAssignments = assignmentRoomFilter
+    ? assignments.filter((item) =>
+        teachingAssignments.some((course) =>
+          course.classroom.id === assignmentRoomFilter && course.id === item.teachingAssignment.id,
+        ),
+      )
+    : assignments;
   const assignmentGroups = Array.from(
-    assignments.reduce((groups, item) => {
+    filteredAssignments.reduce((groups, item) => {
       const key = item.groupId || item.id;
       const group = groups.get(key) || [];
       group.push(item);
@@ -307,7 +322,7 @@ export function AssignmentManager() {
           </Link>
         </header>
 
-        <section id="assignment-editor" className="relative scroll-mt-6 rounded-[2rem] border border-white bg-white/85 p-5 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.05)] backdrop-blur-2xl sm:rounded-[2.5rem] sm:p-8 lg:p-10">
+        <section id="assignment-editor" className="room-enter relative scroll-mt-6 rounded-[2rem] border border-white bg-white/85 p-5 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.05)] backdrop-blur-2xl sm:rounded-[2.5rem] sm:p-8 lg:p-10">
           <div className="flex items-center justify-between border-b border-[#EAE8E3] pb-5 sm:pb-6">
             <div className="flex items-center gap-3 sm:gap-4">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#166534] to-[#14532D] text-white shadow-lg shadow-[#166534]/20 sm:h-12 sm:w-12">
@@ -455,17 +470,29 @@ export function AssignmentManager() {
         </section>
 
         <section className="space-y-5">
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E5F3EB] text-[#166534]"><Layers className="h-5 w-5" /></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#E5F3EB] text-[#166534]"><Layers className="h-5 w-5" /></div>
               <div><h2 className="text-lg font-black tracking-tight">งานที่สร้างไว้</h2><p className="mt-0.5 text-xs font-medium text-[#888888]">รายการงานในห้องเรียนที่คุณรับผิดชอบ</p></div>
+              <label className="ml-0 sm:ml-2">
+                <span className="sr-only">กรองรายการงานตามห้องเรียน</span>
+                <select
+                  value={assignmentRoomFilter}
+                  onChange={(event) => setAssignmentRoomFilter(event.target.value)}
+                  aria-label="กรองรายการงานตามห้องเรียน"
+                  className="min-h-10 w-auto min-w-[150px] rounded-xl border border-[#EAE8E3] bg-white px-3 py-2 text-xs font-bold text-[#333333] shadow-sm outline-none transition focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/10"
+                >
+                  <option value="">ทุกห้องเรียน</option>
+                  {assignmentRoomOptions.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
+                </select>
+              </label>
             </div>
             <button type="button" onClick={refresh} disabled={loading} className="inline-flex items-center gap-2 rounded-full border border-[#EAE8E3] bg-white px-4 py-2.5 text-xs font-bold text-[#166534] shadow-sm transition hover:bg-[#F0FDF4] disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />รีเฟรช</button>
           </div>
 
           {loading ? (
             <div className="rounded-[1.5rem] border border-[#EAE8E3] bg-white/80 py-12 text-center text-sm font-semibold text-[#888888]">กำลังโหลดรายการงาน...</div>
-          ) : assignments.length === 0 ? (
+          ) : filteredAssignments.length === 0 ? (
             <div className="rounded-[1.5rem] border border-dashed border-[#D1CDC4] bg-white/50 py-12 text-center">
               <Layers className="mx-auto mb-3 h-8 w-8 text-[#CCCCCC]" />
               <p className="text-sm font-bold text-[#888888]">ยังไม่มีงานที่มอบหมาย</p>

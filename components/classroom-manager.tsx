@@ -7,7 +7,7 @@ import { ArrowLeft, Loader2, Plus, Save, Search, Trash2, Upload, Users } from "l
 type Classroom = { id: string; name: string; _count?: { students: number } };
 type Student = { id: string; rollNo: string; studentNo: string; name: string; qrToken: string };
 
-export function ClassroomManager() {
+export function ClassroomManager({ initialClassId = "" }: { initialClassId?: string }) {
   const [classes, setClasses] = useState<Classroom[]>([]);
   const [classId, setClassId] = useState("");
   const [className, setClassName] = useState("");
@@ -150,7 +150,9 @@ export function ClassroomManager() {
     }).then((rows: Classroom[]) => {
       const unique = [...new Map(rows.map((row) => [row.id, row])).values()];
       setClasses(unique);
-      if (unique[0]) setClassId(unique[0].id);
+      const requestedClass = unique.find((row) => row.id === initialClassId);
+      if (requestedClass) setClassId(requestedClass.id);
+      else if (unique[0]) setClassId(unique[0].id);
     }).catch((error) => setNotice(error.message || "โหลดข้อมูลไม่สำเร็จ")).finally(() => setLoading(false));
   }, []);
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Download, FileSpreadsheet, Loader2, Plus, RefreshCw, Save, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, Download, FileSpreadsheet, Loader2, Plus, RefreshCw, Save, Search, Trash2, Upload, X } from "lucide-react";
 import { compareByRollNo } from "@/lib/student-sort";
 
 type Period = "MIDTERM" | "AFTER_MIDTERM";
@@ -27,9 +27,9 @@ const inputClass = "w-full rounded-xl border border-[#ddd7c9] bg-[#fffefa] px-3 
 const keyOf = (columnId: string, studentId: string) => `${columnId}:${studentId}`;
 const normalScore = (score: number | null, maxScore: number) => Math.min(Math.max(score ?? 0, 0), maxScore);
 
-export function Gradebook() {
+export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) {
   const [payload, setPayload] = useState<Payload | null>(null);
-  const [classId, setClassId] = useState("");
+  const [classId, setClassId] = useState(initialClassId);
   const [period, setPeriod] = useState<Period>("AFTER_MIDTERM");
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [showAdd, setShowAdd] = useState(false);
@@ -41,6 +41,7 @@ export function Gradebook() {
   const [subjectFilter, setSubjectFilter] = useState("__auto__");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [studentSearch, setStudentSearch] = useState("");
   const [needsGoogleReauth, setNeedsGoogleReauth] = useState(false);
   const [selectedColumns, setSelectedColumns] = useState<string[]>([]);
   const [showImport, setShowImport] = useState(false);
@@ -69,7 +70,7 @@ export function Gradebook() {
     setDraft({});
   }, [classId]);
 
-  useEffect(() => { void load("").catch((error) => setMessage(error.message)); }, []);
+  useEffect(() => { if (!initialClassId) void load("").catch((error) => setMessage(error.message)); }, [initialClassId]);
   useEffect(() => { if (classId) void load(classId).catch((error) => setMessage(error.message)); }, [classId]);
   useEffect(() => {
     if (payload?.classroom?.id !== classId || subjectFilter !== "__auto__") return;
@@ -112,6 +113,15 @@ export function Gradebook() {
 
   const students = payload?.students || [];
   const sortedStudents = useMemo(() => [...students].sort(compareByRollNo), [students]);
+  const visibleStudents = useMemo(() => {
+    const query = studentSearch.normalize("NFC").trim().toLocaleLowerCase("th-TH");
+    if (!query) return sortedStudents;
+    return sortedStudents.filter((student) =>
+      [student.name, student.rollNo, student.studentNo].some((value) =>
+        String(value || "").normalize("NFC").toLocaleLowerCase("th-TH").includes(query),
+      ),
+    );
+  }, [sortedStudents, studentSearch]);
   const matchingStudents = payload?.matchingStudents || sortedStudents.map((student) => ({ ...student, className: payload?.classroom?.name || "" }));
   const periodColumns = useMemo(() => columns.filter((column) => column.period === period), [columns, period]);
   const unmatchedFormScores = useMemo(() => columns.flatMap((column) => column.pendingFormScores.map((pending) => ({ column, pending }))), [columns]);
@@ -349,12 +359,12 @@ export function Gradebook() {
     finally { setBusy(false); }
   }
 
-  return <main className="min-h-screen bg-[#f3f1e9] p-4 text-[#303832] sm:p-8"><div className="mx-auto max-w-7xl">
+  return <main className="gradebook-page min-h-screen bg-[#f3f1e9] p-4 text-[#303832] sm:p-8"><div className="mx-auto max-w-7xl">
     <Link href="/" className="inline-flex items-center gap-2 text-sm text-slate-600"><ArrowLeft className="h-4 w-4" />กลับหน้าแรก</Link>
     <header className="mt-5 rounded-2xl border bg-white p-6 shadow-sm"><div className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-semibold">สมุดคะแนนออนไลน์</h1><p className="mt-2 text-sm text-slate-600">บันทึกคะแนนงาน/บทในช่วงกลางภาคหรือหลังกลางภาค พร้อมรวมคะแนนตามช่องใน SGS</p></div><div className="flex flex-wrap gap-2"><Link href="/dashboard/gradebook/sgs" className="rounded-lg bg-[#425a49] px-3 py-2 text-sm text-white">เตรียมคะแนนลง SGS</Link><button onClick={exportCsv} disabled={!students.length} className="inline-flex items-center rounded-lg border px-3 py-2 text-sm disabled:opacity-50"><Download className="mr-2 h-4 w-4" />ส่งออกคะแนน</button><Link href="/dashboard/classes" className="rounded-lg border px-3 py-2 text-sm">จัดการห้องเรียน</Link></div></div>
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:items-end">
         <label className="grid min-w-0 gap-1 text-xs font-semibold text-slate-600">ห้องเรียน
-          <select className={inputClass} value={classId} onChange={(event) => { setClassId(event.target.value); setTeachingAssignmentId(""); setSubjectFilter("__auto__"); setSelectedColumns([]); }}>
+          <select className={inputClass} value={classId} onChange={(event) => { setClassId(event.target.value); setStudentSearch(""); setTeachingAssignmentId(""); setSubjectFilter("__auto__"); setSelectedColumns([]); }}>
             <option value="">เลือกห้องเรียน</option>{payload?.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
@@ -400,8 +410,18 @@ export function Gradebook() {
           <div className="flex items-end gap-2"><button disabled={busy || (sourceType !== "exam" && !teachingAssignmentId)} className="inline-flex items-center rounded-lg bg-slate-900 px-3 py-2 text-sm text-white disabled:opacity-50"><Save className="mr-1.5 h-4 w-4" />บันทึกช่อง</button><button type="button" onClick={() => setShowAdd(false)} className="rounded-lg border bg-white px-3 py-2 text-sm">ยกเลิก</button></div>
         </form>}
         {!students.length ? <div className="p-8 text-center text-sm text-slate-500">ห้องนี้ยังไม่มีรายชื่อนักเรียน <Link className="underline" href="/dashboard/classes">เพิ่มรายชื่อนักเรียน</Link></div> : <>
+        <div className="flex flex-col gap-2 border-t border-[#e9e3d7] bg-[#faf9f5] p-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div><label htmlFor="gradebook-student-search" className="block text-sm font-semibold text-[#35483a]">ค้นหานักเรียน</label><p className="mt-0.5 text-xs text-slate-500">ค้นหาจากชื่อ เลขที่ หรือรหัสนักเรียน</p></div>
+          <div className="relative w-full sm:max-w-sm">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input id="gradebook-student-search" type="search" autoComplete="off" value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder="พิมพ์ชื่อหรือเลขที่นักเรียน..." className="!w-full !rounded-xl !border !border-[#d9dfd5] !bg-white !py-2.5 !pl-9 !pr-10 !text-sm !text-[#303832] placeholder:!text-slate-400 focus:!border-[#78927d] focus:!ring-2 focus:!ring-[#78927d]/20" />
+            {studentSearch && <button type="button" aria-label="ล้างคำค้นหา" onClick={() => setStudentSearch("")} className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>}
+          </div>
+          <span className="shrink-0 text-xs tabular-nums text-slate-500">{visibleStudents.length} / {students.length} คน</span>
+        </div>
+        {visibleStudents.length ? <>
         <div className="space-y-3 p-3 lg:hidden">
-          {sortedStudents.map((student) => (
+          {visibleStudents.map((student) => (
             <article key={student.id} className="rounded-2xl border border-[#e2ddcf] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3 border-b border-[#eee9df] pb-3">
                 <div className="min-w-0">
@@ -472,7 +492,9 @@ export function Gradebook() {
                     }}
                     tabIndex={0}
                   />
-                </th>)}<th className="min-w-28 border-l bg-amber-50 p-3">รวมช่วงนี้<br /><span className="font-normal">/{maxSum(periodColumns)}</span></th><th className="min-w-28 border-l bg-slate-100 p-3">รวมทั้งหมด<br /><span className="font-normal">/{maxSum(columns)}</span></th><th className="min-w-28 border-l bg-amber-50 p-3">คะแนนพิเศษ</th></tr></thead><tbody>{sortedStudents.map((student) => <tr key={student.id} className="border-t hover:bg-slate-50/70"><td className="sticky left-0 z-10 w-14 min-w-14 max-w-14 bg-white p-3">{student.rollNo || student.studentNo}</td><td className="sticky left-14 z-10 w-48 min-w-48 max-w-48 bg-white p-3"><div className="font-medium">{student.name}</div><div className="text-xs text-slate-500">{student.studentNo}</div></td>{periodColumns.map((column) => <td key={column.id} style={{ width: columnWidths[column.id] ?? 160, minWidth: 112, maxWidth: 420 }} className="border-l p-2"><input aria-label={`${student.name} ${column.title}`} type="number" min="0" step="0.01" className={`${inputClass} w-24 text-center`} value={scoreValue(column, student.id)} onChange={(event) => setDraft((current) => ({ ...current, [keyOf(column.id, student.id)]: event.target.value }))} onBlur={() => void saveScore(column, student)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></td>)}<td className="border-l bg-amber-50/50 p-3 font-semibold">{sum(student, periodColumns).toFixed(2).replace(/\.00$/, "")} / {maxSum(periodColumns)}</td><td className="border-l bg-slate-50 p-3 font-semibold">{sum(student, columns).toFixed(2).replace(/\.00$/, "")} / {maxSum(columns)}</td><td className="border-l bg-amber-50/50 p-3 font-bold tabular-nums text-amber-800">{bonusSum(student, columns).toFixed(2).replace(/\.00$/, "")}</td></tr>)}</tbody></table></div></>}
+                </th>)}<th className="min-w-28 border-l bg-amber-50 p-3">รวมช่วงนี้<br /><span className="font-normal">/{maxSum(periodColumns)}</span></th><th className="min-w-28 border-l bg-slate-100 p-3">รวมทั้งหมด<br /><span className="font-normal">/{maxSum(columns)}</span></th><th className="min-w-28 border-l bg-amber-50 p-3">คะแนนพิเศษ</th></tr></thead><tbody>{visibleStudents.map((student) => <tr key={student.id} className="border-t hover:bg-slate-50/70"><td className="sticky left-0 z-10 w-14 min-w-14 max-w-14 bg-white p-3">{student.rollNo || student.studentNo}</td><td className="sticky left-14 z-10 w-48 min-w-48 max-w-48 bg-white p-3"><div className="font-medium">{student.name}</div><div className="text-xs text-slate-500">{student.studentNo}</div></td>{periodColumns.map((column) => <td key={column.id} style={{ width: columnWidths[column.id] ?? 160, minWidth: 112, maxWidth: 420 }} className="border-l p-2"><input aria-label={`${student.name} ${column.title}`} type="number" min="0" step="0.01" className={`${inputClass} w-24 text-center`} value={scoreValue(column, student.id)} onChange={(event) => setDraft((current) => ({ ...current, [keyOf(column.id, student.id)]: event.target.value }))} onBlur={() => void saveScore(column, student)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></td>)}<td className="border-l bg-amber-50/50 p-3 font-semibold">{sum(student, periodColumns).toFixed(2).replace(/\.00$/, "")} / {maxSum(periodColumns)}</td><td className="border-l bg-slate-50 p-3 font-semibold">{sum(student, columns).toFixed(2).replace(/\.00$/, "")} / {maxSum(columns)}</td><td className="border-l bg-amber-50/50 p-3 font-bold tabular-nums text-amber-800">{bonusSum(student, columns).toFixed(2).replace(/\.00$/, "")}</td></tr>)}</tbody></table></div>
+        </> : <div className="px-4 py-10 text-center text-sm text-slate-500">{studentSearch ? `ไม่พบนักเรียนที่ตรงกับ “${studentSearch}”` : "ยังไม่มีรายชื่อนักเรียนในห้องนี้"}</div>}
+        </>}
         <div className="border-t bg-slate-50 px-4 py-3 text-xs text-slate-500">คะแนนที่กรอกเกินคะแนนเต็มจะถูกแยกเป็นคะแนนพิเศษ ไม่รวมในคะแนนเก็บปกติ · คลิกคะแนนเพื่อแก้ไข ระบบบันทึกเมื่อออกจากช่อง</div>
       </section>
       <p className="mt-3 text-xs text-slate-500">เลือกช่วงให้ตรงกับ SGS แล้วเพิ่มช่องงาน/บทพร้อมคะแนนเต็มแต่ละช่อง ยอดรวมแสดงตรง ๆ เช่น 3 งาน งานละ 10 คะแนน รวม 30 · คะแนนข้อสอบเข้าหลังครูยืนยัน · Google Forms จับคู่ด้วยเลขที่ ห้อง และชื่อ</p>

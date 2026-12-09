@@ -1083,6 +1083,7 @@
   <!-- ===================================================================== -->
   <!-- TOP SYSTEM STATUS BAR (DEEP FOREST GREEN #02261C / NIGHT #010806)     -->
   <!-- ===================================================================== -->
+  <div id="siteHeader" class="sticky top-0 z-40">
   <div id="topStatusBar" class="bg-brand-950 dark:bg-night-950 text-white border-b border-brand-900 dark:border-brand-900/60">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 text-xs sm:text-[13px]">
       <span id="announcementLabel" aria-live="polite" class="inline-flex max-w-full items-center gap-1.5 px-3 py-0.5 rounded-full bg-brand-800/90 border border-brand-500/40 text-brand-200 font-medium tracking-wide shrink-0">
@@ -1107,7 +1108,7 @@
   <!-- ===================================================================== -->
   <!-- STICKY ARCHITECTURAL NAVIGATION BAR                                   -->
   <!-- ===================================================================== -->
-  <header id="mainNavbar" class="sticky top-0 z-40 bg-white/90 dark:bg-night-900/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-brand-900/70 navbar-motion navbar-visible">
+  <header id="mainNavbar" class="relative z-40 bg-white/90 dark:bg-night-900/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-brand-900/70 navbar-motion navbar-visible">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16 sm:h-[74px]">
         
@@ -1311,6 +1312,7 @@
       </div>
     </div>
   </header>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- HERO SECTION: WHITE & DEEP FOREST GREEN EXECUTIVE WORKSPACE           -->
@@ -3395,6 +3397,7 @@
                   <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="toggle">
                     ${isOpen ? 'ปิดแฟ้มเครื่องมือ' : 'เปิดแฟ้มเครื่องมือ'}
                   </button>
+                  <button type="button" role="menuitem" class="gf-menu-item" data-menu-action="home">เปิดหน้าหลักเครื่องมือ</button>
                   ${!parentSignedIn ? `<button type="button" role="menuitem" class="gf-menu-item" data-menu-action="login">เข้าสู่ระบบเพื่อใช้งาน</button>` : ''}
                 </div>
               </div>
@@ -3551,7 +3554,10 @@
             const action = item.dataset.menuAction;
             setMenuOpen(false);
             if (action === 'toggle') setFolderOpen(!root.dataset.open);
-            else if (action === 'login' && !parentSignedIn) window.requestParentSignIn?.(APP_TOOL_ROUTES[toolId]);
+            else if (action === 'home') {
+              const route = APP_TOOL_ROUTES[toolId];
+              if (route) window.navigateToRoute?.(route);
+            } else if (action === 'login' && !parentSignedIn) window.requestParentSignIn?.(APP_TOOL_ROUTES[toolId]);
           });
         });
 
@@ -3967,10 +3973,12 @@
     let parentAvailability = {};
     let currentToolId = null;
 
-    function requestParentSignIn(redirectTo) {
+    function requestParentSignIn(_redirectTo) {
+      // After authentication, return teachers to the homepage tools directory.
+      // Do not deep-link into a second workspace page before they choose a tool.
       window.parent.postMessage({
         type: "ngankhongkhru-signin",
-        redirectTo: redirectTo || "/dashboard/classes"
+        redirectTo: "/?section=tools"
       }, "*");
     }
 
@@ -4116,6 +4124,14 @@
       if (Number.isFinite(Number(data.brightness))) setWebBrightness(Number(data.brightness), true);
       applyParentAvailability();
       filterTools();
+      if (data.scrollToTools === true) {
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+          const toolsSection = document.getElementById("tools");
+          if (!toolsSection) return;
+          const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          toolsSection.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+        }));
+      }
     });
 
     const originalApplyThemeState = window.applyThemeState;

@@ -22,6 +22,7 @@ async function startGoogleSignIn(formData: FormData) {
     "/dashboard/gradebook",
     "/dashboard/ai",
     "/dashboard/documents",
+    "/?section=tools",
   ]);
   const allowedDynamicRedirects = [
     /^\/dashboard\/assignments\/[\w-]+$/,

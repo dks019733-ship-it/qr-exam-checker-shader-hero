@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { notifyThemePreference, readCachedThemePreference, subscribeThemePreference } from "@/lib/theme-preference";
 import {
   ArrowUpRight, BookOpen, CalendarCheck, ClipboardList, FileCheck2, FileSpreadsheet, NotebookPen,
   GraduationCap, Home, Menu, PanelLeftClose, PanelLeftOpen,
-  Sparkles, Users, X,
+  Sparkles, Sun, Moon, Users, X,
 } from "lucide-react";
 
 type WorkspaceNavItem = { href: string; label: string; icon: typeof Home };
@@ -44,12 +45,35 @@ function isActivePath(pathname: string, href: string) {
 }
 
 export function WorkspaceShell({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<"light" | "dark">(() => readCachedThemePreference() ?? (typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light"));
   const pathname = usePathname() || "/";
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [themeSaving, setThemeSaving] = useState(false);
 
   useEffect(() => {
     setSidebarCollapsed(window.localStorage.getItem("teacher-sidebar-collapsed") === "true");
+    const cachedTheme = readCachedThemePreference();
+    if (cachedTheme) {
+      setTheme(cachedTheme);
+      document.documentElement.classList.toggle("dark", cachedTheme === "dark");
+    } else if (document.documentElement.classList.contains("dark")) setTheme("dark");
+    let active = true;
+    const unsubscribeTheme = subscribeThemePreference((next) => {
+      setTheme(next);
+      document.documentElement.classList.toggle("dark", next === "dark");
+    });
+    fetch("/api/homepage/workspace?themeOnly=1", { cache: "no-store", credentials: "same-origin" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (active) {
+          const next = data?.themePreference === "dark" ? "dark" : "light";
+          setTheme(next);
+          document.documentElement.classList.toggle("dark", next === "dark");
+        }
+      })
+      .catch(() => undefined);
+    return () => { active = false; unsubscribeTheme(); };
   }, []);
 
   function toggleSidebar() {
@@ -58,6 +82,27 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       window.localStorage.setItem("teacher-sidebar-collapsed", String(next));
       return next;
     });
+  }
+
+  async function toggleTheme() {
+    if (themeSaving) return;
+    const previous = theme;
+    const next = previous === "dark" ? "light" : "dark";
+    setTheme(next);
+    setThemeSaving(true);
+    try {
+      const response = await fetch("/api/homepage/workspace", {
+        method: "PATCH", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ themePreference: next }),
+      });
+      if (!response.ok) throw new Error("บันทึกโหมดสีไม่สำเร็จ");
+      document.documentElement.classList.toggle("dark", next === "dark");
+      notifyThemePreference(next);
+    } catch {
+      setTheme(previous);
+      document.documentElement.classList.toggle("dark", previous === "dark");
+    } finally { setThemeSaving(false); }
   }
 
   const renderLink = (item: WorkspaceNavItem, compact = false, collapsed = false) => {
@@ -85,7 +130,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#f3f7f3]">
+    <div id="teacher-workspace" suppressHydrationWarning className={`min-h-screen ${theme === "dark" ? "dark bg-[#07150f] text-[#e4eee7]" : "bg-[#f3f7f3]"}`}>
       <aside className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-[#e1eae2] bg-white shadow-[8px_0_32px_-28px_rgba(28,43,32,0.35)] transition-[width] duration-200 lg:flex ${sidebarCollapsed ? "w-[5.25rem] px-2.5 py-5" : "w-64 px-4 py-5"}`}>
         <div className={`flex items-center ${sidebarCollapsed ? "flex-col gap-3" : "justify-between gap-2"}`}>
           <Link href="/" className={`flex min-w-0 items-center ${sidebarCollapsed ? "justify-center" : "gap-3 px-2"} py-2`} aria-label="งานของครู">
@@ -96,9 +141,14 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
               <span className="block truncate text-[13px] font-bold tracking-tight text-[#26382b]">งานของครู</span>
             </span>}
           </Link>
-          <button type="button" onClick={toggleSidebar} aria-label={sidebarCollapsed ? "ขยายแถบเมนู" : "ย่อแถบเมนู"} aria-pressed={sidebarCollapsed} title={sidebarCollapsed ? "ขยายเมนู" : "ย่อเมนู"} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#e8e5da] text-[#657365] transition hover:border-[#c8cfbf] hover:bg-[#f2f3ed] hover:text-[#304a38] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9b8050]/50">
-            {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={toggleTheme} disabled={themeSaving} aria-label={theme === "dark" ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"} aria-pressed={theme === "dark"} title={theme === "dark" ? "โหมดสว่าง" : "โหมดมืด"} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#e8e5da] text-[#657365] transition hover:border-[#c8cfbf] hover:bg-[#f2f3ed] hover:text-[#304a38] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9b8050]/50 disabled:opacity-60">
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <button type="button" onClick={toggleSidebar} aria-label={sidebarCollapsed ? "ขยายแถบเมนู" : "ย่อแถบเมนู"} aria-pressed={sidebarCollapsed} title={sidebarCollapsed ? "ขยายเมนู" : "ย่อเมนู"} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#e8e5da] text-[#657365] transition hover:border-[#c8cfbf] hover:bg-[#f2f3ed] hover:text-[#304a38] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9b8050]/50">
+              {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
 
         <div className={`my-4 h-px bg-gradient-to-r from-transparent via-[#ded8c8] to-transparent ${sidebarCollapsed ? "mx-1" : "mx-2"}`} />
@@ -137,6 +187,10 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         <>
           <button type="button" aria-label="ปิดเมนู" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-40 bg-[#1d2c22]/25 backdrop-blur-[2px] lg:hidden" />
           <section id="workspace-mobile-menu" aria-label="เมนูทั้งหมด" className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 max-h-[65dvh] overflow-y-auto rounded-2xl border border-[#dce8df] bg-white p-4 shadow-[0_24px_70px_-24px_rgba(22,37,27,0.35)] lg:hidden">
+            <button type="button" onClick={toggleTheme} disabled={themeSaving} aria-pressed={theme === "dark"} className="mb-4 flex w-full items-center justify-between rounded-xl border border-[#e1eae2] px-3 py-3 text-xs font-semibold text-slate-600 transition hover:bg-[#f1f7f2] disabled:opacity-60">
+              <span>โหมดการแสดงผล · {theme === "dark" ? "มืด" : "สว่าง"}</span>
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
             {sections.map((section) => (
               <div key={section.title} className="mb-4 last:mb-0">
                 <h2 className="mb-2 px-2 text-[9px] font-bold tracking-[0.17em] text-[#a09276]">{section.title}</h2>

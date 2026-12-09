@@ -228,3 +228,281 @@ button, a { -webkit-tap-highlight-color: transparent; }
     resize: none !important;
   }
 }
+
+
+/* Teacher workspace account theme. */
+#teacher-workspace.dark { color-scheme: dark; --background: 155 42% 8%; --foreground: 145 25% 91%; --muted: 154 28% 13%; --muted-foreground: 145 12% 66%; --border: 151 24% 23%; --primary: 151 48% 43%; --primary-foreground: 0 0% 100%; --card: 153 34% 11%; --card-foreground: 145 25% 91%; background: #07150f !important; color: #e4eee7 !important; }
+#teacher-workspace.dark main.min-h-screen { background: #07150f !important; color: #e4eee7 !important; }
+#teacher-workspace.dark aside, #teacher-workspace.dark .bg-white, #teacher-workspace.dark [class~="bg-white/95"], #teacher-workspace.dark [class~="bg-white/90"] { background-color: #0e2017 !important; color: #e1eee5; }
+#teacher-workspace.dark [class*="bg-[#f"], #teacher-workspace.dark [class*="bg-[#e"], #teacher-workspace.dark [class*="bg-[#d"], #teacher-workspace.dark [class*="bg-[#F"], #teacher-workspace.dark [class*="bg-[#E"] { background-color: #14291e !important; }
+#teacher-workspace.dark [class*="text-[#"], #teacher-workspace.dark [class*="text-slate-6"], #teacher-workspace.dark [class*="text-slate-7"], #teacher-workspace.dark [class*="text-slate-8"], #teacher-workspace.dark [class*="text-slate-9"] { color: #d8e7dc !important; }
+#teacher-workspace.dark [class*="border-[#"], #teacher-workspace.dark [class*="border-slate-1"], #teacher-workspace.dark [class*="border-slate-2"] { border-color: #294536 !important; }
+#teacher-workspace.dark input, #teacher-workspace.dark select, #teacher-workspace.dark textarea { color-scheme: dark; background-color: #10251a !important; color: #e4eee7 !important; border-color: #31513e !important; }
+#teacher-workspace.dark input::placeholder, #teacher-workspace.dark textarea::placeholder { color: #8fa99a !important; }
+#teacher-workspace.dark [class*="hover:bg-[#"]:hover { background-color: #1b3828 !important; }
+
+#teacher-workspace.dark .bg-slate-50, #teacher-workspace.dark .bg-slate-100, #teacher-workspace.dark .bg-slate-200 { background-color: #14291e !important; }
+#teacher-workspace.dark [class*="text-slate-5"], #teacher-workspace.dark [class*="text-slate-4"] { color: #9fb6a7 !important; }
+#teacher-workspace.dark [class*="border-slate-3"] { border-color: #31513e !important; }
+#teacher-workspace.dark .hover\\:bg-slate-50:hover, #teacher-workspace.dark [class~="hover:bg-slate-50"]:hover, #teacher-workspace.dark [class~="hover:bg-slate-100"]:hover { background-color: #1b3828 !important; }
+
+/* Dark theme coverage for legacy hard-coded classroom workflow colors. */
+@keyframes room-enter { from { opacity: 0; transform: translateY(14px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+#teacher-workspace.dark #assignment-editor,
+#teacher-workspace.dark #assignment-editor .bg-white,
+#teacher-workspace.dark #assignment-editor [class*="bg-[#F"],
+#teacher-workspace.dark #assignment-editor [class*="bg-[#E"],
+#teacher-workspace.dark #assignment-editor [class*="bg-[#D"] { background-color: #10251a !important; color: #e4eee7 !important; }
+#teacher-workspace.dark #assignment-editor [class*="text-[#1"],
+#teacher-workspace.dark #assignment-editor [class*="text-[#2"],
+#teacher-workspace.dark #assignment-editor [class*="text-[#3"],
+#teacher-workspace.dark #assignment-editor [class*="text-[#5"],
+#teacher-workspace.dark #assignment-editor [class*="text-[#6"],
+#teacher-workspace.dark #assignment-editor [class*="text-[#8"],
+#teacher-workspace.dark #assignment-editor [class*="text-[#9"] { color: #d5e5da !important; }
+#teacher-workspace.dark #assignment-editor [class*="border-[#"] { border-color: #31513e !important; }
+#teacher-workspace.dark #assignment-editor button,
+#teacher-workspace.dark #assignment-editor label > span,
+#teacher-workspace.dark #assignment-editor p { color: inherit; }
+#teacher-workspace.dark #assignment-editor .bg-amber-50 { background-color: #382b13 !important; color: #f8dda0 !important; }
+#teacher-workspace.dark #assignment-editor .bg-rose-50 { background-color: #351b20 !important; color: #ffd4d9 !important; }
+#teacher-workspace.dark #assignment-editor .bg-emerald-50 { background-color: #123523 !important; color: #c8f3d7 !important; }
+#teacher-workspace.dark #assignment-editor .bg-emerald-50,
+#teacher-workspace.dark #assignment-editor .bg-[#F0FDF4],
+#teacher-workspace.dark #assignment-editor .bg-[#E5F3EB] { background-color: #173b29 !important; }
+#teacher-workspace.dark #assignment-editor input,
+#teacher-workspace.dark #assignment-editor select,
+#teacher-workspace.dark #assignment-editor textarea { background-color: #0b1c13 !important; color: #e4eee7 !important; border-color: #31513e !important; }
+#teacher-workspace.dark #assignment-editor option { background: #10251a; color: #e4eee7; }
+#teacher-workspace.dark #assignment-editor input::placeholder,
+#teacher-workspace.dark #assignment-editor textarea::placeholder { color: #9fb6a7 !important; }
+#teacher-workspace.dark #assignment-editor .bg-white\/85 { background-color: #10251a !important; }
+#teacher-workspace.dark main { background-color: #07150f !important; color: #e4eee7 !important; }
+#teacher-workspace.dark main > div.pointer-events-none > div { opacity: .08; }
+.room-enter { animation: room-enter 420ms cubic-bezier(.2, .75, .25, 1) both; }
+@media (prefers-reduced-motion: reduce) { .room-enter { animation: none !important; } }
+
+
+/* Complete dark-mode coverage for tool pages that use translucent white utility classes. */
+#teacher-workspace.dark [class*="bg-white/"] { background-color: #10251a !important; color: #e4eee7 !important; }
+#teacher-workspace.dark [class*="border-white"] { border-color: #294536 !important; }
+#teacher-workspace.dark [class*="shadow-"] { --tw-shadow-color: rgb(0 0 0 / .28); }
+#teacher-workspace.dark .attendance-theme-surface { background-color: #10251a !important; color: #e4eee7 !important; }
+#teacher-workspace.dark .attendance-theme-muted { background-color: #14291e !important; color: #c6d8cb !important; }
+#teacher-workspace.dark .attendance-theme-border { border-color: #294536 !important; }
+#teacher-workspace.dark button:focus-visible, #teacher-workspace.dark a:focus-visible, #teacher-workspace.dark input:focus-visible, #teacher-workspace.dark select:focus-visible { outline-color: #6ca987; }
+@media (prefers-reduced-motion: no-preference) {
+  .signout-float button { animation: signout-collapse 720ms cubic-bezier(.2,.75,.25,1) 1800ms both; transition: width 260ms ease, padding 260ms ease, box-shadow 260ms ease; width: 44px; overflow: hidden; white-space: nowrap; font-size: 0; padding-left: 12px; padding-right: 12px; }
+  .signout-float button:hover, .signout-float button:focus-visible { animation: none; width: 132px; font-size: 12px; }
+}
+@keyframes signout-collapse { from { width: 132px; font-size: 12px; } to { width: 44px; font-size: 0; } }
+@media (prefers-reduced-motion: reduce) { .signout-float button { animation: none; transition: none; } }
+
+
+/* Accessible, consistent dark palette across teacher workspace surfaces. */
+#teacher-workspace.dark {
+  --background: 156 35% 8%;
+  --foreground: 145 28% 94%;
+  --muted: 154 25% 15%;
+  --muted-foreground: 145 18% 76%;
+  --border: 151 22% 30%;
+  --primary: 150 48% 48%;
+  --card: 153 30% 12%;
+  --card-foreground: 145 28% 94%;
+}
+#teacher-workspace.dark main.min-h-screen { background-color: #091a12 !important; color: #e8f2eb !important; }
+#teacher-workspace.dark [class*="bg-white"],
+#teacher-workspace.dark [class*="bg-[#F"],
+#teacher-workspace.dark [class*="bg-[#E"] { background-color: #13291e !important; color: #e8f2eb !important; }
+#teacher-workspace.dark [class*="text-[#"],
+#teacher-workspace.dark [class*="text-slate-6"],
+#teacher-workspace.dark [class*="text-slate-7"],
+#teacher-workspace.dark [class*="text-slate-8"],
+#teacher-workspace.dark [class*="text-slate-9"] { color: #e0ece4 !important; }
+#teacher-workspace.dark [class*="text-slate-4"],
+#teacher-workspace.dark [class*="text-slate-5"] { color: #b5cbbd !important; }
+#teacher-workspace.dark [class*="border-[#"],
+#teacher-workspace.dark [class*="border-slate-"] { border-color: #365443 !important; }
+#teacher-workspace.dark input,
+#teacher-workspace.dark select,
+#teacher-workspace.dark textarea {
+  background-color: #0d2117 !important;
+  color: #f0f6f2 !important;
+  border-color: #456b54 !important;
+}
+#teacher-workspace.dark input::placeholder,
+#teacher-workspace.dark textarea::placeholder { color: #a9c0b1 !important; opacity: 1; }
+#teacher-workspace.dark button:focus-visible,
+#teacher-workspace.dark a:focus-visible,
+#teacher-workspace.dark input:focus-visible,
+#teacher-workspace.dark select:focus-visible,
+#teacher-workspace.dark textarea:focus-visible {
+  outline: 2px solid #8bd5a7;
+  outline-offset: 2px;
+}
+
+
+/* Online gradebook: keep its own paper palette in light mode and map every
+   pale paper surface to readable, layered green surfaces in account dark mode. */
+#teacher-workspace .gradebook-page {
+  background-color: #f3f1e9;
+  color: #303832;
+}
+#teacher-workspace.dark main.gradebook-page {
+  background-color: #091a12 !important;
+  color: #e8f2eb !important;
+}
+#teacher-workspace.dark .gradebook-page header,
+#teacher-workspace.dark .gradebook-page section,
+#teacher-workspace.dark .gradebook-page article,
+#teacher-workspace.dark .gradebook-page [class~="bg-white"],
+#teacher-workspace.dark .gradebook-page [class*="bg-[#f"] {
+  background-color: #13291e !important;
+  color: #e8f2eb !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="bg-[#f4"],
+#teacher-workspace.dark .gradebook-page [class*="bg-[#fc"],
+#teacher-workspace.dark .gradebook-page [class*="bg-[#fa"] {
+  background-color: #193526 !important;
+}
+#teacher-workspace.dark .gradebook-page [class~="bg-slate-50"],
+#teacher-workspace.dark .gradebook-page [class~="bg-slate-100"] {
+  background-color: #172e22 !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="bg-amber-50"] {
+  background-color: #382d18 !important;
+  color: #f7dfaa !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="text-amber-"] {
+  color: #f7dfaa !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="text-blue-"] {
+  color: #93c5fd !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="text-emerald-"] {
+  color: #9be7b4 !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="text-red-"] {
+  color: #ffb8b8 !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="border-[#"],
+#teacher-workspace.dark .gradebook-page [class*="border-slate-"],
+#teacher-workspace.dark .gradebook-page [class*="border-amber-"] {
+  border-color: #365443 !important;
+}
+#teacher-workspace.dark .gradebook-page input,
+#teacher-workspace.dark .gradebook-page select,
+#teacher-workspace.dark .gradebook-page textarea {
+  background-color: #0d2117 !important;
+  color: #f0f6f2 !important;
+  border-color: #456b54 !important;
+}
+#teacher-workspace.dark .gradebook-page input::placeholder {
+  color: #a9c0b1 !important;
+  opacity: 1;
+}
+#teacher-workspace.dark .gradebook-page [class*="hover:bg-slate-"]:hover {
+  background-color: #1b3828 !important;
+}
+
+
+/* AI documents workspace: its original paper palette was hard-coded and stayed
+   bright under the account dark theme. Keep the visual hierarchy, remap only
+   this page's surfaces, typography, borders, and form controls. */
+#teacher-workspace .ai-materials-page {
+  background-color: #f5f7f3;
+  color: #17271b;
+}
+#teacher-workspace.dark main.ai-materials-page {
+  background-color: #091a12 !important;
+  color: #e8f2eb !important;
+  color-scheme: dark;
+}
+#teacher-workspace.dark .ai-materials-page [class*="bg-white"],
+#teacher-workspace.dark .ai-materials-page [class*="bg-[#"] {
+  background-color: #13291e !important;
+  color: #e0ece4 !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="bg-[#f"],
+#teacher-workspace.dark .ai-materials-page [class*="bg-[#e"],
+#teacher-workspace.dark .ai-materials-page [class*="bg-[#d"] {
+  background-color: #193526 !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="bg-[#273a24]"],
+#teacher-workspace.dark .ai-materials-page [class*="bg-[#1d2d1b]"],
+#teacher-workspace.dark .ai-materials-page [class*="bg-[#496344]"] {
+  background-color: #315a40 !important;
+  color: #ffffff !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="text-[#"] {
+  color: #dce9e0 !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="text-[#9a742d]"],
+#teacher-workspace.dark .ai-materials-page [class*="text-amber-"] {
+  color: #f2d28a !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="text-[#3f7049]"],
+#teacher-workspace.dark .ai-materials-page [class*="text-emerald-"] {
+  color: #9be7b4 !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="text-red-"] {
+  color: #ffb8b8 !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="border-[#"] {
+  border-color: #365443 !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="border-red-"] {
+  border-color: #85434a !important;
+}
+#teacher-workspace.dark .ai-materials-page input,
+#teacher-workspace.dark .ai-materials-page select,
+#teacher-workspace.dark .ai-materials-page textarea {
+  background-color: #0d2117 !important;
+  color: #f0f6f2 !important;
+  border-color: #456b54 !important;
+  color-scheme: dark;
+}
+#teacher-workspace.dark .ai-materials-page input::placeholder,
+#teacher-workspace.dark .ai-materials-page textarea::placeholder {
+  color: #a9c0b1 !important;
+  opacity: 1;
+}
+#teacher-workspace.dark .ai-materials-page option {
+  background: #13291e;
+  color: #e8f2eb;
+}
+#teacher-workspace.dark .ai-materials-page [class*="bg-red-50"] {
+  background-color: #351b20 !important;
+  color: #ffd4d9 !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="hover:bg-[#"]:hover,
+#teacher-workspace.dark .ai-materials-page [class*="hover:bg-red-"]:hover {
+  background-color: #244632 !important;
+}
+#teacher-workspace.dark .ai-materials-page > [aria-hidden="true"] {
+  opacity: .12 !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="shadow-"] {
+  --tw-shadow-color: rgb(0 0 0 / .32);
+}
+
+
+/* Keep the AI document builder readable when account dark mode is active.
+   The preview blueprint uses a gradient utility rather than a solid bg class. */
+#teacher-workspace.dark .ai-materials-page [class*="bg-gradient-to-"] {
+  background-image: linear-gradient(135deg, #14291e, #193526) !important;
+  color: #e8f2eb !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="from-[#"],
+#teacher-workspace.dark .ai-materials-page [class*="to-[#"] {
+  --tw-gradient-from: #14291e var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: #193526 var(--tw-gradient-to-position) !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="text-[#"] {
+  color: #dce9e0 !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="bg-white/"],
+#teacher-workspace.dark .ai-materials-page [class~="bg-white"] {
+  background-color: #13291e !important;
+  color: #e8f2eb !important;
+}

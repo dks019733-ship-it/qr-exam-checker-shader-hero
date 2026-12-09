@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { notifyThemePreference, readCachedThemePreference, subscribeThemePreference } from "@/lib/theme-preference";
 
 type HomepageAnnouncement = { active: boolean; message: string };
 type WorkspaceFolderItem = { name: string; meta?: string; href?: string };
@@ -70,7 +71,10 @@ const ALLOWED_DYNAMIC_ROUTES = [
 
 function safeLocalRoute(value: unknown): string {
   if (typeof value !== "string" || value.length > 500 || !value.startsWith("/") || value.startsWith("//")) return "/";
+  if (value === "/?section=tools") return value;
   if (ALLOWED_APP_ROUTES.has(value) || ALLOWED_DYNAMIC_ROUTES.some((pattern) => pattern.test(value))) return value;
+  const queryRoute = value.match(/^(\/dashboard\/(?:classes|attendance|assignments|gradebook))\?classId=([A-Za-z0-9_-]{1,128})$/);
+  if (queryRoute) return `${queryRoute[1]}?classId=${encodeURIComponent(queryRoute[2])}`;
   return "/";
 }
 
@@ -85,11 +89,13 @@ export function HomepageWorkspace({
   const formRef = useRef<HTMLFormElement>(null);
   const redirectRef = useRef<HTMLInputElement>(null);
   const initializedRef = useRef(false);
+  const toolsLandingSentRef = useRef(false);
+  const frameReadyRef = useRef(false);
   const [announcement, setAnnouncement] = useState<HomepageAnnouncement>({
     active: true,
     message: "งานของครู · ระบบพร้อมใช้งาน",
   });
-  const [accountTheme, setAccountTheme] = useState<ThemePreference>("light");
+  const [accountTheme, setAccountTheme] = useState<ThemePreference>(() => readCachedThemePreference() ?? "light");
   const [workspaceFolders, setWorkspaceFolders] = useState<WorkspaceFolderData>({});
   const [workspaceLoaded, setWorkspaceLoaded] = useState(false);
 
@@ -97,9 +103,16 @@ export function HomepageWorkspace({
     let cancelled = false;
     if (!signedIn) {
       setAccountTheme("light");
+      document.documentElement.classList.remove("dark");
       setWorkspaceFolders({});
       setWorkspaceLoaded(false);
       return;
+    }
+
+    const cachedTheme = readCachedThemePreference();
+    if (cachedTheme) {
+      setAccountTheme(cachedTheme);
+      document.documentElement.classList.toggle("dark", cachedTheme === "dark");
     }
 
     const loadWorkspace = async () => {
@@ -114,13 +127,17 @@ export function HomepageWorkspace({
           folders?: unknown;
         };
         if (cancelled) return;
-        setAccountTheme(data.themePreference === "dark" ? "dark" : "light");
+        const nextTheme: ThemePreference = data.themePreference === "dark" ? "dark" : "light";
+        setAccountTheme(nextTheme);
+        document.documentElement.classList.toggle("dark", nextTheme === "dark");
         setWorkspaceFolders(normalizeFolderData(data.folders));
         setWorkspaceLoaded(true);
       } catch {
         if (cancelled) return;
         // Fail closed: do not show demo records in an authenticated account.
-        setAccountTheme("light");
+        const cachedTheme = readCachedThemePreference() ?? "light";
+        setAccountTheme(cachedTheme);
+        document.documentElement.classList.toggle("dark", cachedTheme === "dark");
         setWorkspaceFolders({});
         setWorkspaceLoaded(true);
       }
@@ -131,6 +148,11 @@ export function HomepageWorkspace({
       cancelled = true;
     };
   }, [signedIn]);
+
+  useEffect(() => subscribeThemePreference((nextTheme) => {
+    setAccountTheme(nextTheme);
+    document.documentElement.classList.toggle("dark", nextTheme === "dark");
+  }), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -176,6 +198,8 @@ export function HomepageWorkspace({
       // Use default brightness when storage is unavailable.
     }
     document.documentElement.classList.toggle("dark", dark);
+    const shouldScrollToTools = frameReadyRef.current && !toolsLandingSentRef.current && new URLSearchParams(window.location.search).get("section") === "tools";
+    if (shouldScrollToTools) toolsLandingSentRef.current = true;
     initializedRef.current = true;
     frameRef.current?.contentWindow?.postMessage({
       type: "ngankhongkhru-init",
@@ -186,6 +210,7 @@ export function HomepageWorkspace({
       brightness,
       workspaceLoaded: signedIn && workspaceLoaded,
       folders: workspaceFolders,
+      scrollToTools: shouldScrollToTools,
     }, "*");
   }, [signedIn, availability, announcement, accountTheme, workspaceFolders, workspaceLoaded]);
 
@@ -218,12 +243,28 @@ export function HomepageWorkspace({
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ themePreference: nextTheme }),
-        }).then((response) => {
+        }).then(async (response) => {
+          if (response.ok) {
+            notifyThemePreference(nextTheme);
+          } else {
+            const latestResponse = await fetch("/api/homepage/workspace?themeOnly=1", { cache: "no-store", credentials: "same-origin" }).catch(() => null);
+            const latest = latestResponse?.ok ? await latestResponse.json().catch(() => null) : null;
+            const restored: ThemePreference = latest?.themePreference === "dark" ? "dark" : "light";
+            setAccountTheme(restored);
+            document.documentElement.classList.toggle("dark", restored === "dark");
+          }
           frameRef.current?.contentWindow?.postMessage({
             type: "ngankhongkhru-theme-save-result",
             saved: response.ok,
           }, "*");
         }).catch(() => {
+          void fetch("/api/homepage/workspace?themeOnly=1", { cache: "no-store", credentials: "same-origin" })
+            .then((response) => response.ok ? response.json() : null)
+            .then((latest) => {
+              const restored: ThemePreference = latest?.themePreference === "dark" ? "dark" : "light";
+              setAccountTheme(restored);
+              document.documentElement.classList.toggle("dark", restored === "dark");
+            }).catch(() => undefined);
           frameRef.current?.contentWindow?.postMessage({
             type: "ngankhongkhru-theme-save-result",
             saved: false,
@@ -279,12 +320,15 @@ export function HomepageWorkspace({
           src="/homepage-reference.html"
           title="งานของครู · พื้นที่ทำงานและระบบจัดการงานสอน"
           sandbox="allow-scripts allow-forms"
-          onLoad={sendFrameState}
+          onLoad={() => {
+            frameReadyRef.current = true;
+            sendFrameState();
+          }}
           className="block w-full border-0"
           style={{ height: "100dvh", minHeight: "100vh" }}
         />
         {signedIn && signOutSlot ? (
-          <div className="absolute right-4 top-[64px] z-[80] sm:right-6 sm:top-[58px]">
+          <div className="signout-float absolute right-4 top-[64px] z-[80] sm:right-6 sm:top-[58px]">
             {signOutSlot}
           </div>
         ) : null}

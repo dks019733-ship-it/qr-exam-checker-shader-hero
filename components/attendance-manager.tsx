@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle, BookOpen, CalendarDays, Check, CheckCircle2, CheckCheck,
   ChevronLeft, ChevronRight, Clock3, Hash, Search, Save, Sparkles, Users, UserX,
@@ -79,7 +79,7 @@ function dateValue(year: number, monthIndex: number, day: number) {
   ].join("-");
 }
 
-export function AttendanceManager() {
+export function AttendanceManager({ initialClassId = "" }: { initialClassId?: string }) {
   const [assignments, setAssignments] = useState<TeachingAssignment[]>([]);
   const [assignmentId, setAssignmentId] = useState("");
   const [date, setDate] = useState(localDateValue);
@@ -97,6 +97,8 @@ export function AttendanceManager() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const attendanceRequestRef = useRef(0);
+  const historyRequestRef = useRef(0);
   const [navDate, setNavDate] = useState(() => {
     const parts = dateParts(localDateValue());
     return new Date(parts.year, parts.month - 1, 1);
@@ -112,7 +114,9 @@ export function AttendanceManager() {
       .then((data: TeachingAssignment[]) => {
         if (!active) return;
         setAssignments(data);
-        if (data.length) setAssignmentId(data[0].id);
+        const requestedAssignment = initialClassId ? data.find((item) => item.classroom.id === initialClassId) : null;
+        if (requestedAssignment) setAssignmentId(requestedAssignment.id);
+        else if (data.length) setAssignmentId(data[0].id);
       })
       .catch((err) => {
         if (active) setError(err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
@@ -124,6 +128,7 @@ export function AttendanceManager() {
   }, []);
 
   const loadAttendance = useCallback(async () => {
+    const requestId = ++attendanceRequestRef.current;
     if (!assignmentId || !date) {
       setStudents([]);
       setLoading(false);
@@ -140,35 +145,42 @@ export function AttendanceManager() {
       const params = new URLSearchParams({ teachingAssignmentId: assignmentId, date, period: String(period) });
       const response = await fetch("/api/attendance?" + params.toString(), { cache: "no-store" });
       const data = await response.json() as AttendancePayload & { error?: string };
+      if (requestId !== attendanceRequestRef.current) return;
       if (!response.ok) throw new Error(data.error || "โหลดข้อมูลเช็กชื่อไม่สำเร็จ");
       setStudents(data.students);
       setTopic(data.session?.topic || "");
       setLoadedSessionId(data.session?.id ?? null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
-      setStudents([]);
-      setLoadedSessionId(null);
+      if (requestId === attendanceRequestRef.current) {
+        setError(err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
+        setStudents([]);
+        setLoadedSessionId(null);
+      }
     } finally {
-      setLoading(false);
+      if (requestId === attendanceRequestRef.current) setLoading(false);
     }
   }, [assignmentId, date, period]);
 
   const loadHistory = useCallback(async (page = 1, append = false) => {
+    const requestId = ++historyRequestRef.current;
     if (!assignmentId) { setHistory([]); setHistoryHasMore(false); return; }
     setHistoryLoading(true);
     try {
       const params = new URLSearchParams({ teachingAssignmentId: assignmentId, page: String(page) });
       const response = await fetch("/api/attendance/history?" + params.toString(), { cache: "no-store" });
       const data = await response.json() as { sessions?: AttendanceHistoryItem[]; hasMore?: boolean; error?: string };
+      if (requestId !== historyRequestRef.current) return;
       if (!response.ok) throw new Error(data.error || "โหลดประวัติการเช็กชื่อไม่สำเร็จ");
       const nextSessions = Array.isArray(data.sessions) ? data.sessions : [];
       setHistory((current) => append ? [...current, ...nextSessions] : nextSessions);
       setHistoryHasMore(data.hasMore === true);
     } catch (err) {
-      if (!append) setHistory([]);
-      setHistoryHasMore(false);
-      setError(err instanceof Error ? err.message : "โหลดประวัติการเช็กชื่อไม่สำเร็จ");
-    } finally { setHistoryLoading(false); }
+      if (requestId === historyRequestRef.current) {
+        if (!append) setHistory([]);
+        setHistoryHasMore(false);
+        setError(err instanceof Error ? err.message : "โหลดประวัติการเช็กชื่อไม่สำเร็จ");
+      }
+    } finally { if (requestId === historyRequestRef.current) setHistoryLoading(false); }
   }, [assignmentId]);
 
   useEffect(() => { if (!loadedSessionId) void loadAttendance(); }, [loadAttendance, loadedSessionId]);
