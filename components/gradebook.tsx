@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Download, FileSpreadsheet, Loader2, Pencil, Plus, RefreshCw, Save, Search, Trash2, Upload, X } from "lucide-react";
 import { compareByRollNo } from "@/lib/student-sort";
 
@@ -54,6 +54,10 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
   const [loadedColumnOrderStorageKey, setLoadedColumnOrderStorageKey] = useState("");
   const [editingColumnId, setEditingColumnId] = useState<string | null>(null);
   const [editingColumnTitle, setEditingColumnTitle] = useState("");
+  const [showStickyTaskHeader, setShowStickyTaskHeader] = useState(false);
+  const stickyHeaderSentinelRef = useRef<HTMLDivElement>(null);
+  const stickyHeaderScrollRef = useRef<HTMLDivElement>(null);
+  const gradeTableScrollRef = useRef<HTMLDivElement>(null);
   const [resizingColumn, setResizingColumn] = useState<{ columnId: string; startX: number; startWidth: number } | null>(null);
   const columnWidthStorageKey = `gradebook-column-widths:${classId}:${period}:${subjectFilter}`;
   const columnOrderStorageKey = `gradebook-column-order:${classId}:${period}:${subjectFilter}`;
@@ -136,6 +140,16 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
       // Keep manual ordering available for the current session if storage is unavailable.
     }
   }, [columnOrder, loadedColumnOrderStorageKey, columnOrderStorageKey]);
+
+  useEffect(() => {
+    const sentinel = stickyHeaderSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setShowStickyTaskHeader(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    }, { threshold: 0 });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [classId, period, subjectFilter, visibleStudents.length]);
 
   const students = payload?.students || [];
   const sortedStudents = useMemo(() => [...students].sort(compareByRollNo), [students]);
@@ -541,7 +555,26 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
           ))}
         </div>
         <p className="hidden px-3 pt-3 text-[11px] text-slate-500 lg:block">ลากขอบด้านขวาของหัวคอลัมน์คะแนนเพื่อปรับความกว้าง ระบบจะจำขนาดแยกตามห้อง ช่วงคะแนน และรายวิชา</p>
-        <div className="hidden max-w-full overflow-x-auto overscroll-x-contain lg:block"><table className="min-w-max border-separate border-spacing-0 text-left text-sm"><thead className="sticky top-0 z-30"><tr className="bg-slate-50 text-xs text-slate-600"><th className="sticky left-0 z-20 w-14 min-w-14 max-w-14 bg-slate-50 p-3">เลขที่</th><th className="sticky left-14 z-20 w-48 min-w-48 max-w-48 bg-slate-50 p-3">นักเรียน</th>{periodColumns.map((column) => <th key={column.id} style={{ width: columnWidths[column.id] ?? 160, minWidth: 112, maxWidth: 420 }} className="relative border-l p-3"><div className="flex items-start justify-between gap-2"><label className="flex items-center gap-2"><input type="checkbox" className="!w-4 !min-w-4 !p-0 !m-0 shrink-0" checked={selectedColumns.includes(column.id)} onChange={(event) => setSelectedColumns((current) => event.target.checked ? [...new Set([...current, column.id])] : current.filter((id) => id !== column.id))} aria-label={`เลือกช่องคะแนน ${column.title}`} /><span>{column.title}</span></label><button title="ลบช่องคะแนน" onClick={() => void deleteColumn(column)} className="text-slate-400 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button></div>
+        <div ref={stickyHeaderSentinelRef} aria-hidden="true" className="hidden h-px lg:block" />
+        {showStickyTaskHeader && <div
+          ref={stickyHeaderScrollRef}
+          className="sticky top-0 z-40 hidden max-w-full overflow-x-auto overscroll-x-contain border-y border-[#d8dfd5] bg-white shadow-md lg:block"
+          onScroll={(event) => {
+            const table = gradeTableScrollRef.current;
+            if (table && table.scrollLeft !== event.currentTarget.scrollLeft) table.scrollLeft = event.currentTarget.scrollLeft;
+          }}
+          aria-label="หัวตารางชื่องาน"
+        >
+          <div className="flex min-w-max text-xs font-semibold text-[#35483a]">
+            <div className="sticky left-0 z-10 flex w-14 min-w-14 items-center border-r bg-[#f5f7f3] px-3 py-3">เลขที่</div>
+            <div className="sticky left-14 z-10 flex w-48 min-w-48 items-center border-r bg-[#f5f7f3] px-3 py-3">นักเรียน</div>
+            {periodColumns.map((column) => <div key={column.id} style={{ width: columnWidths[column.id] ?? 160, minWidth: 112, maxWidth: 420 }} className="flex shrink-0 items-center border-r bg-white px-3 py-3" title={column.title}>{column.title}</div>)}
+          </div>
+        </div>}
+        <div ref={gradeTableScrollRef} onScroll={(event) => {
+          const sticky = stickyHeaderScrollRef.current;
+          if (sticky && sticky.scrollLeft !== event.currentTarget.scrollLeft) sticky.scrollLeft = event.currentTarget.scrollLeft;
+        }} className="hidden max-w-full overflow-x-auto overscroll-x-contain lg:block"><table className="min-w-max border-separate border-spacing-0 text-left text-sm"><thead><tr className="bg-slate-50 text-xs text-slate-600"><th className="sticky left-0 z-20 w-14 min-w-14 max-w-14 bg-slate-50 p-3">เลขที่</th><th className="sticky left-14 z-20 w-48 min-w-48 max-w-48 bg-slate-50 p-3">นักเรียน</th>{periodColumns.map((column) => <th key={column.id} style={{ width: columnWidths[column.id] ?? 160, minWidth: 112, maxWidth: 420 }} className="relative border-l p-3"><div className="flex items-start justify-between gap-2"><label className="flex items-center gap-2"><input type="checkbox" className="!w-4 !min-w-4 !p-0 !m-0 shrink-0" checked={selectedColumns.includes(column.id)} onChange={(event) => setSelectedColumns((current) => event.target.checked ? [...new Set([...current, column.id])] : current.filter((id) => id !== column.id))} aria-label={`เลือกช่องคะแนน ${column.title}`} /><span>{column.title}</span></label><button title="ลบช่องคะแนน" onClick={() => void deleteColumn(column)} className="text-slate-400 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button></div>
                   <select aria-label={"รายวิชาของ " + column.title} className="mt-2 w-full rounded-lg border border-[#ddd7c9] bg-white px-2 py-1.5 text-[11px] font-normal" value={column.teachingAssignment?.id || ""} onChange={(event) => void updateColumnSubject(column, event.target.value)} disabled={busy || !teachingAssignments.length}>
                     <option value="">ยังไม่ผูกกับรายวิชา</option>
                     {teachingAssignments.map((item) => <option key={item.id} value={item.id}>{item.subject.code} · {item.subject.name}</option>)}
