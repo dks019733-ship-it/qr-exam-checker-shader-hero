@@ -15,16 +15,56 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
-  if (!body || !Object.prototype.hasOwnProperty.call(body, "teachingAssignmentId")) {
-    return NextResponse.json({ error: "กรุณาระบุรายวิชาที่ต้องการเชื่อม" }, { status: 400 });
+  if (!body || (!Object.prototype.hasOwnProperty.call(body, "teachingAssignmentId") && !Object.prototype.hasOwnProperty.call(body, "title"))) {
+    return NextResponse.json({ error: "กรุณาระบุข้อมูลที่ต้องการแก้ไข" }, { status: 400 });
   }
+  const hasTitle = Object.prototype.hasOwnProperty.call(body, "title");
+  const nextTitle = typeof body.title === "string" ? body.title.trim() : "";
+  if (hasTitle && (!nextTitle || nextTitle.length > 120)) {
+    return NextResponse.json({ error: "ชื่องานต้องมี 1–120 ตัวอักษร" }, { status: 400 });
+  }
+  const hasTeachingAssignmentId = Object.prototype.hasOwnProperty.call(body, "teachingAssignmentId");
   const rawAssignmentId = body.teachingAssignmentId;
-  if (rawAssignmentId !== null && typeof rawAssignmentId !== "string") {
+  if (hasTeachingAssignmentId && rawAssignmentId !== null && typeof rawAssignmentId !== "string") {
     return NextResponse.json({ error: "รหัสรายวิชาไม่ถูกต้อง" }, { status: 400 });
   }
   const teachingAssignmentId = typeof rawAssignmentId === "string" && rawAssignmentId.trim()
     ? rawAssignmentId.trim()
     : null;
+
+  if (hasTitle && !hasTeachingAssignmentId) {
+    const column = await prisma.gradeColumn.findFirst({
+      where: { id, ownerId },
+      select: { id: true, assignment: { select: { id: true, groupId: true } } },
+    });
+    if (!column) return NextResponse.json({ error: "ไม่พบช่องคะแนนหรือไม่มีสิทธิ์" }, { status: 404 });
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.gradeColumn.update({ where: { id: column.id }, data: { title: nextTitle } });
+        if (column.assignment) {
+          const assignmentWhere = column.assignment.groupId
+            ? { ownerId, groupId: column.assignment.groupId }
+            : { ownerId, id: column.assignment.id };
+          const linkedAssignments = await tx.assignment.findMany({ where: assignmentWhere, select: { id: true } });
+          const assignmentIds = linkedAssignments.map((item) => item.id);
+          await tx.assignment.updateMany({ where: { ownerId, id: { in: assignmentIds } }, data: { title: nextTitle } });
+          if (assignmentIds.length > 1) {
+            await tx.gradeColumn.updateMany({
+              where: { ownerId, assignmentId: { in: assignmentIds } },
+              data: { title: nextTitle },
+            });
+          }
+        }
+      });
+      return NextResponse.json({ id: column.id, title: nextTitle });
+    } catch (error) {
+      console.error("[Gradebook] rename column and linked assignment failed", error);
+      return NextResponse.json({ error: "แก้ไขชื่องานไม่สำเร็จ กรุณาลองใหม่" }, { status: 500 });
+    }
+  }
+  if (!hasTeachingAssignmentId) {
+    return NextResponse.json({ error: "กรุณาระบุรายวิชาที่ต้องการเชื่อม" }, { status: 400 });
+  }
 
   const column = await prisma.gradeColumn.findFirst({
     where: { id, ownerId: ownerId },
@@ -160,49 +200,67 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
   if (unavailable) return unavailable;
 
   const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const ownerId = session?.user?.id;
+  if (!ownerId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await params;
-  const column = await prisma.gradeColumn.findFirst({
-    where: { id, ownerId: session.user.id },
-    select: {
-      id: true,
-      _count: {
-        select: {
-          scores: true,
-          pendingFormScores: true,
-          formResponseReviews: true,
-          destinationColumns: true,
-        },
-      },
-      assignment: {
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const column = await tx.gradeColumn.findFirst({
+        where: { id, ownerId },
         select: {
           id: true,
-          groupId: true,
-          _count: { select: { submissions: true, files: true } },
+          _count: {
+            select: {
+              pendingFormScores: true,
+              formResponseReviews: true,
+              destinationColumns: true,
+            },
+          },
+          scores: { where: { score: { not: null } }, select: { id: true }, take: 1 },
+          assignment: {
+            select: {
+              id: true,
+              groupId: true,
+              _count: { select: { submissions: true, files: true } },
+            },
+          },
         },
-      },
-    },
-  });
-  if (!column) return NextResponse.json({ error: "ไม่พบช่องคะแนน" }, { status: 404 });
+      });
+      if (!column) return { error: "ไม่พบช่องคะแนนหรือไม่มีสิทธิ์เข้าถึง", status: 404 as const };
+      if (column.assignment?.groupId) {
+        return { error: "งานกลุ่มที่เชื่อมหลายห้องไม่สามารถลบแยกเพียงห้องเดียวได้", status: 409 as const };
+      }
+      if (
+        column.scores.length > 0 ||
+        column._count.pendingFormScores > 0 ||
+        column._count.formResponseReviews > 0 ||
+        column._count.destinationColumns > 0 ||
+        Boolean(column.assignment && (
+          column.assignment._count.submissions > 0 ||
+          column.assignment._count.files > 0
+        ))
+      ) {
+        return { error: "ช่องคะแนนนี้มีคะแนนหรือประวัติการส่งงาน/ตรวจคำตอบอยู่ ระบบไม่ลบเพื่อป้องกันข้อมูลสูญหาย", status: 409 as const };
+      }
 
-  if (column.assignment?.groupId) {
-    return NextResponse.json({ error: "งานนี้เป็นงานกลุ่มหลายห้อง จึงไม่สามารถลบจากสมุดคะแนนเพียงห้องเดียวได้" }, { status: 409 });
-  }
-  if (
-    column._count.scores > 0 ||
-    column._count.pendingFormScores > 0 ||
-    column._count.formResponseReviews > 0 ||
-    column._count.destinationColumns > 0 ||
-    (column.assignment && (column.assignment._count.submissions > 0 || column.assignment._count.files > 0))
-  ) {
-    return NextResponse.json({ error: "ช่องคะแนนนี้มีคะแนน ประวัติคำตอบ งานปลายทาง หรือประวัติส่งงานแล้ว ระบบไม่ลบเพื่อรักษาข้อมูล กรุณาปิดงานแทน" }, { status: 409 });
-  }
+      // Keep single-column deletion consistent with the bulk-delete API.
+      // Empty, non-group assignments can be removed atomically with their grade column.
+      if (column.assignment) {
+        await tx.assignment.deleteMany({ where: { id: column.assignment.id, ownerId } });
+      }
+      const deleted = await tx.gradeColumn.deleteMany({ where: { id: column.id, ownerId } });
+      if (deleted.count !== 1) throw new Error("GRADE_COLUMN_DELETE_CONFLICT");
+      return { ok: true as const };
+    }, { isolationLevel: "Serializable" });
 
-  await prisma.$transaction(async (tx) => {
-    if (column.assignment) {
-      await tx.assignment.delete({ where: { id: column.assignment.id } });
+    if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2034") {
+      return NextResponse.json({ error: "ข้อมูลมีการเปลี่ยนแปลงระหว่างลบ กรุณาโหลดข้อมูลใหม่แล้วลองอีกครั้ง" }, { status: 409 });
     }
-    await tx.gradeColumn.delete({ where: { id: column.id } });
-  });
-  return NextResponse.json({ ok: true });
+    console.error("[Gradebook] delete single column failed", error);
+    return NextResponse.json({ error: "ลบช่องคะแนนไม่สำเร็จ กรุณาลองใหม่" }, { status: 500 });
+  }
 }

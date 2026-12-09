@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Download, FileSpreadsheet, Loader2, Plus, RefreshCw, Save, Search, Trash2, Upload, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Check, ChevronDown, ChevronUp, Download, FileSpreadsheet, Loader2, Pencil, Plus, RefreshCw, Save, Search, Trash2, Upload, X } from "lucide-react";
 import { compareByRollNo } from "@/lib/student-sort";
 
 type Period = "MIDTERM" | "AFTER_MIDTERM";
@@ -50,8 +50,17 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
   const [pendingAssignments, setPendingAssignments] = useState<Record<string, string>>({});
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
   const [loadedWidthStorageKey, setLoadedWidthStorageKey] = useState("");
+  const [columnOrder, setColumnOrder] = useState<string[]>([]);
+  const [loadedColumnOrderStorageKey, setLoadedColumnOrderStorageKey] = useState("");
+  const [editingColumnId, setEditingColumnId] = useState<string | null>(null);
+  const [editingColumnTitle, setEditingColumnTitle] = useState("");
+  const [showStickyTaskHeader, setShowStickyTaskHeader] = useState(false);
+  const stickyHeaderSentinelRef = useRef<HTMLDivElement>(null);
+  const stickyHeaderScrollRef = useRef<HTMLDivElement>(null);
+  const gradeTableScrollRef = useRef<HTMLDivElement>(null);
   const [resizingColumn, setResizingColumn] = useState<{ columnId: string; startX: number; startWidth: number } | null>(null);
   const columnWidthStorageKey = `gradebook-column-widths:${classId}:${period}:${subjectFilter}`;
+  const columnOrderStorageKey = `gradebook-column-order:${classId}:${period}:${subjectFilter}`;
   const teachingAssignments = useMemo(() => payload?.teachingAssignments || [], [payload?.teachingAssignments]);
   const allColumns = payload?.columns || [];
   const columns = useMemo(() => {
@@ -111,6 +120,43 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
     }
   }, [columnWidths, loadedWidthStorageKey, columnWidthStorageKey]);
 
+  useEffect(() => {
+    let savedOrder: string[] = [];
+    try {
+      const raw = window.localStorage.getItem(columnOrderStorageKey);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) savedOrder = parsed.filter((id): id is string => typeof id === "string");
+    } catch {
+      savedOrder = [];
+    }
+    setColumnOrder(savedOrder);
+    setLoadedColumnOrderStorageKey(columnOrderStorageKey);
+  }, [columnOrderStorageKey]);
+  useEffect(() => {
+    if (loadedColumnOrderStorageKey !== columnOrderStorageKey) return;
+    try {
+      window.localStorage.setItem(columnOrderStorageKey, JSON.stringify(columnOrder));
+    } catch {
+      // Keep manual ordering available for the current session if storage is unavailable.
+    }
+  }, [columnOrder, loadedColumnOrderStorageKey, columnOrderStorageKey]);
+
+  useEffect(() => {
+    const sentinel = stickyHeaderSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setShowStickyTaskHeader(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    }, { threshold: 0 });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [classId, period, subjectFilter]);
+
+  useEffect(() => {
+    if (showStickyTaskHeader && stickyHeaderScrollRef.current && gradeTableScrollRef.current) {
+      stickyHeaderScrollRef.current.scrollLeft = gradeTableScrollRef.current.scrollLeft;
+    }
+  }, [showStickyTaskHeader]);
+
   const students = payload?.students || [];
   const sortedStudents = useMemo(() => [...students].sort(compareByRollNo), [students]);
   const visibleStudents = useMemo(() => {
@@ -123,7 +169,11 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
     );
   }, [sortedStudents, studentSearch]);
   const matchingStudents = payload?.matchingStudents || sortedStudents.map((student) => ({ ...student, className: payload?.classroom?.name || "" }));
-  const periodColumns = useMemo(() => columns.filter((column) => column.period === period), [columns, period]);
+  const periodColumns = useMemo(() => {
+    const items = columns.filter((column) => column.period === period);
+    const positions = new Map(columnOrder.map((id, index) => [id, index]));
+    return [...items].sort((a, b) => (positions.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (positions.get(b.id) ?? Number.MAX_SAFE_INTEGER));
+  }, [columns, period, columnOrder]);
   const unmatchedFormScores = useMemo(() => columns.flatMap((column) => column.pendingFormScores.map((pending) => ({ column, pending }))), [columns]);
   const scoreAt = (column: Column, studentId: string) => column.scores.find((score) => score.studentId === studentId)?.score ?? null;
   const scoreValue = (column: Column, studentId: string) => {
@@ -162,6 +212,37 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
       await load(classId); setMessage(notice);
     } catch (error) { setMessage(error instanceof Error ? error.message : "เพิ่มช่องคะแนนไม่สำเร็จ"); }
     finally { setBusy(false); }
+  }
+
+  async function updateColumnTitle(column: Column) {
+    const nextTitle = editingColumnTitle.trim();
+    if (!nextTitle) { setMessage("กรุณากรอกชื่องาน"); return; }
+    if (nextTitle.length > 120) { setMessage("ชื่องานต้องไม่เกิน 120 ตัวอักษร"); return; }
+    if (nextTitle === column.title) { setEditingColumnId(null); return; }
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch(`/api/gradebook/columns/${column.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: nextTitle }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.error || "แก้ไขชื่องานไม่สำเร็จ");
+      setEditingColumnId(null);
+      await load(classId);
+      setMessage("แก้ไขชื่องานแล้ว โดยคงคะแนนเดิมไว้");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "แก้ไขชื่องานไม่สำเร็จ");
+    } finally { setBusy(false); }
+  }
+
+  function moveColumn(columnId: string, direction: -1 | 1) {
+    const currentIndex = periodColumns.findIndex((column) => column.id === columnId);
+    const targetIndex = currentIndex + direction;
+    if (currentIndex < 0 || targetIndex < 0 || targetIndex >= periodColumns.length) return;
+    const next = [...periodColumns];
+    [next[currentIndex], next[targetIndex]] = [next[targetIndex], next[currentIndex]];
+    setColumnOrder(next.map((column) => column.id));
   }
 
   async function updateColumnSubject(column: Column, nextAssignmentId: string) {
@@ -409,6 +490,29 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
           {(sourceType === "exam" || sourceType === "google_form") && <label className="grid gap-1 text-xs font-medium">เลือกรายการ<select required className={inputClass} value={sourceId} onChange={(event) => { setSourceId(event.target.value); if (!title) { const selected = sourceType === "exam" ? payload.exams.find((item) => item.id === event.target.value)?.title : payload.googleForms.find((item) => item.id === event.target.value)?.material.title; if (selected) setTitle(selected); } }}><option value="">เลือกรายการ</option>{sourceType === "exam" ? payload.exams.filter((item) => item.classId === classId && !item.gradeColumn).map((item) => <option key={item.id} value={item.id}>{item.title} ({item._count.questions} ข้อ)</option>) : payload.googleForms.filter((item) => !item.gradeColumn).map((item) => <option key={item.id} value={item.id}>{item.material.title}</option>)}</select></label>}
           <div className="flex items-end gap-2"><button disabled={busy || (sourceType !== "exam" && !teachingAssignmentId)} className="inline-flex items-center rounded-lg bg-slate-900 px-3 py-2 text-sm text-white disabled:opacity-50"><Save className="mr-1.5 h-4 w-4" />บันทึกช่อง</button><button type="button" onClick={() => setShowAdd(false)} className="rounded-lg border bg-white px-3 py-2 text-sm">ยกเลิก</button></div>
         </form>}
+        {periodColumns.length > 0 && <div className="border-b border-[#e9e3d7] bg-[#faf9f5] p-4 sm:px-5">
+          <div className="mb-3">
+            <h3 className="text-sm font-semibold text-[#35483a]">จัดการชื่องานและลำดับคอลัมน์</h3>
+            <p className="mt-1 text-xs text-slate-500">เปลี่ยนชื่อหรือใช้ปุ่มลูกศรจัดลำดับงานได้ คะแนนเดิมจะไม่ถูกเปลี่ยนแปลง · ลำดับนี้บันทึกไว้ในเบราว์เซอร์เครื่องนี้</p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {periodColumns.map((column, index) => <div key={column.id} className="flex min-w-0 items-center gap-2 rounded-xl border border-[#e2ddcf] bg-white p-2">
+              {editingColumnId === column.id ? <>
+                <input autoFocus maxLength={120} value={editingColumnTitle} onChange={(event) => setEditingColumnTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void updateColumnTitle(column); if (event.key === "Escape") setEditingColumnId(null); }} className="min-w-0 flex-1 rounded-lg border border-[#c9d4c8] px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-[#78927d]/20" aria-label={`แก้ไขชื่องาน ${column.title}`} />
+                <button type="button" onClick={() => void updateColumnTitle(column)} disabled={busy} title="บันทึกชื่อ" className="rounded-lg p-2 text-emerald-700 hover:bg-emerald-50 disabled:opacity-40"><Check className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setEditingColumnId(null)} title="ยกเลิก" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+              </> : <>
+                <span className="w-6 shrink-0 text-center text-xs tabular-nums text-slate-400">{index + 1}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-[#303832]" title={column.title}>{column.title}</span>
+                <button type="button" onClick={() => { setEditingColumnId(column.id); setEditingColumnTitle(column.title); }} disabled={busy} title={`แก้ไขชื่อ ${column.title}`} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-[#425a49] disabled:opacity-40"><Pencil className="h-4 w-4" /></button>
+                <div className="flex shrink-0">
+                  <button type="button" onClick={() => moveColumn(column.id, -1)} disabled={busy || index === 0} title="เลื่อนงานขึ้น" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-25"><ChevronUp className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => moveColumn(column.id, 1)} disabled={busy || index === periodColumns.length - 1} title="เลื่อนงานลง" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-25"><ChevronDown className="h-4 w-4" /></button>
+                </div>
+              </>}
+            </div>)}
+          </div>
+        </div>}
         {!students.length ? <div className="p-8 text-center text-sm text-slate-500">ห้องนี้ยังไม่มีรายชื่อนักเรียน <Link className="underline" href="/dashboard/classes">เพิ่มรายชื่อนักเรียน</Link></div> : <>
         <div className="flex flex-col gap-2 border-t border-[#e9e3d7] bg-[#faf9f5] p-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div><label htmlFor="gradebook-student-search" className="block text-sm font-semibold text-[#35483a]">ค้นหานักเรียน</label><p className="mt-0.5 text-xs text-slate-500">ค้นหาจากชื่อ เลขที่ หรือรหัสนักเรียน</p></div>
@@ -457,7 +561,26 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
           ))}
         </div>
         <p className="hidden px-3 pt-3 text-[11px] text-slate-500 lg:block">ลากขอบด้านขวาของหัวคอลัมน์คะแนนเพื่อปรับความกว้าง ระบบจะจำขนาดแยกตามห้อง ช่วงคะแนน และรายวิชา</p>
-        <div className="hidden max-w-full overflow-x-auto overscroll-x-contain lg:block"><table className="min-w-max border-separate border-spacing-0 text-left text-sm"><thead><tr className="bg-slate-50 text-xs text-slate-600"><th className="sticky left-0 z-20 w-14 min-w-14 max-w-14 bg-slate-50 p-3">เลขที่</th><th className="sticky left-14 z-20 w-48 min-w-48 max-w-48 bg-slate-50 p-3">นักเรียน</th>{periodColumns.map((column) => <th key={column.id} style={{ width: columnWidths[column.id] ?? 160, minWidth: 112, maxWidth: 420 }} className="relative border-l p-3"><div className="flex items-start justify-between gap-2"><label className="flex items-center gap-2"><input type="checkbox" className="!w-4 !min-w-4 !p-0 !m-0 shrink-0" checked={selectedColumns.includes(column.id)} onChange={(event) => setSelectedColumns((current) => event.target.checked ? [...new Set([...current, column.id])] : current.filter((id) => id !== column.id))} aria-label={`เลือกช่องคะแนน ${column.title}`} /><span>{column.title}</span></label><button title="ลบช่องคะแนน" onClick={() => void deleteColumn(column)} className="text-slate-400 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button></div>
+        <div ref={stickyHeaderSentinelRef} aria-hidden="true" className="hidden h-px lg:block" />
+        {showStickyTaskHeader && <div
+          ref={stickyHeaderScrollRef}
+          className="sticky top-0 z-40 hidden max-w-full overflow-x-auto overscroll-x-contain border-y border-[#d8dfd5] bg-white shadow-md lg:block"
+          onScroll={(event) => {
+            const table = gradeTableScrollRef.current;
+            if (table && table.scrollLeft !== event.currentTarget.scrollLeft) table.scrollLeft = event.currentTarget.scrollLeft;
+          }}
+          aria-label="หัวตารางชื่องาน"
+        >
+          <div className="flex min-w-max text-xs font-semibold text-[#35483a]">
+            <div className="sticky left-0 z-10 flex w-14 min-w-14 items-center border-r bg-[#f5f7f3] px-3 py-3">เลขที่</div>
+            <div className="sticky left-14 z-10 flex w-48 min-w-48 items-center border-r bg-[#f5f7f3] px-3 py-3">นักเรียน</div>
+            {periodColumns.map((column) => <div key={column.id} style={{ width: columnWidths[column.id] ?? 160, minWidth: 112, maxWidth: 420 }} className="flex shrink-0 items-center border-r bg-white px-3 py-3" title={column.title}>{column.title}</div>)}
+          </div>
+        </div>}
+        <div ref={gradeTableScrollRef} onScroll={(event) => {
+          const sticky = stickyHeaderScrollRef.current;
+          if (sticky && sticky.scrollLeft !== event.currentTarget.scrollLeft) sticky.scrollLeft = event.currentTarget.scrollLeft;
+        }} className="hidden max-w-full overflow-x-auto overscroll-x-contain lg:block"><table className="min-w-max border-separate border-spacing-0 text-left text-sm"><thead><tr className="bg-slate-50 text-xs text-slate-600"><th className="sticky left-0 z-20 w-14 min-w-14 max-w-14 bg-slate-50 p-3">เลขที่</th><th className="sticky left-14 z-20 w-48 min-w-48 max-w-48 bg-slate-50 p-3">นักเรียน</th>{periodColumns.map((column) => <th key={column.id} style={{ width: columnWidths[column.id] ?? 160, minWidth: 112, maxWidth: 420 }} className="relative border-l p-3"><div className="flex items-start justify-between gap-2"><label className="flex items-center gap-2"><input type="checkbox" className="!w-4 !min-w-4 !p-0 !m-0 shrink-0" checked={selectedColumns.includes(column.id)} onChange={(event) => setSelectedColumns((current) => event.target.checked ? [...new Set([...current, column.id])] : current.filter((id) => id !== column.id))} aria-label={`เลือกช่องคะแนน ${column.title}`} /><span>{column.title}</span></label><button title="ลบช่องคะแนน" onClick={() => void deleteColumn(column)} className="text-slate-400 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button></div>
                   <select aria-label={"รายวิชาของ " + column.title} className="mt-2 w-full rounded-lg border border-[#ddd7c9] bg-white px-2 py-1.5 text-[11px] font-normal" value={column.teachingAssignment?.id || ""} onChange={(event) => void updateColumnSubject(column, event.target.value)} disabled={busy || !teachingAssignments.length}>
                     <option value="">ยังไม่ผูกกับรายวิชา</option>
                     {teachingAssignments.map((item) => <option key={item.id} value={item.id}>{item.subject.code} · {item.subject.name}</option>)}

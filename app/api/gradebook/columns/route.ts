@@ -4,8 +4,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const hasProtectedData = (column: {
+  scores: { id: string }[];
   _count: {
-    scores: number;
     pendingFormScores: number;
     formResponseReviews: number;
     destinationColumns: number;
@@ -15,7 +15,7 @@ const hasProtectedData = (column: {
     _count: { submissions: number; files: number };
   } | null;
 }) =>
-  column._count.scores > 0 ||
+  column.scores.length > 0 ||
   column._count.pendingFormScores > 0 ||
   column._count.formResponseReviews > 0 ||
   column._count.destinationColumns > 0 ||
@@ -44,12 +44,12 @@ export async function DELETE(request: Request) {
           id: true,
           _count: {
             select: {
-              scores: true,
               pendingFormScores: true,
               formResponseReviews: true,
               destinationColumns: true,
             },
           },
+          scores: { where: { score: { not: null } }, select: { id: true }, take: 1 },
           assignment: {
             select: {
               id: true,
