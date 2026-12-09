@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -55,6 +55,7 @@ const fieldClass =
 const labelClass = "mb-2.5 block pl-1 text-[10px] font-black uppercase tracking-widest text-[#888888]";
 
 export function AssignmentManager({ initialClassId = "" }: { initialClassId?: string }) {
+  const initialClassContextRef = useRef(initialClassId);
   const [teachingAssignments, setTeachingAssignments] = useState<TeachingAssignment[]>([]);
   const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
   const [assignmentRoomFilter, setAssignmentRoomFilter] = useState(initialClassId);
@@ -94,17 +95,19 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
       const defaultCourse = initialClassId
         ? roomCourses.find((course) => course.classroom.id === initialClassId) ?? roomCourses[0]
         : roomCourses[0];
+      const roomContextChanged = initialClassContextRef.current !== initialClassId;
+      initialClassContextRef.current = initialClassId;
 
       setTeachingAssignments(roomCourses);
       setAssignments(tasks);
       setTeachingAssignmentId((current) =>
-        roomCourses.some((course) => course.id === current)
+        !roomContextChanged && roomCourses.some((course) => course.id === current)
           ? current
           : defaultCourse?.id ?? ""
       );
       setTargetTeachingAssignmentIds((current) => {
         const validTargets = current.filter((id) => roomCourses.some((course) => course.id === id));
-        return validTargets.length > 0
+        return !roomContextChanged && validTargets.length > 0
           ? validTargets
           : defaultCourse
             ? [defaultCourse.id]
