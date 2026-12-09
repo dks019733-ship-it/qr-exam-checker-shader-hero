@@ -71,6 +71,7 @@ const ALLOWED_DYNAMIC_ROUTES = [
 
 function safeLocalRoute(value: unknown): string {
   if (typeof value !== "string" || value.length > 500 || !value.startsWith("/") || value.startsWith("//")) return "/";
+  if (value === "/?section=tools") return value;
   if (ALLOWED_APP_ROUTES.has(value) || ALLOWED_DYNAMIC_ROUTES.some((pattern) => pattern.test(value))) return value;
   const queryRoute = value.match(/^(\/dashboard\/(?:classes|attendance|assignments|gradebook))\?classId=([A-Za-z0-9_-]{1,128})$/);
   if (queryRoute) return `${queryRoute[1]}?classId=${encodeURIComponent(queryRoute[2])}`;
@@ -88,6 +89,7 @@ export function HomepageWorkspace({
   const formRef = useRef<HTMLFormElement>(null);
   const redirectRef = useRef<HTMLInputElement>(null);
   const initializedRef = useRef(false);
+  const toolsLandingSentRef = useRef(false);
   const [announcement, setAnnouncement] = useState<HomepageAnnouncement>({
     active: true,
     message: "งานของครู · ระบบพร้อมใช้งาน",
@@ -188,6 +190,8 @@ export function HomepageWorkspace({
       // Use default brightness when storage is unavailable.
     }
     document.documentElement.classList.toggle("dark", dark);
+    const shouldScrollToTools = !toolsLandingSentRef.current && new URLSearchParams(window.location.search).get("section") === "tools";
+    if (shouldScrollToTools) toolsLandingSentRef.current = true;
     initializedRef.current = true;
     frameRef.current?.contentWindow?.postMessage({
       type: "ngankhongkhru-init",
@@ -198,6 +202,7 @@ export function HomepageWorkspace({
       brightness,
       workspaceLoaded: signedIn && workspaceLoaded,
       folders: workspaceFolders,
+      scrollToTools: shouldScrollToTools,
     }, "*");
   }, [signedIn, availability, announcement, accountTheme, workspaceFolders, workspaceLoaded]);
 
