@@ -485,3 +485,24 @@ button, a { -webkit-tap-highlight-color: transparent; }
 #teacher-workspace.dark .ai-materials-page [class*="shadow-"] {
   --tw-shadow-color: rgb(0 0 0 / .32);
 }
+
+
+/* Keep the AI document builder readable when account dark mode is active.
+   The preview blueprint uses a gradient utility rather than a solid bg class. */
+#teacher-workspace.dark .ai-materials-page [class*="bg-gradient-to-"] {
+  background-image: linear-gradient(135deg, #14291e, #193526) !important;
+  color: #e8f2eb !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="from-[#"],
+#teacher-workspace.dark .ai-materials-page [class*="to-[#"] {
+  --tw-gradient-from: #14291e var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: #193526 var(--tw-gradient-to-position) !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="text-[#"] {
+  color: #dce9e0 !important;
+}
+#teacher-workspace.dark .ai-materials-page [class*="bg-white/"],
+#teacher-workspace.dark .ai-materials-page [class~="bg-white"] {
+  background-color: #13291e !important;
+  color: #e8f2eb !important;
+}
