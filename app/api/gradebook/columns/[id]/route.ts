@@ -200,49 +200,67 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
   if (unavailable) return unavailable;
 
   const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const ownerId = session?.user?.id;
+  if (!ownerId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await params;
-  const column = await prisma.gradeColumn.findFirst({
-    where: { id, ownerId: session.user.id },
-    select: {
-      id: true,
-      _count: {
-        select: {
-          scores: true,
-          pendingFormScores: true,
-          formResponseReviews: true,
-          destinationColumns: true,
-        },
-      },
-      assignment: {
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const column = await tx.gradeColumn.findFirst({
+        where: { id, ownerId },
         select: {
           id: true,
-          groupId: true,
-          _count: { select: { submissions: true, files: true } },
+          _count: {
+            select: {
+              scores: true,
+              pendingFormScores: true,
+              formResponseReviews: true,
+              destinationColumns: true,
+            },
+          },
+          assignment: {
+            select: {
+              id: true,
+              groupId: true,
+              _count: { select: { submissions: true, files: true } },
+            },
+          },
         },
-      },
-    },
-  });
-  if (!column) return NextResponse.json({ error: "ไม่พบช่องคะแนน" }, { status: 404 });
+      });
+      if (!column) return { error: "ไม่พบช่องคะแนนหรือไม่มีสิทธิ์เข้าถึง", status: 404 as const };
+      if (column.assignment?.groupId) {
+        return { error: "งานกลุ่มที่เชื่อมหลายห้องไม่สามารถลบแยกเพียงห้องเดียวได้", status: 409 as const };
+      }
+      if (
+        column._count.scores > 0 ||
+        column._count.pendingFormScores > 0 ||
+        column._count.formResponseReviews > 0 ||
+        column._count.destinationColumns > 0 ||
+        Boolean(column.assignment && (
+          column.assignment._count.submissions > 0 ||
+          column.assignment._count.files > 0
+        ))
+      ) {
+        return { error: "ช่องคะแนนนี้มีคะแนนหรือประวัติการส่งงาน/ตรวจคำตอบอยู่ ระบบไม่ลบเพื่อป้องกันข้อมูลสูญหาย", status: 409 as const };
+      }
 
-  if (column.assignment?.groupId) {
-    return NextResponse.json({ error: "งานนี้เป็นงานกลุ่มหลายห้อง จึงไม่สามารถลบจากสมุดคะแนนเพียงห้องเดียวได้" }, { status: 409 });
-  }
-  if (
-    column._count.scores > 0 ||
-    column._count.pendingFormScores > 0 ||
-    column._count.formResponseReviews > 0 ||
-    column._count.destinationColumns > 0 ||
-    (column.assignment && (column.assignment._count.submissions > 0 || column.assignment._count.files > 0))
-  ) {
-    return NextResponse.json({ error: "ช่องคะแนนนี้มีคะแนน ประวัติคำตอบ งานปลายทาง หรือประวัติส่งงานแล้ว ระบบไม่ลบเพื่อรักษาข้อมูล กรุณาปิดงานแทน" }, { status: 409 });
-  }
+      // Keep single-column deletion consistent with the bulk-delete API.
+      // Empty, non-group assignments can be removed atomically with their grade column.
+      if (column.assignment) {
+        await tx.assignment.deleteMany({ where: { id: column.assignment.id, ownerId } });
+      }
+      const deleted = await tx.gradeColumn.deleteMany({ where: { id: column.id, ownerId } });
+      if (deleted.count !== 1) throw new Error("GRADE_COLUMN_DELETE_CONFLICT");
+      return { ok: true as const };
+    }, { isolationLevel: "Serializable" });
 
-  await prisma.$transaction(async (tx) => {
-    if (column.assignment) {
-      await tx.assignment.delete({ where: { id: column.assignment.id } });
+    if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2034") {
+      return NextResponse.json({ error: "ข้อมูลมีการเปลี่ยนแปลงระหว่างลบ กรุณาโหลดข้อมูลใหม่แล้วลองอีกครั้ง" }, { status: 409 });
     }
-    await tx.gradeColumn.delete({ where: { id: column.id } });
-  });
-  return NextResponse.json({ ok: true });
+    console.error("[Gradebook] delete single column failed", error);
+    return NextResponse.json({ error: "ลบช่องคะแนนไม่สำเร็จ กรุณาลองใหม่" }, { status: 500 });
+  }
 }
