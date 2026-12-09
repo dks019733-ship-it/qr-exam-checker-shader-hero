@@ -30,7 +30,8 @@ export async function DELETE(request: Request) {
   if (unavailable) return unavailable;
 
   const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const ownerId = session?.user?.id;
+  if (!ownerId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await request.json().catch(() => null);
   const ids = Array.isArray(body?.ids) ? [...new Set(body.ids.filter((id: unknown) => typeof id === "string" && id.length <= 100))] as string[] : [];
   if (!ids.length || ids.length > 100) return NextResponse.json({ error: "เลือกช่องคะแนน 1–100 ช่องก่อนลบ" }, { status: 400 });
@@ -38,7 +39,7 @@ export async function DELETE(request: Request) {
   try {
     const result = await prisma.$transaction(async (tx) => {
       const columns = await tx.gradeColumn.findMany({
-        where: { id: { in: ids }, ownerId: session.user.id },
+        where: { id: { in: ids }, ownerId },
         select: {
           id: true,
           _count: {
@@ -74,11 +75,11 @@ export async function DELETE(request: Request) {
       const assignmentIds = columns.flatMap((column) => column.assignment ? [column.assignment.id] : []);
       if (assignmentIds.length) {
         await tx.assignment.deleteMany({
-          where: { id: { in: assignmentIds }, ownerId: session.user.id },
+          where: { id: { in: assignmentIds }, ownerId },
         });
       }
       const deleted = await tx.gradeColumn.deleteMany({
-        where: { id: { in: ids }, ownerId: session.user.id },
+        where: { id: { in: ids }, ownerId },
       });
       return { deleted: deleted.count };
     }, { isolationLevel: "Serializable" });
