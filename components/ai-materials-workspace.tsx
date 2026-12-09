@@ -204,7 +204,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
   }
 
   return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-[#f5f7f3] px-4 py-5 text-[#17271b] sm:px-6 sm:py-8 lg:px-8">
+    <main className="ai-materials-page relative isolate min-h-screen overflow-hidden bg-[#f5f7f3] px-4 py-5 text-[#17271b] sm:px-6 sm:py-8 lg:px-8">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 opacity-70"
