@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { notifyThemePreference, subscribeThemePreference } from "@/lib/theme-preference";
 import {
   ArrowUpRight, BookOpen, CalendarCheck, ClipboardList, FileCheck2, FileSpreadsheet, NotebookPen,
   GraduationCap, Home, Menu, PanelLeftClose, PanelLeftOpen,
@@ -54,13 +55,10 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     setSidebarCollapsed(window.localStorage.getItem("teacher-sidebar-collapsed") === "true");
     if (document.documentElement.classList.contains("dark")) setTheme("dark");
     let active = true;
-    const syncTheme = (event: Event) => {
-      const detail = (event as CustomEvent<{ theme?: "light" | "dark" }>).detail;
-      if (detail?.theme !== "light" && detail?.theme !== "dark") return;
-      setTheme(detail.theme);
-      document.documentElement.classList.toggle("dark", detail.theme === "dark");
-    };
-    window.addEventListener("teacher-theme-change", syncTheme);
+    const unsubscribeTheme = subscribeThemePreference((next) => {
+      setTheme(next);
+      document.documentElement.classList.toggle("dark", next === "dark");
+    });
     fetch("/api/homepage/workspace?themeOnly=1", { cache: "no-store", credentials: "same-origin" })
       .then((response) => response.ok ? response.json() : null)
       .then((data) => {
@@ -71,7 +69,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         }
       })
       .catch(() => undefined);
-    return () => { active = false; window.removeEventListener("teacher-theme-change", syncTheme); };
+    return () => { active = false; unsubscribeTheme(); };
   }, []);
 
   function toggleSidebar() {
@@ -96,7 +94,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       });
       if (!response.ok) throw new Error("บันทึกโหมดสีไม่สำเร็จ");
       document.documentElement.classList.toggle("dark", next === "dark");
-      window.dispatchEvent(new CustomEvent("teacher-theme-change", { detail: { theme: next } }));
+      notifyThemePreference(next);
     } catch {
       setTheme(previous);
       document.documentElement.classList.toggle("dark", previous === "dark");
