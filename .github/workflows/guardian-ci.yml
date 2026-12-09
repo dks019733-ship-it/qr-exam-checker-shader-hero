@@ -122,5 +122,8 @@ jobs:
       - name: Supabase Storage URL regression tests
         run: npm run test:storage
 
+      - name: SGS transfer matching tests
+        run: npm run test:sgs-transfer
+
       - name: Production build
         run: npm run build
