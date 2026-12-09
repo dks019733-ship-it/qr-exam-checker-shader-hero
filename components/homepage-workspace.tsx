@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { notifyThemePreference, subscribeThemePreference } from "@/lib/theme-preference";
+import { notifyThemePreference, readCachedThemePreference, subscribeThemePreference } from "@/lib/theme-preference";
 
 type HomepageAnnouncement = { active: boolean; message: string };
 type WorkspaceFolderItem = { name: string; meta?: string; href?: string };
@@ -95,7 +95,7 @@ export function HomepageWorkspace({
     active: true,
     message: "งานของครู · ระบบพร้อมใช้งาน",
   });
-  const [accountTheme, setAccountTheme] = useState<ThemePreference>("light");
+  const [accountTheme, setAccountTheme] = useState<ThemePreference>(() => readCachedThemePreference() ?? "light");
   const [workspaceFolders, setWorkspaceFolders] = useState<WorkspaceFolderData>({});
   const [workspaceLoaded, setWorkspaceLoaded] = useState(false);
 
@@ -107,6 +107,12 @@ export function HomepageWorkspace({
       setWorkspaceFolders({});
       setWorkspaceLoaded(false);
       return;
+    }
+
+    const cachedTheme = readCachedThemePreference();
+    if (cachedTheme) {
+      setAccountTheme(cachedTheme);
+      document.documentElement.classList.toggle("dark", cachedTheme === "dark");
     }
 
     const loadWorkspace = async () => {
@@ -129,8 +135,9 @@ export function HomepageWorkspace({
       } catch {
         if (cancelled) return;
         // Fail closed: do not show demo records in an authenticated account.
-        setAccountTheme("light");
-        document.documentElement.classList.remove("dark");
+        const cachedTheme = readCachedThemePreference() ?? "light";
+        setAccountTheme(cachedTheme);
+        document.documentElement.classList.toggle("dark", cachedTheme === "dark");
         setWorkspaceFolders({});
         setWorkspaceLoaded(true);
       }
