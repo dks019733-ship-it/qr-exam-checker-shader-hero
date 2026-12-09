@@ -151,6 +151,12 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
     return () => observer.disconnect();
   }, [classId, period, subjectFilter]);
 
+  useEffect(() => {
+    if (showStickyTaskHeader && stickyHeaderScrollRef.current && gradeTableScrollRef.current) {
+      stickyHeaderScrollRef.current.scrollLeft = gradeTableScrollRef.current.scrollLeft;
+    }
+  }, [showStickyTaskHeader]);
+
   const students = payload?.students || [];
   const sortedStudents = useMemo(() => [...students].sort(compareByRollNo), [students]);
   const visibleStudents = useMemo(() => {
