@@ -373,8 +373,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
   background-color: #382d18 !important;
   color: #f7dfaa !important;
 }
-#teacher-workspace.dark .gradebook-page [class*="text-amber-9"] {
+#teacher-workspace.dark .gradebook-page [class*="text-amber-"] {
   color: #f7dfaa !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="text-blue-"] {
+  color: #93c5fd !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="text-emerald-"] {
+  color: #9be7b4 !important;
 }
 #teacher-workspace.dark .gradebook-page [class*="text-red-"] {
   color: #ffb8b8 !important;
