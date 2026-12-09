@@ -25,7 +25,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
   const hasTeachingAssignmentId = Object.prototype.hasOwnProperty.call(body, "teachingAssignmentId");
   const rawAssignmentId = body.teachingAssignmentId;
-  if (rawAssignmentId !== null && typeof rawAssignmentId !== "string") {
+  if (hasTeachingAssignmentId && rawAssignmentId !== null && typeof rawAssignmentId !== "string") {
     return NextResponse.json({ error: "รหัสรายวิชาไม่ถูกต้อง" }, { status: 400 });
   }
   const teachingAssignmentId = typeof rawAssignmentId === "string" && rawAssignmentId.trim()
