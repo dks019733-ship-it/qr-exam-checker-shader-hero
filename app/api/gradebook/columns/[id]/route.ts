@@ -212,12 +212,12 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
           id: true,
           _count: {
             select: {
-              scores: true,
               pendingFormScores: true,
               formResponseReviews: true,
               destinationColumns: true,
             },
           },
+          scores: { where: { score: { not: null } }, select: { id: true }, take: 1 },
           assignment: {
             select: {
               id: true,
@@ -232,7 +232,7 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
         return { error: "งานกลุ่มที่เชื่อมหลายห้องไม่สามารถลบแยกเพียงห้องเดียวได้", status: 409 as const };
       }
       if (
-        column._count.scores > 0 ||
+        column.scores.length > 0 ||
         column._count.pendingFormScores > 0 ||
         column._count.formResponseReviews > 0 ||
         column._count.destinationColumns > 0 ||
