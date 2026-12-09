@@ -340,3 +340,61 @@ button, a { -webkit-tap-highlight-color: transparent; }
   outline: 2px solid #8bd5a7;
   outline-offset: 2px;
 }
+
+
+/* Online gradebook: keep its own paper palette in light mode and map every
+   pale paper surface to readable, layered green surfaces in account dark mode. */
+#teacher-workspace .gradebook-page {
+  background-color: #f3f1e9;
+  color: #303832;
+}
+#teacher-workspace.dark main.gradebook-page {
+  background-color: #091a12 !important;
+  color: #e8f2eb !important;
+}
+#teacher-workspace.dark .gradebook-page header,
+#teacher-workspace.dark .gradebook-page section,
+#teacher-workspace.dark .gradebook-page article,
+#teacher-workspace.dark .gradebook-page [class~="bg-white"],
+#teacher-workspace.dark .gradebook-page [class*="bg-[#f"] {
+  background-color: #13291e !important;
+  color: #e8f2eb !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="bg-[#f4"],
+#teacher-workspace.dark .gradebook-page [class*="bg-[#fc"],
+#teacher-workspace.dark .gradebook-page [class*="bg-[#fa"] {
+  background-color: #193526 !important;
+}
+#teacher-workspace.dark .gradebook-page [class~="bg-slate-50"],
+#teacher-workspace.dark .gradebook-page [class~="bg-slate-100"] {
+  background-color: #172e22 !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="bg-amber-50"] {
+  background-color: #382d18 !important;
+  color: #f7dfaa !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="text-amber-9"] {
+  color: #f7dfaa !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="text-red-"] {
+  color: #ffb8b8 !important;
+}
+#teacher-workspace.dark .gradebook-page [class*="border-[#"],
+#teacher-workspace.dark .gradebook-page [class*="border-slate-"],
+#teacher-workspace.dark .gradebook-page [class*="border-amber-"] {
+  border-color: #365443 !important;
+}
+#teacher-workspace.dark .gradebook-page input,
+#teacher-workspace.dark .gradebook-page select,
+#teacher-workspace.dark .gradebook-page textarea {
+  background-color: #0d2117 !important;
+  color: #f0f6f2 !important;
+  border-color: #456b54 !important;
+}
+#teacher-workspace.dark .gradebook-page input::placeholder {
+  color: #a9c0b1 !important;
+  opacity: 1;
+}
+#teacher-workspace.dark .gradebook-page [class*="hover:bg-slate-"]:hover {
+  background-color: #1b3828 !important;
+}
