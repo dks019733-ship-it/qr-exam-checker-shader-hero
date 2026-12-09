@@ -149,7 +149,7 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
     }, { threshold: 0 });
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [classId, period, subjectFilter, visibleStudents.length]);
+  }, [classId, period, subjectFilter]);
 
   const students = payload?.students || [];
   const sortedStudents = useMemo(() => [...students].sort(compareByRollNo), [students]);
