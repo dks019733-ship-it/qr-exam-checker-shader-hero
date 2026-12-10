@@ -506,3 +506,38 @@ button, a { -webkit-tap-highlight-color: transparent; }
   background-color: #13291e !important;
   color: #e8f2eb !important;
 }
+
+
+/* Student portal: keep the login usable when mobile in-app browsers open
+   the software keyboard. Avoid clipping the page to the reduced visual viewport. */
+.student-portal-root {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+@media (max-width: 639px) {
+  .student-portal-root {
+    justify-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 1rem;
+  }
+
+  .student-portal-root > header {
+    padding-bottom: 0;
+  }
+
+  .student-portal-root > main {
+    width: 100%;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-top: .5rem;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .student-portal-root .student-login-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
