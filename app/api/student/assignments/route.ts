@@ -26,8 +26,22 @@ export async function GET() {
       classId: student.classId,
       status: "PUBLISHED",
     },
-    include: {
-      teachingAssignment: { include: { subject: { select: { code: true, name: true } }, owner: { select: { name: true } } } },
+    select: {
+      id: true,
+      groupId: true,
+      title: true,
+      description: true,
+      mode: true,
+      dueAt: true,
+      maxScore: true,
+      googleFormUrl: true,
+      resourceUrl: true,
+      teachingAssignment: {
+        select: {
+          subject: { select: { code: true, name: true } },
+          owner: { select: { name: true } },
+        },
+      },
       files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true } },
       gradeColumn: {
         select: {
@@ -44,6 +58,7 @@ export async function GET() {
       },
       submissions: {
         where: { studentId: student.id },
+        take: 1,
         select: {
           id: true,
           status: true,
