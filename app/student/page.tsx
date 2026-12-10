@@ -405,7 +405,7 @@ export default function StudentPortalPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f6f2] text-[#243027] font-sans selection:bg-[#d9e7d4] selection:text-[#243027] flex flex-col justify-between p-4 sm:p-6 lg:p-8 relative student-portal-root">
+    <div className="min-h-screen bg-[#f4f6f2] text-[#243027] font-sans selection:bg-[#d9e7d4] selection:text-[#243027] flex flex-col justify-between p-4 sm:p-6 lg:p-8 relative student-portal-root sm:overflow-hidden">
       {/* Background ambient mesh glow */}
       <div className="hidden sm:block absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-br from-[#D3E4CD]/50 via-[#ADC2A9]/20 to-transparent rounded-full blur-3xl -translate-y-1/3 translate-x-1/4 pointer-events-none" />
       <div className="hidden sm:block absolute bottom-0 left-0 w-[550px] h-[550px] bg-gradient-to-tr from-[#ADC2A9]/30 via-[#D3E4CD]/20 to-transparent rounded-full blur-3xl translate-y-1/3 -translate-x-1/4 pointer-events-none" />
