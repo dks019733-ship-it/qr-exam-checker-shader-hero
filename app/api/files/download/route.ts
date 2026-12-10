@@ -27,8 +27,16 @@ export async function GET(request: Request) {
     const isTeacher = teacherSession?.user?.id === file.assignment.ownerId;
     const student = payload?.studentId ? await prisma.student.findFirst({ where: { id: payload.studentId, classId: file.assignment.classId, isActive: true }, select: { id: true } }) : null;
     if (!isTeacher && !(student && file.assignment.status === "PUBLISHED")) return NextResponse.json({ error: "ไม่มีสิทธิ์เข้าถึงไฟล์นี้" }, { status: 403 });
-    try { return NextResponse.json({ url: await createDownloadUrl(file.objectKey), expiresIn: 180 }); }
-    catch (error) { console.error("[FileDownload] assignment signing failed:", error); return NextResponse.json({ error: "ไม่สามารถเปิดไฟล์ได้" }, { status: 500 }); }
+    try {
+      const url = await createDownloadUrl(file.objectKey);
+      // A direct navigation lets mobile in-app browsers handle the new tab without
+      // waiting for client-side fetch + window.open (which may be blocked as a popup).
+      if (params.get("redirect") === "1") return NextResponse.redirect(url, 302);
+      return NextResponse.json({ url, expiresIn: 180 });
+    } catch (error) {
+      console.error("[FileDownload] assignment signing failed:", error);
+      return NextResponse.json({ error: "ไม่สามารถเปิดไฟล์ได้" }, { status: 500 });
+    }
   }
 
   const file = await prisma.submissionFile.findUnique({
