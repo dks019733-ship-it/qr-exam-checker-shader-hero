@@ -71,19 +71,39 @@ export async function GET() {
       }),
     ]);
 
+    // Build lookup indexes once. The previous per-column find/filter scans made
+    // large classrooms increasingly expensive (columns × teaching assignments).
+    const normalizeSubject = (value: string) => value.trim().toLocaleLowerCase("th-TH");
+    const teachingAssignmentById = new Map(classTeachingAssignments.map((assignment) => [assignment.id, assignment]));
+    const teachingAssignmentsBySubject = new Map<string, Set<(typeof classTeachingAssignments)[number]>>();
+    for (const assignment of classTeachingAssignments) {
+      for (const subjectValue of [assignment.subject.code, assignment.subject.name]) {
+        const key = normalizeSubject(subjectValue);
+        if (!key) continue;
+        const matches = teachingAssignmentsBySubject.get(key) ?? new Set<(typeof classTeachingAssignments)[number]>();
+        matches.add(assignment);
+        teachingAssignmentsBySubject.set(key, matches);
+      }
+    }
+
+    const resolvedTeachingAssignments = new Map<string, (typeof classTeachingAssignments)[number] | null>();
     const resolveTeachingAssignment = (column: (typeof columns)[number]) => {
+      if (resolvedTeachingAssignments.has(column.id)) return resolvedTeachingAssignments.get(column.id) ?? null;
+
       // Only trust links that resolve to an assignment owned by this teacher in this student's classroom.
       const ownedClassAssignment = column.teachingAssignment
-        ? classTeachingAssignments.find((assignment) => assignment.id === column.teachingAssignment?.id)
+        ? teachingAssignmentById.get(column.teachingAssignment.id) ?? null
         : null;
-      if (ownedClassAssignment) return ownedClassAssignment;
-      const legacySubject = (column.exam?.subject || column.googleForm?.material?.subject || "").trim().toLocaleLowerCase("th-TH");
-      if (!legacySubject) return null;
-      const matches = classTeachingAssignments.filter((assignment) =>
-        [assignment.subject.code, assignment.subject.name]
-          .some((value) => value.trim().toLocaleLowerCase("th-TH") === legacySubject),
-      );
-      return matches.length === 1 ? matches[0] : null;
+      if (ownedClassAssignment) {
+        resolvedTeachingAssignments.set(column.id, ownedClassAssignment);
+        return ownedClassAssignment;
+      }
+
+      const legacySubject = normalizeSubject(column.exam?.subject || column.googleForm?.material?.subject || "");
+      const matches = legacySubject ? teachingAssignmentsBySubject.get(legacySubject) : undefined;
+      const resolved = matches?.size === 1 ? Array.from(matches)[0] : null;
+      resolvedTeachingAssignments.set(column.id, resolved);
+      return resolved;
     };
 
     const teacherDefault = student.class.owner?.name || "ครูผู้สอน";
@@ -182,15 +202,10 @@ export async function GET() {
         "วิชาทั่วไป";
       const subjectCode = teachingAssignment?.subject?.code || "";
       const subjectLabel = subjectCode ? `${subjectCode} · ${subjectName}` : subjectName;
-      const legacySubject = (col.exam?.subject || col.googleForm?.material?.subject || "").trim().toLocaleLowerCase("th-TH");
-      const legacyMatches = legacySubject
-        ? classTeachingAssignments.filter((assignment) =>
-            [assignment.subject.code, assignment.subject.name]
-              .some((value) => value.trim().toLocaleLowerCase("th-TH") === legacySubject),
-          )
-        : [];
+      const legacySubject = normalizeSubject(col.exam?.subject || col.googleForm?.material?.subject || "");
+      const legacyMatches = legacySubject ? teachingAssignmentsBySubject.get(legacySubject) : undefined;
       const subjectKey = teachingAssignment?.id
-        || (legacySubject && legacyMatches.length === 0 ? `legacy:${legacySubject}` : `unlinked:${col.id}`);
+        || (legacySubject && (!legacyMatches || legacyMatches.size === 0) ? `legacy:${legacySubject}` : `unlinked:${col.id}`);
 
       const teacherName = teachingAssignment?.owner?.name || teacherDefault;
 
