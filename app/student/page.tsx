@@ -405,10 +405,10 @@ export default function StudentPortalPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f6f2] text-[#243027] font-sans selection:bg-[#d9e7d4] selection:text-[#243027] flex flex-col justify-between p-4 sm:p-6 lg:p-8 relative overflow-hidden">
+    <div className="min-h-screen bg-[#f4f6f2] text-[#243027] font-sans selection:bg-[#d9e7d4] selection:text-[#243027] flex flex-col justify-between p-4 sm:p-6 lg:p-8 relative student-portal-root">
       {/* Background ambient mesh glow */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-br from-[#D3E4CD]/50 via-[#ADC2A9]/20 to-transparent rounded-full blur-3xl -translate-y-1/3 translate-x-1/4 pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[550px] h-[550px] bg-gradient-to-tr from-[#ADC2A9]/30 via-[#D3E4CD]/20 to-transparent rounded-full blur-3xl translate-y-1/3 -translate-x-1/4 pointer-events-none" />
+      <div className="hidden sm:block absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-br from-[#D3E4CD]/50 via-[#ADC2A9]/20 to-transparent rounded-full blur-3xl -translate-y-1/3 translate-x-1/4 pointer-events-none" />
+      <div className="hidden sm:block absolute bottom-0 left-0 w-[550px] h-[550px] bg-gradient-to-tr from-[#ADC2A9]/30 via-[#D3E4CD]/20 to-transparent rounded-full blur-3xl translate-y-1/3 -translate-x-1/4 pointer-events-none" />
 
       {/* Header Bar */}
       <header className="relative z-10 max-w-5xl w-full mx-auto flex items-center justify-between pb-6">
@@ -449,23 +449,23 @@ export default function StudentPortalPage() {
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 my-auto py-4">
+      <main className="relative z-10 my-0 sm:my-auto py-4">
         <AnimatePresence mode="wait">
           {!student ? (
             /* 1. STUDENT LOGIN FORM - ULTRA HIGH-END MINIMAL */
             <motion.div
               key="student-login-form"
-              initial={{ opacity: 0, y: 24, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -24, scale: 0.98 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
               className="max-w-md w-full mx-auto"
             >
-              <div className="bg-white/85 backdrop-blur-2xl border border-white/90 rounded-[3rem] p-8 sm:p-10 shadow-[0_25px_60px_-15px_rgba(153,167,153,0.25)] relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-36 h-36 bg-gradient-to-bl from-[#D3E4CD]/60 to-transparent rounded-full blur-2xl pointer-events-none" />
+              <div className="bg-white/95 sm:bg-white/85 sm:backdrop-blur-2xl border border-white/90 rounded-[3rem] student-login-card p-8 sm:p-10 shadow-[0_25px_60px_-15px_rgba(153,167,153,0.25)] relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-36 h-36 bg-gradient-to-bl from-[#D3E4CD]/60 to-transparent rounded-full blur-2xl pointer-events-none hidden sm:block" />
 
                 <div className="flex justify-center mb-6">
-                  <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[11px] font-black bg-[#D3E4CD]/70 text-[#242e24] border border-[#ADC2A9]/40 shadow-sm backdrop-blur-sm">
+                  <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[11px] font-black bg-[#D3E4CD]/70 text-[#242e24] border border-[#ADC2A9]/40 shadow-sm">
                     <Sparkles className="h-3.5 w-3.5 text-[#5e6e5e]" /> ระบบเช็กงานและคะแนนเก็บนักเรียน
                   </span>
                 </div>
@@ -527,7 +527,7 @@ export default function StudentPortalPage() {
                           <select
                             value={grade}
                             onChange={(e) => setGrade(e.target.value)}
-                            className="w-full appearance-none bg-[#FEF5ED]/90 border border-[#ADC2A9]/40 rounded-2xl px-4 py-3.5 text-xs font-bold text-[#242e24] focus:outline-none focus:border-[#99A799] focus:bg-white transition cursor-pointer shadow-inner"
+                            className="w-full appearance-none bg-[#FEF5ED]/90 border border-[#ADC2A9]/40 rounded-2xl px-4 py-3.5 text-base sm:text-xs font-bold text-[#242e24] focus:outline-none focus:border-[#99A799] focus:bg-white transition cursor-pointer shadow-inner"
                           >
                             <option value="ม.1">มัธยมศึกษาปีที่ 1</option>
                             <option value="ม.2">มัธยมศึกษาปีที่ 2</option>
@@ -543,7 +543,7 @@ export default function StudentPortalPage() {
                           <select
                             value={room}
                             onChange={(e) => setRoom(e.target.value)}
-                            className="w-full appearance-none bg-[#FEF5ED]/90 border border-[#ADC2A9]/40 rounded-2xl px-4 py-3.5 text-xs font-bold text-[#242e24] focus:outline-none focus:border-[#99A799] focus:bg-white transition cursor-pointer shadow-inner"
+                            className="w-full appearance-none bg-[#FEF5ED]/90 border border-[#ADC2A9]/40 rounded-2xl px-4 py-3.5 text-base sm:text-xs font-bold text-[#242e24] focus:outline-none focus:border-[#99A799] focus:bg-white transition cursor-pointer shadow-inner"
                           >
                             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((r) => (
                               <option key={r} value={r}>
@@ -564,10 +564,12 @@ export default function StudentPortalPage() {
                       <input
                         type="text"
                         placeholder="เช่น 12"
+                        inputMode="numeric"
+                        autoComplete="off"
                         value={studentNo}
                         onChange={(e) => setStudentNo(e.target.value)}
                         required
-                        className="w-full bg-[#FEF5ED]/90 border border-[#ADC2A9]/40 rounded-2xl px-4 py-3.5 text-xs text-[#242e24] placeholder-[#99A799]/70 font-semibold focus:outline-none focus:border-[#99A799] focus:bg-white transition shadow-inner"
+                        className="w-full bg-[#FEF5ED]/90 border border-[#ADC2A9]/40 rounded-2xl px-4 py-3.5 text-base sm:text-xs text-[#242e24] placeholder-[#99A799]/70 font-semibold focus:outline-none focus:border-[#99A799] focus:bg-white transition shadow-inner"
                       />
                     </div>
 
@@ -579,10 +581,14 @@ export default function StudentPortalPage() {
                       <input
                         type="text"
                         placeholder="กรอกรหัสประจำตัวนักเรียน (เช่น 12345 หรือ M401001)"
+                        autoComplete="off"
+                        autoCapitalize="off"
+                        autoCorrect="off"
+                        spellCheck={false}
                         value={studentId}
                         onChange={(e) => setStudentId(e.target.value)}
                         required
-                        className="w-full bg-[#FEF5ED]/90 border border-[#ADC2A9]/40 rounded-2xl px-4 py-3.5 text-xs text-[#242e24] placeholder-[#99A799]/70 font-semibold focus:outline-none focus:border-[#99A799] focus:bg-white transition tracking-wider shadow-inner"
+                        className="w-full bg-[#FEF5ED]/90 border border-[#ADC2A9]/40 rounded-2xl px-4 py-3.5 text-base sm:text-xs text-[#242e24] placeholder-[#99A799]/70 font-semibold focus:outline-none focus:border-[#99A799] focus:bg-white transition tracking-wider shadow-inner"
                       />
                     </div>
 
