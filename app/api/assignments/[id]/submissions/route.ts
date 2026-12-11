@@ -13,7 +13,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const assignment = await prisma.assignment.findFirst({
     where: { id, ownerId: session.user.id },
-    select: { id: true, title: true, mode: true, maxScore: true, dueAt: true, classId: true, teachingAssignmentId: true, gradeColumn: { select: { id: true, title: true, period: true, maxScore: true } } },
+    select: { id: true, title: true, mode: true, maxScore: true, dueAt: true, classId: true, teachingAssignmentId: true, worksheetMaterial: { select: { title: true, content: true } }, gradeColumn: { select: { id: true, title: true, period: true, maxScore: true } } },
   });
   if (!assignment) return NextResponse.json({ error: "ไม่พบงานหรือไม่มีสิทธิ์เข้าถึง" }, { status: 404 });
 
@@ -70,6 +70,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     assignment: {
       ...assignment,
       title: assignment.gradeColumn?.title ?? assignment.title,
+      worksheet: assignment.worksheetMaterial ? { title: assignment.worksheetMaterial.title, content: assignment.worksheetMaterial.content } : null,
     },
     unreceivedStudents: students.filter((student) =>
       !receivedStudentIds.has(student.id) && gradeScoreByStudent.get(student.id)?.score == null
@@ -88,6 +89,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
         isLate: Boolean(assignment.dueAt && item.submittedAt > assignment.dueAt),
         score: assignment.gradeColumn ? (gradeScore?.score ?? null) : item.score,
         feedback: item.feedback,
+        response: item.response,
         reviewedAt: item.reviewedAt?.toISOString() ?? null,
         student: item.student,
         files: item.files,
