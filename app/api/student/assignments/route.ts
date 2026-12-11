@@ -74,6 +74,7 @@ export async function GET() {
                 id: null,
                 submittedAt: gradeScore.updatedAt,
                 feedback: "",
+                response: null,
                 files: [],
               }),
               status: "REVIEWED" as const,
@@ -95,6 +96,7 @@ export async function GET() {
                 submittedAt: gradeScore.updatedAt,
                 score: gradeScore.score,
                 feedback: "",
+                response: null,
                 files: [],
               }
             : null;
