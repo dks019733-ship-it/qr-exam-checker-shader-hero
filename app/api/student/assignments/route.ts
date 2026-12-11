@@ -56,6 +56,21 @@ export async function GET() {
           worksheetPdfStatus: true,
           worksheetPdfRevision: true,
           files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true, kind: true, revision: true } },
+          revisions: {
+            orderBy: { revision: "desc" },
+            select: {
+              id: true,
+              revision: true,
+              submittedAt: true,
+              pdfStatus: true,
+              files: {
+                where: { kind: "WORKSHEET_PDF" },
+                orderBy: { revision: "desc" },
+                take: 1,
+                select: { id: true, fileName: true, contentType: true, sizeBytes: true, kind: true, revision: true },
+              },
+            },
+          },
         },
       },
     },
@@ -84,6 +99,7 @@ export async function GET() {
                   files: [],
                   worksheetPdfStatus: "NOT_REQUIRED",
                   worksheetPdfRevision: 0,
+                  revisions: [],
                 }),
                 status: "REVIEWED" as const,
                 score: gradeScore!.score,
@@ -104,6 +120,7 @@ export async function GET() {
                   files: [],
                   worksheetPdfStatus: "NOT_REQUIRED",
                   worksheetPdfRevision: 0,
+                  revisions: [],
                 }
               : null;
       return {
@@ -132,6 +149,7 @@ export async function GET() {
           response: submission.response,
           worksheetPdfStatus: submission.worksheetPdfStatus ?? "NOT_REQUIRED",
           worksheetPdfRevision: submission.worksheetPdfRevision ?? 0,
+          revisions: submission.revisions ?? [],
           files: submission.files,
         } : null,
       };
