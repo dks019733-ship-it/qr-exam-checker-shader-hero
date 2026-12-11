@@ -37,6 +37,7 @@ type AssignmentRow = {
   groupId?: string | null;
   title: string;
   mode: "TEACHER_CHECK" | "SYSTEM_UPLOAD" | "GOOGLE_FORM";
+  worksheetMaterialId?: string | null;
   status: "DRAFT" | "PUBLISHED" | "CLOSED";
   classroom: { name: string };
   teachingAssignment: { id: string; subject: { code: string; name: string } };
@@ -306,8 +307,8 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
     }
   }
 
-  const modeLabel = (value: AssignmentRow["mode"]) =>
-    value === "TEACHER_CHECK" ? "ตรวจกับครู" : value === "SYSTEM_UPLOAD" ? "ส่งในระบบ" : "Google Forms";
+  const modeLabel = (item: AssignmentRow) =>
+    item.worksheetMaterialId ? "ใบงานออนไลน์" : item.mode === "TEACHER_CHECK" ? "ตรวจกับครู" : item.mode === "SYSTEM_UPLOAD" ? "ส่งในระบบ" : "Google Forms";
   const statusLabel = (value: AssignmentRow["status"]) =>
     value === "PUBLISHED" ? "เผยแพร่แล้ว" : value === "CLOSED" ? "ปิดรับแล้ว" : "ฉบับร่าง";
   const assignmentRoomOptions = Array.from(
@@ -550,7 +551,7 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
                           {group.map((entry) => (
                             <span key={entry.id} className="max-w-full whitespace-normal break-words [overflow-wrap:anywhere] rounded-lg border border-[#EAE8E3] bg-[#F9F9F8] px-2.5 py-1 text-[10px] font-bold leading-5 text-[#666666]">{entry.classroom.name}</span>
                           ))}
-                          <span className="rounded-lg bg-[#F4F4F2] px-2.5 py-1 text-[10px] font-bold text-[#666666]">{modeLabel(item.mode)}</span>
+                          <span className="rounded-lg bg-[#F4F4F2] px-2.5 py-1 text-[10px] font-bold text-[#666666]">{modeLabel(item)}</span>
                         </div>
                         <h3 className="break-words text-base font-black leading-6 text-[#1A1A1A] [overflow-wrap:anywhere] transition-colors group-hover:text-[#166534]">{item.gradeColumn?.title || item.title}</h3>
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-[#888888]">
