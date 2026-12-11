@@ -229,18 +229,18 @@ export function AssignmentSubmissionReview({ assignmentId }: { assignmentId: str
                 <div key={student.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#edf0e9] px-3 py-2">
                   <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{student.name}</p><p className="text-[11px] text-[#788174]">เลขที่ {student.rollNo || "—"} · {student.studentNo}</p></div>
                   <div className="flex shrink-0 items-center gap-2">
-                    {gradebook && <>
+                    {!worksheet && gradebook && <>
                       <input aria-label={"คะแนนของ " + student.name} type="number" min="0" max={gradebook.maxScore} step="0.01" value={scoreDrafts[student.id] ?? ""} onChange={(event) => setScoreDrafts((current) => ({ ...current, [student.id]: event.target.value }))} placeholder={"/ " + gradebook.maxScore} className="min-h-9 w-24 rounded-lg border border-[#dfe4d8] px-2 text-center text-xs" />
                       <button type="button" disabled={savingId === "score:" + student.id || !String(scoreDrafts[student.id] ?? "").trim()} onClick={() => void saveStudentScore(student.id, student.name, scoreDrafts[student.id] ?? "")} className="rounded-lg border border-[#dfe4d8] bg-white px-3 py-2 text-[11px] font-bold text-[#4d5f4a] disabled:opacity-50">{savingId === "score:" + student.id ? "กำลังบันทึก" : "บันทึกคะแนน"}</button>
                     </>}
-                    <button type="button" onClick={async () => {
+                    {!worksheet && <button type="button" onClick={async () => {
                       const response = await fetch("/api/assignments/" + assignmentId + "/submissions", {
                         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ studentId: student.id }),
                       });
                       const data = await response.json();
                       if (!response.ok) setError(data.error || "บันทึกการรับงานไม่สำเร็จ");
                       else { setNotice("บันทึกการรับงานของ " + student.name + " แล้ว"); await load(); }
-                    }} className="rounded-lg bg-[#4d5f4a] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#374535]">รับงานแล้ว</button>
+                    }} className="rounded-lg bg-[#4d5f4a] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#374535]">รับงานแล้ว</button>}
                   </div>
                 </div>
               ))}
