@@ -131,22 +131,27 @@ function drawWorksheetPdf(input: SnapshotInput, pdf: PDFDocument, regular: PDFFo
     indent?: number;
     lineHeight?: number;
   } = {}) => {
-    const text = value.normalize("NFC").trim();
+    const text = value.normalize("NFC").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim();
     if (!text) return;
     const size = options.size ?? BODY_SIZE;
     const font = options.bold ? bold : regular;
     const lineHeight = options.lineHeight ?? size * 1.22;
     y -= options.before ?? 0;
     const maxWidth = contentWidth - (options.indent ?? 0);
-    const lines = wrapThaiText(text, font, size, maxWidth);
-    for (const line of lines) {
-      if (y - lineHeight < PAGE_MARGIN) newPage();
-      const textWidth = font.widthOfTextAtSize(line, size);
-      const x = options.align === "center"
-        ? PAGE_MARGIN + Math.max(0, (contentWidth - textWidth) / 2)
-        : PAGE_MARGIN + (options.indent ?? 0);
-      page.drawText(line, { x, y: y - lineHeight, size, font, color: rgb(0, 0, 0) });
-      y -= lineHeight;
+    const logicalLines = text.split(/\r?\n/);
+    for (const logicalLine of logicalLines) {
+      const lines = wrapThaiText(logicalLine, font, size, maxWidth);
+      for (const line of lines) {
+        if (y - lineHeight < PAGE_MARGIN) newPage();
+        if (line) {
+          const textWidth = font.widthOfTextAtSize(line, size);
+          const x = options.align === "center"
+            ? PAGE_MARGIN + Math.max(0, (contentWidth - textWidth) / 2)
+            : PAGE_MARGIN + (options.indent ?? 0);
+          page.drawText(line, { x, y: y - lineHeight, size, font, color: rgb(0, 0, 0) });
+        }
+        y -= lineHeight;
+      }
     }
     y -= options.after ?? 0;
   };
