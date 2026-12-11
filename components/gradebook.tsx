@@ -177,9 +177,10 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
   const unmatchedFormScores = useMemo(() => columns.flatMap((column) => column.pendingFormScores.map((pending) => ({ column, pending }))), [columns]);
   const scoreAt = (column: Column, studentId: string) => column.scores.find((score) => score.studentId === studentId)?.score ?? null;
   const worksheetStatusAt = (column: Column, studentId: string) => {
-    if (!column.assignment?.worksheetMaterialId || scoreAt(column, studentId) !== null) return null;
+    if (!column.assignment?.worksheetMaterialId) return null;
     const submission = column.assignment.submissions.find((item) => item.studentId === studentId);
     if (submission?.status === "RETURNED") return "ส่งกลับแก้ไข";
+    if (scoreAt(column, studentId) !== null) return null;
     return submission ? "ส่งแล้ว" : "ยังไม่ส่ง";
   };
   const scoreValue = (column: Column, studentId: string) => {
