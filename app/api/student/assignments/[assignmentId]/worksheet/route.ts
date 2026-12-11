@@ -184,8 +184,6 @@ export async function POST(request: Request, context: RouteContext) {
     const snapshot = await generateWorksheetSubmissionPdf({
       submissionId: saved.submissionId,
       revisionId: saved.revisionRecord.id,
-      assignmentId,
-      studentId: student.id,
       ownerId: assignment.ownerId,
       revision: saved.revisionRecord.revision,
       studentName: saved.revisionRecord.studentName,
