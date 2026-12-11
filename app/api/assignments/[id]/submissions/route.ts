@@ -21,7 +21,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     where: { assignmentId: assignment.id },
     include: {
       student: { select: { id: true, rollNo: true, studentNo: true, name: true } },
-      files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true } },
+      files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true, kind: true, revision: true } },
     },
     orderBy: [{ submittedAt: "desc" }],
   });
