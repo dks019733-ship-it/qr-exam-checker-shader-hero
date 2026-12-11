@@ -95,7 +95,8 @@ interface AssignmentItem {
   mode?: "TEACHER_CHECK" | "SYSTEM_UPLOAD" | "GOOGLE_FORM";
   dueAt?: string | null;
   files?: { id: string; fileName: string; contentType: string; sizeBytes: number }[];
-  worksheet?: { id: string; title: string; content: { instructions?: string; sections?: { heading: string; body: string; items?: string[]; responseLines?: number }[] } } | null;\n  submission?: { id: string; status: string; submittedAt: string; isLate: boolean; score: number | null; feedback: string; response?: Record<string, string> | null; files: { id: string; fileName: string; contentType: string; sizeBytes: number }[] } | null;
+  worksheet?: { id: string; title: string; content: { instructions?: string; sections?: { heading: string; body: string; items?: string[]; responseLines?: number }[] } } | null;
+  submission?: { id: string; status: string; submittedAt: string; isLate: boolean; score: number | null; feedback: string; response?: Record<string, string> | null; files: { id: string; fileName: string; contentType: string; sizeBytes: number }[] } | null;
 }
 
 interface ScoreSummaryItem {
