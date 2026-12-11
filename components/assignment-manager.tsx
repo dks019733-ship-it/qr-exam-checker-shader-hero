@@ -126,7 +126,7 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
         }
         if (!active) return;
         setWorksheetMaterialTitle(data.material.title);
-        setDescription((current) => current || data.material.content?.instructions || "ใบงานออนไลน์: " + data.material.title);
+        setDescription((current) => current || "ทำใบงานออนไลน์: " + data.material.title);
       })
       .catch((error) => {
         if (active) setWorksheetMaterialError(error instanceof Error ? error.message : "โหลดใบงานไม่สำเร็จ");
