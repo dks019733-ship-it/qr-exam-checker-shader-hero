@@ -222,8 +222,8 @@ export function AssignmentSubmissionReview({ assignmentId }: { assignmentId: str
 
         {mode === "TEACHER_CHECK" && !loading && unreceived.length > 0 && (
           <section className="rounded-2xl border border-[#e6e8df] bg-white p-4 shadow-sm sm:p-5">
-            <h2 className="text-sm font-bold">ยังไม่ได้บันทึกว่าส่งกับครู ({unreceived.length} คน)</h2>
-            <p className="mt-1 text-xs text-[#788174]">เมื่อนักเรียนนำสมุดหรือกระดาษมาส่ง ให้กดรับงานเพื่อบันทึกเวลาที่ครูตรวจรับ</p>
+            <h2 className="text-sm font-bold">{worksheet ? "ยังไม่ส่งใบงานออนไลน์" : `ยังไม่ได้บันทึกว่าส่งกับครู (${unreceived.length} คน)`}</h2>
+            <p className="mt-1 text-xs text-[#788174]">{worksheet ? "รายชื่อนักเรียนที่ยังไม่ได้ส่งคำตอบผ่านหน้าใบงานออนไลน์" : "เมื่อนักเรียนนำสมุดหรือกระดาษมาส่ง ให้กดรับงานเพื่อบันทึกเวลาที่ครูตรวจรับ"}</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {unreceived.map((student) => (
                 <div key={student.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#edf0e9] px-3 py-2">
