@@ -29,6 +29,7 @@ export async function GET() {
     include: {
       teachingAssignment: { include: { subject: { select: { code: true, name: true } }, owner: { select: { name: true } } } },
       files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true } },
+      worksheetMaterial: { select: { id: true, title: true, content: true, status: true } },
       gradeColumn: {
         select: {
           id: true,
@@ -50,6 +51,7 @@ export async function GET() {
           submittedAt: true,
           score: true,
           feedback: true,
+          response: true,
           files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true } },
         },
       },
@@ -108,6 +110,7 @@ export async function GET() {
         maxScore: assignment.gradeColumn?.maxScore ?? assignment.maxScore,
         googleFormUrl: assignment.googleFormUrl,
         resourceUrl: assignment.resourceUrl,
+        worksheet: assignment.worksheetMaterial?.status === "approved" ? { id: assignment.worksheetMaterial.id, title: assignment.worksheetMaterial.title, content: assignment.worksheetMaterial.content } : null,
         subject: assignment.teachingAssignment.subject,
         teacher: assignment.teachingAssignment.owner.name || "ครูผู้สอน",
         files: assignment.files,
@@ -118,6 +121,7 @@ export async function GET() {
           isLate: Boolean(assignment.dueAt && submission.submittedAt > assignment.dueAt),
           score: assignment.gradeColumn ? (gradeScore ? gradeScore.score : null) : submission.score,
           feedback: submission.feedback,
+          response: submission.response,
           files: submission.files,
         } : null,
       };
