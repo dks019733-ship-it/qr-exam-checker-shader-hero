@@ -568,7 +568,7 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
         >
           <div
           ref={stickyHeaderScrollRef}
-          className={"absolute left-0 right-0 top-0 max-w-full overflow-x-auto overscroll-x-contain border-y border-[#d8dfd5] bg-white shadow-md transition-[opacity,transform] duration-100 " + (showStickyTaskHeader ? "translate-y-0 opacity-100" : "-translate-y-full pointer-events-none opacity-0")}
+          className={"gradebook-sticky-header-scroll absolute left-0 right-0 top-0 max-w-full overflow-x-auto overscroll-x-contain border-y border-[#d8dfd5] bg-white shadow-md transition-[opacity,transform] duration-100 " + (showStickyTaskHeader ? "translate-y-0 opacity-100" : "-translate-y-full pointer-events-none opacity-0")}
           onScroll={(event) => {
             const table = gradeTableScrollRef.current;
             if (table && Math.abs(table.scrollLeft - event.currentTarget.scrollLeft) > 0.5) {
