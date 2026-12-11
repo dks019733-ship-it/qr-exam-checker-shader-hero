@@ -328,6 +328,7 @@ model GeneratedMaterial {
   reviewedAt         DateTime?
   owner              User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   googleForm         GoogleForm?
+  assignments        Assignment[]
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
   @@index([ownerId, updatedAt])
@@ -639,6 +640,8 @@ model Assignment {
   dueAt                DateTime?
   maxScore             Float?
   autoMarkAttendance   Boolean          @default(false)
+  worksheetMaterialId String?
+  worksheetMaterial   GeneratedMaterial? @relation(fields: [worksheetMaterialId], references: [id], onDelete: SetNull)
   owner                User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   classroom            Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
   teachingAssignment   TeachingAssignment @relation(fields: [teachingAssignmentId], references: [id], onDelete: Cascade)
@@ -652,6 +655,7 @@ model Assignment {
   @@index([teachingAssignmentId, createdAt])
   @@index([classId])
   @@index([attendanceSessionId])
+  @@index([worksheetMaterialId])
   @@unique([groupId, classId])
 }
 
@@ -675,6 +679,7 @@ model Submission {
   submittedAt  DateTime         @default(now())
   score        Float?
   feedback     String           @default("") @db.Text
+  response     Json?
   assignment   Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   student      Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
   files        SubmissionFile[]
