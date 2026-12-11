@@ -1,4 +1,5 @@
 import { AIRequestError, generateWithGemini } from "@/lib/ai-server";
+import { WORKSHEET_SECTION_HEADINGS } from "@/lib/worksheet-template";
 
 export type MaterialKind = "exam" | "document" | "google_form";
 export type MaterialStatus = "pending_review" | "approved";
@@ -40,14 +41,6 @@ export interface GenerateMaterialInput {
   semester?: string;
   academicYear?: string;
 }
-
-export const WORKSHEET_SECTION_HEADINGS = [
-  "ตอนที่ 1 เลือกสถานการณ์ที่สนใจ",
-  "ตอนที่ 2 วิเคราะห์ปัญหา",
-  "ตอนที่ 3 วางแผนแก้ปัญหา",
-  "ตอนที่ 4 อธิบายเหตุผล",
-  "ตอนที่ 5 สรุปความคิดของฉัน",
-] as const;
 
 export function normalizeContent(kind: MaterialKind, value: unknown, documentType?: string): MaterialContent {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new AIRequestError("เนื้อหาที่สร้างไม่ถูกต้อง กรุณาลองใหม่", 502);
