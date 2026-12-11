@@ -52,7 +52,9 @@ export async function GET() {
           score: true,
           feedback: true,
           response: true,
-          files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true } },
+          worksheetPdfStatus: true,
+          worksheetPdfRevision: true,
+          files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true, kind: true, revision: true } },
         },
       },
     },
@@ -67,39 +69,41 @@ export async function GET() {
 
       // For linked coursework, the online gradebook is the sole completion source.
       // Preserve existing upload/feedback details, but mark a missing grade as pending.
-      const submission = assignment.gradeColumn
-        ? hasGradebookScore
-          ? {
-              ...(storedSubmission ?? {
-                id: null,
-                submittedAt: gradeScore.updatedAt,
-                feedback: "",
-                response: null,
-                files: [],
-              }),
-              status: "REVIEWED" as const,
-              score: gradeScore.score,
-            }
-          : storedSubmission
+      const submission = storedSubmission?.status === "RETURNED"
+        ? { ...storedSubmission, status: "RETURNED" as const, score: null }
+        : assignment.gradeColumn
+          ? hasGradebookScore
             ? {
-                ...storedSubmission,
-                status: storedSubmission.status === "RETURNED" ? "RETURNED" as const : "PENDING_GRADEBOOK" as const,
-                score: null,
-              }
-            : null
-        : storedSubmission
-          ? storedSubmission
-          : hasGradebookScore
-            ? {
-                id: null,
+                ...(storedSubmission ?? {
+                  id: null,
+                  submittedAt: gradeScore.updatedAt,
+                  feedback: "",
+                  response: null,
+                  files: [],
+                  worksheetPdfStatus: "NOT_REQUIRED",
+                  worksheetPdfRevision: 0,
+                }),
                 status: "REVIEWED" as const,
-                submittedAt: gradeScore.updatedAt,
                 score: gradeScore.score,
-                feedback: "",
-                response: null,
-                files: [],
               }
-            : null;
+            : storedSubmission
+              ? { ...storedSubmission, status: "PENDING_GRADEBOOK" as const, score: null }
+              : null
+          : storedSubmission
+            ? storedSubmission
+            : hasGradebookScore
+              ? {
+                  id: null,
+                  status: "REVIEWED" as const,
+                  submittedAt: gradeScore.updatedAt,
+                  score: gradeScore.score,
+                  feedback: "",
+                  response: null,
+                  files: [],
+                  worksheetPdfStatus: "NOT_REQUIRED",
+                  worksheetPdfRevision: 0,
+                }
+              : null;
       return {
         id: assignment.id,
         groupId: assignment.groupId,
