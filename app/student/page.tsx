@@ -96,7 +96,18 @@ interface AssignmentItem {
   dueAt?: string | null;
   files?: { id: string; fileName: string; contentType: string; sizeBytes: number }[];
   worksheet?: { id: string; title: string; content: { instructions?: string; sections?: { heading: string; body: string; items?: string[]; responseLines?: number }[] } } | null;
-  submission?: { id: string; status: string; submittedAt: string; isLate: boolean; score: number | null; feedback: string; response?: Record<string, string> | null; files: { id: string; fileName: string; contentType: string; sizeBytes: number }[] } | null;
+  submission?: {
+    id: string;
+    status: string;
+    submittedAt: string;
+    isLate: boolean;
+    score: number | null;
+    feedback: string;
+    response?: Record<string, string> | null;
+    worksheetPdfStatus?: string;
+    worksheetPdfRevision?: number;
+    files: { id: string; fileName: string; contentType: string; sizeBytes: number; kind?: "UPLOAD" | "WORKSHEET_PDF"; revision?: number | null }[];
+  } | null;
 }
 
 interface ScoreSummaryItem {
@@ -192,6 +203,45 @@ export default function StudentPortalPage() {
     };
   }, [student?.id]);
 
+  async function openSubmissionFile(fileId: string) {
+    setViewTaskError("");
+    try {
+      const response = await fetch("/api/files/download?kind=submission&fileId=" + encodeURIComponent(fileId));
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.url) throw new Error(result?.error || "เปิดไฟล์ไม่สำเร็จ");
+      window.open(result.url, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      setViewTaskError(error instanceof Error ? error.message : "เปิดไฟล์ไม่สำเร็จ");
+    }
+  }
+
+  async function retryWorksheetPdf(task: AssignmentItem) {
+    if (!task.assignmentId || !task.submission) return;
+    setWorksheetSubmitting(true);
+    setWorksheetError("");
+    try {
+      const response = await fetch("/api/student/assignments/" + encodeURIComponent(task.assignmentId) + "/worksheet/pdf", { method: "POST" });
+      const data = await response.json();
+      if (!response.ok && response.status !== 202) throw new Error(data.error || "สร้าง PDF ไม่สำเร็จ");
+      const updateTask = (item: AssignmentItem): AssignmentItem => {
+        if (item.assignmentId !== task.assignmentId || !item.submission) return item;
+        const files = data.file
+          ? [...item.submission.files.filter((file) => file.id !== data.file.id), data.file]
+          : item.submission.files;
+        return { ...item, submission: { ...item.submission, worksheetPdfStatus: data.pdfStatus, files } };
+      };
+      setViewingTask((current) => current ? updateTask(current) : current);
+      setAssignments((current) => current.map(updateTask));
+      if (data.pdfStatus === "FAILED") setWorksheetError("คำตอบยังบันทึกอยู่ในระบบ แต่สร้าง PDF ไม่สำเร็จ กรุณาลองอีกครั้ง");
+      else if (data.pdfStatus === "PROCESSING") setWorksheetError("ระบบกำลังสร้าง PDF กรุณารอสักครู่แล้วกดดูงานอีกครั้ง");
+      else setWorksheetError("");
+    } catch (error) {
+      setWorksheetError(error instanceof Error ? error.message : "สร้าง PDF ไม่สำเร็จ");
+    } finally {
+      setWorksheetSubmitting(false);
+    }
+  }
+
   async function submitOnlineWorksheet(task: AssignmentItem) {
     if (!task.assignmentId || !task.worksheet) return;
     setWorksheetSubmitting(true);
@@ -217,7 +267,12 @@ export default function StudentPortalPage() {
           score: null,
           feedback: "",
           response: worksheetAnswers,
-          files: [],
+          worksheetPdfStatus: data.pdfStatus || "FAILED",
+          worksheetPdfRevision: data.pdfRevision || (task.submission?.worksheetPdfRevision ?? 0) + 1,
+          files: [
+            ...(task.submission?.files || []).filter((file) => file.kind === "WORKSHEET_PDF"),
+            ...(data.file ? [data.file] : []),
+          ],
         },
       };
       setViewingTask(updatedTask);
@@ -1181,6 +1236,22 @@ export default function StudentPortalPage() {
                     <p>เวลาส่ง: {new Date(viewingTask.submission.submittedAt).toLocaleString("th-TH")}</p>
                     {viewingTask.submission.feedback && <p className="mt-1 break-words">ความคิดเห็นครู: {viewingTask.submission.feedback}</p>}
                     {viewingTask.submission.score !== null && <p>คะแนน: {viewingTask.submission.score}{viewingTask.maxScore !== null ? " / " + viewingTask.maxScore : ""}</p>}
+                    {viewingTask.submission.worksheetPdfStatus === "PROCESSING" && <p className="mt-1 text-amber-700">กำลังสร้าง PDF จากคำตอบของคุณ</p>}
+                    {viewingTask.submission.worksheetPdfStatus === "FAILED" && <p className="mt-1 text-amber-700">บันทึกคำตอบแล้ว แต่ยังสร้าง PDF ไม่สำเร็จ</p>}
+                  </section>
+                )}
+                {!!viewingTask.submission?.files?.some((file) => file.kind === "WORKSHEET_PDF") && (
+                  <section className="rounded-2xl border border-[#ADC2A9]/30 bg-white p-4">
+                    <p className="mb-2 text-xs font-black text-[#242e24]">PDF ใบงานที่ส่ง · เก็บประวัติทุกครั้งที่ส่งใหม่</p>
+                    <div className="space-y-1">
+                      {viewingTask.submission.files.filter((file) => file.kind === "WORKSHEET_PDF").sort((a, b) => (b.revision ?? 0) - (a.revision ?? 0)).map((file) => (
+                        <button key={file.id} type="button" onClick={() => void openSubmissionFile(file.id)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-xs font-semibold text-[#4d5f4a] transition hover:bg-[#FEF5ED]">
+                          <FileText className="h-4 w-4 shrink-0" />
+                          <span className="min-w-0 flex-1 break-words">ใบงานฉบับที่ {file.revision ?? "—"}</span>
+                          <span className="shrink-0 underline">เปิด PDF</span>
+                        </button>
+                      ))}
+                    </div>
                   </section>
                 )}
 
@@ -1233,6 +1304,11 @@ export default function StudentPortalPage() {
                     )}
                     {viewingTask.status === "submitted" && viewingTask.submission?.status !== "RETURNED" && (
                       <p className="rounded-xl bg-emerald-50 p-3 text-xs font-semibold leading-5 text-emerald-800">ส่งงานแล้ว คะแนนรอคุณครูตรวจสอบ</p>
+                    )}
+                    {viewingTask.submission?.worksheetPdfStatus === "FAILED" && (
+                      <button type="button" disabled={worksheetSubmitting} onClick={() => void retryWorksheetPdf(viewingTask)} className="w-full rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-900 disabled:opacity-50">
+                        {worksheetSubmitting ? "กำลังสร้าง PDF..." : "สร้าง PDF จากคำตอบอีกครั้ง"}
+                      </button>
                     )}
                     {worksheetError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{worksheetError}</p>}
                   </section>
