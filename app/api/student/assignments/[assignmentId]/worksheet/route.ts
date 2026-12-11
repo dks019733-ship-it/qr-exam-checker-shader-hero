@@ -62,16 +62,21 @@ export async function POST(request: Request, context: RouteContext) {
     }
   }
   const entries = Object.entries(rawAnswers as Record<string, unknown>);
-  if (!allowedKeys.size || entries.length !== allowedKeys.size ||
+  if (!allowedKeys.size || allowedKeys.size > 200 || entries.length !== allowedKeys.size ||
       entries.some(([key, value]) => !allowedKeys.has(key) || typeof value !== "string" || value.length > 6000)) {
     return NextResponse.json({ error: "คำตอบไม่ตรงกับใบงาน หรือมีข้อความยาวเกินกำหนด" }, { status: 400 });
   }
 
   const answers: Record<string, string> = {};
+  let totalCharacters = 0;
   for (const key of allowedKeys) {
     const value = (rawAnswers as Record<string, string>)[key];
     if (typeof value !== "string" || !value.trim()) {
       return NextResponse.json({ error: "กรุณาตอบคำถามให้ครบทุกข้อก่อนส่งงาน" }, { status: 400 });
+    }
+    totalCharacters += value.trim().length;
+    if (totalCharacters > 100000) {
+      return NextResponse.json({ error: "คำตอบรวมยาวเกินกำหนด กรุณาย่อข้อความก่อนส่ง" }, { status: 400 });
     }
     answers[key] = value.trim();
   }
