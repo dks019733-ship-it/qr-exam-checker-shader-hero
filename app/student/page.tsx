@@ -231,9 +231,19 @@ export default function StudentPortalPage() {
         const files = data.file
           ? [...item.submission.files.filter((file) => file.id !== data.file.id), data.file]
           : item.submission.files;
-        const revisions = (item.submission.revisions ?? []).map((revision) => revision.revision === resolvedRevision
-          ? { ...revision, pdfStatus: data.pdfStatus, files: data.file ? [data.file] : revision.files }
-          : revision);
+        const currentRevisions = item.submission.revisions ?? [];
+        const hasRevision = currentRevisions.some((revision) => revision.revision === resolvedRevision);
+        const revisions = hasRevision
+          ? currentRevisions.map((revision) => revision.revision === resolvedRevision
+            ? { ...revision, pdfStatus: data.pdfStatus, files: data.file ? [data.file] : revision.files }
+            : revision)
+          : [...currentRevisions, {
+              id: "local-" + resolvedRevision,
+              revision: resolvedRevision,
+              submittedAt: new Date().toISOString(),
+              pdfStatus: data.pdfStatus,
+              files: data.file ? [data.file] : [],
+            }].sort((a, b) => b.revision - a.revision);
         return {
           ...item,
           submission: {
@@ -1279,7 +1289,7 @@ export default function StudentPortalPage() {
                               <p className="text-[11px] text-[#778574]">{new Date(revision.submittedAt).toLocaleString("th-TH")} · {statusLabel}</p>
                             </div>
                             {pdfFile && <button type="button" onClick={() => openSubmissionFile(pdfFile.id)} className="rounded-lg px-2 py-1 text-xs font-semibold text-[#496344] underline">เปิด PDF</button>}
-                            {revision.pdfStatus !== "READY" && (
+                            {(revision.pdfStatus !== "READY" || !pdfFile) && (
                               <button type="button" disabled={worksheetSubmitting} onClick={() => void retryWorksheetPdf(viewingTask, revision.revision)} className="rounded-lg border border-[#ADC2A9] bg-white px-2 py-1 text-xs font-semibold text-[#496344] disabled:opacity-50">
                                 {worksheetSubmitting ? "กำลังดำเนินการ" : "สร้าง PDF อีกครั้ง"}
                               </button>
