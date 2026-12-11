@@ -11,6 +11,8 @@ test("TH SarabunPSK fonts embed Thai worksheet text in a valid PDF", async () =>
   ]);
   assert.ok(regularBytes.length > 50_000);
   assert.ok(boldBytes.length > 50_000);
+  assert.equal(fontkit.create(regularBytes).familyName, "TH SarabunPSK");
+  assert.equal(fontkit.create(boldBytes).familyName, "TH SarabunPSK");
 
   const document = await PDFDocument.create();
   document.registerFontkit(fontkit);
