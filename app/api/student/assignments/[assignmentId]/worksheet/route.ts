@@ -98,80 +98,116 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   try {
-    const existing = await prisma.submission.findUnique({
-      where: { assignmentId_studentId: { assignmentId, studentId: student.id } },
-      select: { id: true, status: true, worksheetPdfRevision: true },
+    const saved = await prisma.$transaction(async (tx) => {
+      const existing = await tx.submission.findUnique({
+        where: { assignmentId_studentId: { assignmentId, studentId: student.id } },
+        select: { id: true, status: true, worksheetPdfRevision: true },
+      });
+      if (existing && existing.status !== "RETURNED") return { conflict: true as const };
+
+      const now = new Date();
+      const revision = (existing?.worksheetPdfRevision ?? 0) + 1;
+      let submissionId = existing?.id ?? "";
+      if (existing) {
+        const updated = await tx.submission.updateMany({
+          where: { id: existing.id, assignmentId, studentId: student.id, status: "RETURNED" },
+          data: {
+            response: answers,
+            status: "SUBMITTED",
+            submittedAt: now,
+            score: null,
+            feedback: "",
+            reviewedAt: null,
+            worksheetPdfStatus: "PENDING",
+            worksheetPdfRevision: revision,
+            worksheetPdfAttemptedAt: null,
+            worksheetPdfError: null,
+          },
+        });
+        if (updated.count !== 1) return { conflict: true as const };
+        submissionId = existing.id;
+      } else {
+        const created = await tx.submission.create({
+          data: {
+            assignmentId,
+            studentId: student.id,
+            response: answers,
+            status: "SUBMITTED",
+            submittedAt: now,
+            worksheetPdfStatus: "PENDING",
+            worksheetPdfRevision: revision,
+          },
+          select: { id: true },
+        });
+        submissionId = created.id;
+      }
+
+      const revisionRecord = await tx.submissionRevision.create({
+        data: {
+          submissionId,
+          revision,
+          response: answers,
+          content: materialContent,
+          studentName: student.name,
+          studentNo: student.studentNo,
+          rollNo: student.rollNo.trim(),
+          classroomName: assignment.classroom.name,
+          subjectCode: assignment.teachingAssignment.subject.code,
+          subjectName: assignment.teachingAssignment.subject.name,
+          materialTitle: assignment.worksheetMaterial.title,
+          topic: assignment.worksheetMaterial.topic,
+          submittedAt: now,
+          pdfStatus: "PENDING",
+        },
+        select: {
+          id: true,
+          revision: true,
+          submittedAt: true,
+          studentName: true,
+          studentNo: true,
+          rollNo: true,
+          classroomName: true,
+          subjectCode: true,
+          subjectName: true,
+          materialTitle: true,
+          topic: true,
+          content: true,
+        },
+      });
+      return { conflict: false as const, submissionId, revisionRecord };
     });
-    if (existing && existing.status !== "RETURNED") {
+
+    if (saved.conflict) {
       return NextResponse.json({ error: "ส่งใบงานแล้ว ไม่สามารถแก้ไขคำตอบได้ หากต้องแก้ไขให้รอครูส่งงานกลับ" }, { status: 409 });
     }
 
-    const now = new Date();
-    const revision = (existing?.worksheetPdfRevision ?? 0) + 1;
-    if (existing) {
-      const saved = await prisma.submission.updateMany({
-        where: { id: existing.id, assignmentId, studentId: student.id, status: "RETURNED" },
-        data: {
-          response: answers,
-          status: "SUBMITTED",
-          submittedAt: now,
-          score: null,
-          feedback: "",
-          reviewedAt: null,
-          worksheetPdfStatus: "PENDING",
-          worksheetPdfRevision: revision,
-          worksheetPdfAttemptedAt: null,
-          worksheetPdfError: null,
-        },
-      });
-      if (saved.count !== 1) {
-        return NextResponse.json({ error: "สถานะใบงานเปลี่ยนระหว่างส่ง กรุณาโหลดหน้าใหม่" }, { status: 409 });
-      }
-    } else {
-      await prisma.submission.create({
-        data: {
-          assignmentId,
-          studentId: student.id,
-          response: answers,
-          status: "SUBMITTED",
-          submittedAt: now,
-          worksheetPdfStatus: "PENDING",
-          worksheetPdfRevision: revision,
-        },
-        select: { id: true },
-      });
-    }
-
-    const savedSubmission = await prisma.submission.findUniqueOrThrow({
-      where: { assignmentId_studentId: { assignmentId, studentId: student.id } },
-      select: { id: true, submittedAt: true, worksheetPdfRevision: true },
-    });
     const snapshot = await generateWorksheetSubmissionPdf({
-      submissionId: savedSubmission.id,
+      submissionId: saved.submissionId,
+      revisionId: saved.revisionRecord.id,
       assignmentId,
       studentId: student.id,
       ownerId: assignment.ownerId,
-      revision: savedSubmission.worksheetPdfRevision,
-      studentName: student.name,
-      studentNo: student.studentNo,
-      rollNo: student.rollNo.trim(),
-      classroomName: assignment.classroom.name,
-      subjectCode: assignment.teachingAssignment.subject.code,
-      subjectName: assignment.teachingAssignment.subject.name,
-      materialTitle: assignment.worksheetMaterial.title,
-      topic: assignment.worksheetMaterial.topic,
-      content: materialContent,
+      revision: saved.revisionRecord.revision,
+      studentName: saved.revisionRecord.studentName,
+      studentNo: saved.revisionRecord.studentNo,
+      rollNo: saved.revisionRecord.rollNo,
+      classroomName: saved.revisionRecord.classroomName,
+      subjectCode: saved.revisionRecord.subjectCode,
+      subjectName: saved.revisionRecord.subjectName,
+      materialTitle: saved.revisionRecord.materialTitle,
+      topic: saved.revisionRecord.topic,
+      content: saved.revisionRecord.content as { instructions?: string; sections?: { heading?: string; body?: string; items?: string[]; responseLines?: number }[] },
       answers,
-      submittedAt: savedSubmission.submittedAt,
+      submittedAt: saved.revisionRecord.submittedAt,
     });
 
     return NextResponse.json({
       ok: true,
-      id: savedSubmission.id,
+      id: saved.submissionId,
       status: "SUBMITTED",
-      submittedAt: savedSubmission.submittedAt.toISOString(),
+      submittedAt: saved.revisionRecord.submittedAt.toISOString(),
       pdfStatus: snapshot.status,
-      pdfRevision: savedSubmission.worksheetPdfRevision,
+      pdfRevision: saved.revisionRecord.revision,
       file: snapshot.file,
     }, { status: 201 });
 
