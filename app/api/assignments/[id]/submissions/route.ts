@@ -57,6 +57,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       student,
       score: gradeScore.score,
       feedback: "",
+      response: null,
       files: [],
     }];
   });
