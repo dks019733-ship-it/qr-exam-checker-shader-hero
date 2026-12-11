@@ -701,6 +701,7 @@ model Submission {
   assignment   Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   student      Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
   files        SubmissionFile[]
+  revisions    SubmissionRevision[]
   reviewedAt   DateTime?
   updatedAt    DateTime         @updatedAt
   @@unique([assignmentId, studentId])
@@ -718,10 +719,38 @@ model SubmissionFile {
   sizeBytes    Int
   kind         SubmissionFileKind @default(UPLOAD)
   revision     Int?
+  submissionRevisionId String?
   submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  revisionRecord SubmissionRevision? @relation(fields: [submissionRevisionId], references: [id], onDelete: SetNull)
   createdAt    DateTime   @default(now())
   @@index([submissionId])
   @@index([submissionId, kind, revision])
+  @@index([submissionRevisionId])
+}
+
+model SubmissionRevision {
+  id             String   @id @default(cuid())
+  submissionId   String
+  revision       Int
+  response       Json
+  content        Json
+  studentName    String
+  studentNo      String
+  rollNo         String
+  classroomName  String
+  subjectCode    String
+  subjectName    String
+  materialTitle  String
+  topic          String
+  submittedAt    DateTime
+  pdfStatus      WorksheetPdfStatus @default(PENDING)
+  pdfAttemptedAt DateTime?
+  pdfError       String?  @db.VarChar(120)
+  createdAt      DateTime @default(now())
+  submission     Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  files          SubmissionFile[]
+  @@unique([submissionId, revision])
+  @@index([submissionId, submittedAt])
 }
 
 
