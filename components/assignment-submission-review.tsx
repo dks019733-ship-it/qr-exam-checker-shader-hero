@@ -11,6 +11,7 @@ type Submission = {
   isLate: boolean;
   score: number | null;
   feedback: string;
+  response?: Record<string, string> | null;
   student: { id: string; rollNo: string; studentNo: string; name: string };
   files: { id: string; fileName: string; contentType: string; sizeBytes: number }[];
 };
@@ -31,6 +32,7 @@ export function AssignmentSubmissionReview({ assignmentId }: { assignmentId: str
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [unreceived, setUnreceived] = useState<UnreceivedStudent[]>([]);
   const [mode, setMode] = useState("");
+  const [worksheet, setWorksheet] = useState<{ title: string; content: { sections?: { heading: string; items?: string[] }[] } } | null>(null);
   const [drafts, setDrafts] = useState<Record<string, { feedback: string }>>({});
   const [scoreDrafts, setScoreDrafts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -49,6 +51,7 @@ export function AssignmentSubmissionReview({ assignmentId }: { assignmentId: str
       const currentColumn = data.assignment.gradeColumn || null;
       setTitle(data.assignment.title);
       setMode(data.assignment.mode);
+      setWorksheet(data.assignment.worksheet || null);
       setGradebook(currentColumn);
       setUnreceived(data.unreceivedStudents || []);
       setSubmissions(data.submissions);
@@ -251,6 +254,24 @@ export function AssignmentSubmissionReview({ assignmentId }: { assignmentId: str
               <div><p className="text-sm font-bold">{item.student.name}</p><p className="mt-1 text-xs text-[#788174]">เลขที่ {item.student.rollNo || "—"} · รหัส {item.student.studentNo}</p><p className="mt-1 text-xs text-[#788174]">ส่งเมื่อ {new Date(item.submittedAt).toLocaleString("th-TH")} {item.isLate && <span className="font-bold text-rose-700">· ส่งล่าช้า</span>}</p>{gradebook && <div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-[#4d5f4a]">คะแนนในสมุดออนไลน์: {item.score === null ? "ยังไม่มีคะแนน" : String(item.score) + "/" + String(gradebook.maxScore)}</span><input aria-label={"แก้คะแนน " + item.student.name} type="number" min="0" max={gradebook.maxScore} step="0.01" value={scoreDrafts[item.student.id] ?? (item.score === null ? "" : String(item.score))} onChange={(event) => setScoreDrafts((current) => ({ ...current, [item.student.id]: event.target.value }))} placeholder={"/ " + gradebook.maxScore} className="min-h-9 w-24 rounded-lg border border-[#dfe4d8] px-2 text-center text-xs" /><button type="button" disabled={savingId === "score:" + item.student.id} onClick={() => void saveStudentScore(item.student.id, item.student.name, scoreDrafts[item.student.id] ?? (item.score === null ? "" : String(item.score)))} className="rounded-lg border border-[#dfe4d8] bg-white px-3 py-2 text-[11px] font-bold text-[#4d5f4a] disabled:opacity-50">{savingId === "score:" + item.student.id ? "กำลังบันทึก" : "บันทึกคะแนน"}</button></div>}</div>
               <span className="w-fit rounded-lg bg-[#f0f3eb] px-2.5 py-1 text-xs font-semibold text-[#4d5f4a]">{item.status === "REVIEWED" ? "ตรวจแล้ว" : item.status === "RETURNED" ? "ส่งกลับแก้ไข" : "รอตรวจ"}</span>
             </div>
+            {worksheet && item.response && (
+              <section className="rounded-xl border border-[#dfe4d8] bg-[#fbfcfa] p-3">
+                <p className="mb-3 text-xs font-bold text-[#344b34]">คำตอบในใบงานออนไลน์</p>
+                <div className="space-y-3">
+                  {(worksheet.content.sections || []).flatMap((section, sectionIndex) =>
+                    (section.items || []).map((prompt, itemIndex) => {
+                      const answer = item.response?.[sectionIndex + "_" + itemIndex] || "";
+                      return (
+                        <div key={sectionIndex + "_" + itemIndex}>
+                          <p className="text-xs font-semibold leading-5 text-[#465746]">{section.heading} · {itemIndex + 1}. {prompt}</p>
+                          <p className="mt-1 whitespace-pre-wrap break-words rounded-lg border-b border-[#cbd5c8] bg-white px-3 py-2 text-sm leading-7 text-[#1d2d1b]">{answer || "—"}</p>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+            )}
             {item.files.length > 0 && <div className="flex flex-wrap gap-2">{item.files.map((file) => <button key={file.id} type="button" onClick={() => openFile(file.id)} className="inline-flex items-center gap-2 rounded-lg border border-[#dfe4d8] px-3 py-2 text-xs font-semibold text-[#4d5f4a] hover:bg-[#f8f9f6]"><Download className="h-3.5 w-3.5" />{file.fileName}</button>)}</div>}
             <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
               <label className="block"><span className="mb-1.5 block text-xs font-semibold text-[#687565]">ความคิดเห็นครู</span><input maxLength={5000} value={drafts[item.id]?.feedback ?? ""} onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: { feedback: event.target.value } }))} placeholder="ข้อเสนอแนะเพิ่มเติม..." className="min-h-10 w-full rounded-lg border border-[#dfe4d8] px-3 text-sm" /></label>
