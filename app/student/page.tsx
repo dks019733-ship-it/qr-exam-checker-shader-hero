@@ -866,7 +866,7 @@ export default function StudentPortalPage() {
                           {item.status === "pending" ? (
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-800 bg-amber-100/80 px-3 py-1.5 rounded-xl border border-amber-200">
-                                <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse"></span> ยังไม่ได้ส่ง
+                                <span className="h-2 w-2 rounded-full bg-amber-500"></span> {item.submission?.status === "RETURNED" ? "ส่งกลับแก้ไข" : "ยังไม่ได้ส่ง"}
                               </span>
                               <button
                                 type="button"
@@ -1142,7 +1142,7 @@ export default function StudentPortalPage() {
                   <span className="rounded-lg bg-[#F4F6F1] px-3 py-2 font-semibold text-[#5e6e5e]">{viewingTask.type}</span>
                   <span className="rounded-lg bg-[#F4F6F1] px-3 py-2 font-semibold text-[#5e6e5e]">{viewingTask.points}</span>
                   {viewingTask.status === "submitted" && <span className="rounded-lg bg-emerald-50 px-3 py-2 font-bold text-emerald-800">สถานะ: ส่งแล้ว</span>}
-                  {viewingTask.status === "pending" && <span className="rounded-lg bg-amber-50 px-3 py-2 font-bold text-amber-800">สถานะ: ยังไม่ได้ส่ง</span>}
+                  {viewingTask.status === "pending" && <span className="rounded-lg bg-amber-50 px-3 py-2 font-bold text-amber-800">สถานะ: {viewingTask.submission?.status === "RETURNED" ? "ครูส่งกลับให้แก้ไข" : "ยังไม่ได้ส่ง"}</span>}
                 </div>
 
                 {!!viewingTask.files?.length && (
@@ -1228,6 +1228,9 @@ export default function StudentPortalPage() {
                         })}
                       </section>
                     ))}
+                    {viewingTask.submission?.status === "RETURNED" && (
+                      <p className="rounded-xl bg-amber-50 p-3 text-xs font-semibold leading-5 text-amber-900">ครูส่งใบงานกลับให้แก้ไข กรุณาปรับปรุงคำตอบแล้วส่งใหม่ {viewingTask.submission.feedback}</p>
+                    )}
                     {viewingTask.status === "submitted" && viewingTask.submission?.status !== "RETURNED" && (
                       <p className="rounded-xl bg-emerald-50 p-3 text-xs font-semibold leading-5 text-emerald-800">ส่งงานแล้ว คะแนนรอคุณครูตรวจสอบ</p>
                     )}
