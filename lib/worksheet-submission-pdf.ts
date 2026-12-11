@@ -49,8 +49,7 @@ function safeFilePart(value: string) {
 
 function buildParagraphs(input: SnapshotInput): DocxParagraph[] {
   const paragraphs: DocxParagraph[] = [
-    { text: "ใบงานออนไลน์", bold: true, align: "center", fontSize: 22, spaceAfter: 0 },
-    { text: input.materialTitle, bold: true, align: "center", fontSize: 18, spaceAfter: 40 },
+    { text: input.materialTitle, bold: true, align: "center", fontSize: 20, spaceAfter: 40 },
     { text: "เรื่อง " + input.topic, align: "center", fontSize: 16, spaceAfter: 160 },
     { text: "ชื่อ-นามสกุล " + input.studentName + "   ชั้น " + input.classroomName + "   เลขที่ " + input.rollNo, fontSize: 16, spaceAfter: 40 },
     { text: "รหัสนักเรียน " + input.studentNo + "   รายวิชา " + input.subjectCode + " · " + input.subjectName, fontSize: 16, spaceAfter: 40 },
