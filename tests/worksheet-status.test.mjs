@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveLinkedSubmissionStatus, worksheetGradebookCellStatus } from "../lib/worksheet-status.ts";
 import { gradeLevelFromClassName } from "../lib/classroom-grade.ts";
+import { WORKSHEET_SECTION_HEADINGS } from "../lib/worksheet-template.ts";
 
 test("RETURNED takes precedence over an existing gradebook score", () => {
   assert.equal(resolveLinkedSubmissionStatus("RETURNED", true), "RETURNED");
@@ -32,4 +33,14 @@ test("classroom parser binds grade level from room names", () => {
   assert.equal(gradeLevelFromClassName("ป.6/2"), "ป.6");
   assert.equal(gradeLevelFromClassName("อ.3/1"), "อ.3");
   assert.equal(gradeLevelFromClassName("ห้องพิเศษ"), "");
+});
+
+test("worksheet document keeps the five sections from the supplied sample", () => {
+  assert.deepEqual(WORKSHEET_SECTION_HEADINGS, [
+    "ตอนที่ 1 เลือกสถานการณ์ที่สนใจ",
+    "ตอนที่ 2 วิเคราะห์ปัญหา",
+    "ตอนที่ 3 วางแผนแก้ปัญหา",
+    "ตอนที่ 4 อธิบายเหตุผล",
+    "ตอนที่ 5 สรุปความคิดของฉัน",
+  ]);
 });
