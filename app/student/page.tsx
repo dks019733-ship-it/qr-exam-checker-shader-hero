@@ -266,8 +266,8 @@ export default function StudentPortalPage() {
         const managedTasks: AssignmentItem[] = (taskData.assignments || []).map((task: any) => {
           const submitted = Boolean(
             task.submission &&
-            task.submission.status !== "PENDING_GRADEBOOK" &&
-            task.submission.status !== "RETURNED"
+            task.submission.status !== "RETURNED" &&
+            (task.worksheet || task.submission.status !== "PENDING_GRADEBOOK")
           );
           const maxScore = typeof task.maxScore === "number" ? task.maxScore : null;
           const score = task.submission?.score;
