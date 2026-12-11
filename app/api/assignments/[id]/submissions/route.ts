@@ -135,15 +135,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   });
   if (!student) return NextResponse.json({ error: "นักเรียนไม่อยู่ในห้องเรียนนี้" }, { status: 404 });
 
-  if (assignment.worksheetMaterialId) {
-    const existingWorksheetSubmission = await prisma.submission.findUnique({
-      where: { assignmentId_studentId: { assignmentId: assignment.id, studentId: student.id } },
-      select: { response: true, status: true },
-    });
-    if (!existingWorksheetSubmission?.response || existingWorksheetSubmission.status === "RETURNED") {
-      return NextResponse.json({ error: "ต้องให้นักเรียนส่งคำตอบในใบงานก่อน จึงจะตรวจและบันทึกคะแนนได้" }, { status: 409 });
-    }
-  }
   const hasScore = Object.prototype.hasOwnProperty.call(body, "score");
   const hasFeedback = Object.prototype.hasOwnProperty.call(body, "feedback");
   const hasReviewInput = hasScore || hasFeedback;
@@ -169,6 +160,25 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const now = new Date();
   try {
     const saved = await prisma.$transaction(async (tx) => {
+      if (assignment.worksheetMaterialId) {
+        const existingWorksheetSubmission = await tx.submission.findUnique({
+          where: { assignmentId_studentId: { assignmentId: assignment.id, studentId: student.id } },
+          select: { id: true, response: true, status: true },
+        });
+        if (!existingWorksheetSubmission?.response || existingWorksheetSubmission.status === "RETURNED") {
+          throw new Error("WORKSHEET_NOT_READY_FOR_REVIEW");
+        }
+        const locked = await tx.submission.updateMany({
+          where: {
+            id: existingWorksheetSubmission.id,
+            assignmentId: assignment.id,
+            studentId: student.id,
+            status: existingWorksheetSubmission.status,
+          },
+          data: { updatedAt: now },
+        });
+        if (locked.count !== 1) throw new Error("WORKSHEET_SUBMISSION_STATE_CHANGED");
+      }
       // A linked assignment writes directly to the gradebook; Submission.score is
       // never used as a competing score source for linked coursework.
       if (hasScore && assignment.gradeColumn) {
@@ -227,6 +237,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       gradebookScoreChanged: Boolean(hasScore && assignment.gradeColumn),
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "WORKSHEET_NOT_READY_FOR_REVIEW") {
+      return NextResponse.json({ error: "ต้องให้นักเรียนส่งใบงานก่อน และต้องไม่อยู่ในสถานะส่งกลับแก้ไข จึงจะตรวจและบันทึกคะแนนได้" }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === "WORKSHEET_SUBMISSION_STATE_CHANGED") {
+      return NextResponse.json({ error: "สถานะใบงานเปลี่ยนระหว่างบันทึก กรุณาโหลดรายการใหม่แล้วตรวจอีกครั้ง" }, { status: 409 });
+    }
     console.error("[AssignmentReview] receive or score update failed:", error);
     return NextResponse.json({ error: "บันทึกการรับงานหรือคะแนนไม่สำเร็จ" }, { status: 500 });
   }
