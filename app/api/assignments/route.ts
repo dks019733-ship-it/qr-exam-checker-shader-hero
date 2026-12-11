@@ -75,6 +75,7 @@ export async function POST(request: Request) {
   const autoMarkAttendance = body?.autoMarkAttendance === true;
   const attendanceSessionId = typeof body?.attendanceSessionId === "string" ? body.attendanceSessionId : null;
   const attendanceDate = typeof body?.attendanceDate === "string" ? body.attendanceDate : "";
+  const worksheetMaterialId = typeof body?.worksheetMaterialId === "string" ? body.worksheetMaterialId.trim() : "";
 
   if (
     !teachingAssignmentId || !gradeColumnId || invalidTarget || !targetIds.length ||
@@ -100,6 +101,18 @@ export async function POST(request: Request) {
   }
   if (resourceUrl && !isAllowedResourceUrl(resourceUrl)) {
     return NextResponse.json({ error: "ลิงก์ประกอบงานต้องเป็น URL ที่ขึ้นต้นด้วย https:// และไม่มีข้อมูลบัญชีฝังอยู่ในลิงก์" }, { status: 400 });
+  }
+  if (worksheetMaterialId) {
+    if (mode !== "TEACHER_CHECK") {
+      return NextResponse.json({ error: "ใบงานออนไลน์ต้องใช้รูปแบบตรวจโดยครู" }, { status: 400 });
+    }
+    const worksheet = await prisma.generatedMaterial.findFirst({
+      where: { id: worksheetMaterialId, ownerId, kind: "document", documentType: "ใบงาน", status: "approved" },
+      select: { id: true },
+    });
+    if (!worksheet) {
+      return NextResponse.json({ error: "ไม่พบใบงานที่อนุมัติแล้ว หรือไม่มีสิทธิ์นำไปมอบหมาย" }, { status: 404 });
+    }
   }
   if (mode === "GOOGLE_FORM" && !isAllowedGoogleFormUrl(googleFormUrl)) {
     return NextResponse.json({ error: "ลิงก์ต้องเป็น Google Forms ที่ปลอดภัย (forms.gle หรือ docs.google.com/forms)" }, { status: 400 });
@@ -230,6 +243,7 @@ export async function POST(request: Request) {
             dueAt,
             maxScore: target.gradeColumn.maxScore,
             autoMarkAttendance,
+            worksheetMaterialId: worksheetMaterialId || null,
           },
           select: { id: true, title: true, mode: true, status: true, classId: true, dueAt: true, createdAt: true, groupId: true },
         });
