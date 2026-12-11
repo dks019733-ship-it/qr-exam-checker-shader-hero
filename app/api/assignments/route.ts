@@ -115,8 +115,8 @@ export async function POST(request: Request) {
     }
     const worksheetContent = worksheet.content as { sections?: { items?: string[] }[] };
     const answerCount = (worksheetContent.sections || []).reduce((total, section) => total + (section.items || []).length, 0);
-    if (answerCount < 1 || answerCount > 1200) {
-      return NextResponse.json({ error: "ใบงานต้องมีคำถามอย่างน้อย 1 ข้อ และไม่เกิน 1,200 ข้อ" }, { status: 400 });
+    if (answerCount < 1 || answerCount > 200) {
+      return NextResponse.json({ error: "ใบงานต้องมีคำถามอย่างน้อย 1 ข้อ และไม่เกิน 200 ข้อ" }, { status: 400 });
     }
   }
   if (mode === "GOOGLE_FORM" && !isAllowedGoogleFormUrl(googleFormUrl)) {
