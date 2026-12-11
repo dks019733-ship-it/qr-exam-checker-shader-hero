@@ -171,6 +171,7 @@ export async function POST(request: Request, context: RouteContext) {
       status: "SUBMITTED",
       submittedAt: savedSubmission.submittedAt.toISOString(),
       pdfStatus: snapshot.status,
+      pdfRevision: savedSubmission.worksheetPdfRevision,
       file: snapshot.file,
     }, { status: 201 });
 
