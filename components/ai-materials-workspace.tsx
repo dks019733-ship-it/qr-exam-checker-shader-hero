@@ -31,12 +31,24 @@ const fieldClass =
   "mt-2 w-full rounded-2xl border border-[#dce5dc] bg-[#f8faf7] px-4 py-3 text-sm text-[#17271b] outline-none transition placeholder:text-[#9aa79b] hover:border-[#b9cbb9] focus:border-[#496344] focus:bg-white focus:ring-4 focus:ring-[#496344]/10";
 const labelClass = "block text-sm font-semibold text-[#263b2a]";
 type StatusFilter = "all" | "pending_review" | "approved";
+type TeachingAssignmentOption = {
+  id: string;
+  subject: { id: string; code: string; name: string };
+  classroom: { id: string; name: string };
+};
+
+function gradeLevelFromClassName(className: string) {
+  const match = className.trim().match(/^(ป\.|ม\.|อ\.)\s*(\d+)/);
+  return match ? `${match[1].replace(/\s/g, "")}${match[2]}` : "";
+}
 
 export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKind }) {
   const router = useRouter();
   const [kind, setKind] = useState<MaterialKind>(initialKind);
   const [materials, setMaterials] = useState<GeneratedMaterial[]>([]);
   const [subject, setSubject] = useState("");
+  const [subjectCode, setSubjectCode] = useState("");
+  const [teachingAssignments, setTeachingAssignments] = useState<TeachingAssignmentOption[]>([]);
   const [defaultLearningArea, setDefaultLearningArea] = useState("");
   const [settingsMessage, setSettingsMessage] = useState("");
   const [savingArea, setSavingArea] = useState(false);
@@ -48,7 +60,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
   const [questionCount, setQuestionCount] = useState(10);
   const [difficulty, setDifficulty] = useState("ปานกลาง");
   const [documentType, setDocumentType] = useState("ใบงาน");
-  const [worksheetStyle, setWorksheetStyle] = useState<"cute" | "editable">("cute");
+  const [worksheetStyle] = useState<"cute" | "editable">("editable");
   const [loading, setLoading] = useState(false);
   const [pageError, setPageError] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -88,6 +100,23 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
         if (active) setSettingsMessage(error instanceof Error ? error.message : "โหลดกลุ่มสาระประจำครูไม่สำเร็จ");
       });
 
+    fetch("/api/teaching-assignments", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok || !Array.isArray(data)) throw new Error(data?.error || "โหลดรายวิชาไม่สำเร็จ");
+        if (!active) return;
+        const rows = data as TeachingAssignmentOption[];
+        setTeachingAssignments(rows);
+        const subjects = Array.from(new Map(rows.map((item) => [item.subject.code, item.subject])).values());
+        setSubjectCode((current) => current || subjects[0]?.code || "");
+        if (!subject) setSubject(subjects[0]?.name || "");
+        const levels = Array.from(new Set(rows.filter((item) => item.subject.code === (subjectCode || subjects[0]?.code)).map((item) => gradeLevelFromClassName(item.classroom.name)).filter(Boolean)));
+        setGradeLevel((current) => current || levels[0] || "");
+      })
+      .catch((error) => {
+        if (active) setSettingsMessage(error instanceof Error ? error.message : "โหลดรายวิชาไม่สำเร็จ");
+      });
+
     return () => { active = false; };
   }, [initialKind]);
 
@@ -104,7 +133,18 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
     });
   }, [materials, search, statusFilter]);
 
-  const completedFields = [subject, gradeLevel, topic].filter((value) => value.trim()).length;
+  const courseSubjects = useMemo(
+    () => Array.from(new Map(teachingAssignments.map((item) => [item.subject.code, item.subject])).values()),
+    [teachingAssignments],
+  );
+  const availableGradeLevels = useMemo(
+    () => Array.from(new Set(teachingAssignments
+      .filter((item) => item.subject.code === subjectCode)
+      .map((item) => gradeLevelFromClassName(item.classroom.name))
+      .filter(Boolean))),
+    [teachingAssignments, subjectCode],
+  );
+  const completedFields = [kind === "document" ? subjectCode : subject, gradeLevel, topic].filter((value) => value.trim()).length;
   const completionPercent = Math.round((completedFields / 3) * 100);
   const estimatedMinutes = Math.max(5, Math.round(questionCount * 1.25));
   const isGoogleForm = kind === "google_form";
@@ -144,9 +184,12 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
     setLoading(true);
     setPageError("");
     try {
+      if (kind === "document" && documentType === "ใบงาน" && !subjectCode) throw new Error("กรุณาเลือกรหัสวิชาก่อนสร้างใบงาน");
+      if (kind === "document" && !availableGradeLevels.includes(gradeLevel)) throw new Error("กรุณาเลือกระดับชั้นจากห้องเรียนที่ผูกกับรายวิชานี้");
       const { material } = await materialsApi.generate({
         kind,
         subject,
+        ...(kind === "document" ? { subjectCode } : {}),
         gradeLevel,
         topic,
         ...(kind === "exam" ? { semester, academicYear } : {}),
@@ -292,22 +335,46 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
             <form onSubmit={handleGenerate} className="space-y-5">
               <div className="rounded-2xl border border-[#e1e9dd] bg-[#f8faf7] p-4">
                 <label className={labelClass}>
-                  กลุ่มสาระ / วิชา
-                  <input
-                    required
-                    list="learning-area-options"
-                    maxLength={160}
-                    value={subject}
-                    onChange={(event) => setSubject(event.target.value)}
-                    className={fieldClass}
-                    placeholder="เช่น สังคมศึกษา ศาสนา และวัฒนธรรม"
-                  />
+                  {kind === "document" ? "รหัสวิชา / รายวิชา" : "กลุ่มสาระ / วิชา"}
+                  {kind === "document" ? (
+                    <select
+                      required
+                      value={subjectCode}
+                      onChange={(event) => {
+                        const code = event.target.value;
+                        const selected = courseSubjects.find((item) => item.code === code);
+                        const levels = Array.from(new Set(teachingAssignments.filter((item) => item.subject.code === code).map((item) => gradeLevelFromClassName(item.classroom.name)).filter(Boolean)));
+                        setSubjectCode(code);
+                        setSubject(selected?.name || "");
+                        setGradeLevel(levels[0] || "");
+                      }}
+                      className={fieldClass}
+                    >
+                      <option value="">เลือกรหัสวิชา</option>
+                      {courseSubjects.map((item) => (
+                        <option key={item.id} value={item.code}>{item.code} · {item.name}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      required
+                      list="learning-area-options"
+                      maxLength={160}
+                      value={subject}
+                      onChange={(event) => setSubject(event.target.value)}
+                      className={fieldClass}
+                      placeholder="เช่น สังคมศึกษา ศาสนา และวัฒนธรรม"
+                    />
+                  )}
                 </label>
-                <datalist id="learning-area-options">
-                  {learningAreas.map((area) => (
-                    <option key={area} value={area} />
-                  ))}
-                </datalist>
+                {kind !== "document" && (
+                  <datalist id="learning-area-options">
+                    {learningAreas.map((area) => <option key={area} value={area} />)}
+                  </datalist>
+                )}
+                {kind === "document" && !courseSubjects.length && (
+                  <p role="alert" className="mt-2 text-xs text-amber-700">ยังไม่มีรายวิชาที่ผูกกับห้องเรียน กรุณาตั้งค่ารายวิชาในระบบก่อนสร้างใบงาน</p>
+                )}
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[11px] text-[#788676]">
                     ค่าเริ่มต้นประจำครู: {defaultLearningArea || "ยังไม่ได้ตั้ง"}
@@ -334,14 +401,14 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
                     <GraduationCap className="h-4 w-4 text-[#6e8268]" />
                     ระดับชั้น
                   </span>
-                  <input
-                    required
-                    maxLength={160}
-                    value={gradeLevel}
-                    onChange={(event) => setGradeLevel(event.target.value)}
-                    className={fieldClass}
-                    placeholder="เช่น ป.6"
-                  />
+{kind === "document" ? (
+                    <select required value={gradeLevel} onChange={(event) => setGradeLevel(event.target.value)} className={fieldClass}>
+                      <option value="">เลือกระดับชั้น</option>
+                      {availableGradeLevels.map((level) => <option key={level} value={level}>{level}</option>)}
+                    </select>
+                  ) : (
+                    <input required maxLength={160} value={gradeLevel} onChange={(event) => setGradeLevel(event.target.value)} className={fieldClass} placeholder="เช่น ป.6" />
+                  )}
                 </label>
                 <label className={labelClass}>
                   <span className="inline-flex items-center gap-2">
@@ -473,21 +540,31 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
                     <input value={difficulty} onChange={(event) => setDifficulty(event.target.value)} className={fieldClass} />
                   </label>
                   {documentType === "ใบงาน" && (
-                    <label className={`${labelClass} sm:col-span-2`}>
-                      รูปแบบใบงาน
-                      <select
-                        value={worksheetStyle}
-                        onChange={(event) => setWorksheetStyle(event.target.value as "cute" | "editable")}
-                        className={fieldClass}
-                      >
-                        <option value="cute">น่ารักสำหรับนักเรียน · พิมพ์/บันทึกเป็น PDF</option>
-                        <option value="editable">เรียบจริงจัง · แก้ไขต่อใน Word</option>
-                      </select>
-                      <span className="mt-2 block text-xs font-normal leading-5 text-[#7c897a]">
-                        ทั้งสองแบบครูตรวจและแก้เนื้อหาก่อนอนุมัติได้
-                      </span>
-                    </label>
+                    <div className="sm:col-span-2 rounded-xl border border-[#e0e7dc] bg-white px-4 py-3">
+                      <p className="text-sm font-semibold text-[#40583c]">รูปแบบเอกสารตามไฟล์ Word ตัวอย่าง</p>
+                      <p className="mt-1 text-xs leading-5 text-[#7c897a]">A4 · TH SarabunPSK · โครงสร้างเรียบง่ายสำหรับพิมพ์และเขียนตอบ ไม่ปรับดีไซน์จากต้นฉบับ</p>
+                    </div>
                   )}
+                </div>
+              )}
+
+              {kind === "document" && documentType === "ใบงาน" && (
+                <div className="space-y-4 rounded-2xl border border-[#e3eae0] bg-[#fbfcfa] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <label htmlFor="worksheet-question-count" className={labelClass}>จำนวนข้อ / กิจกรรมในใบงาน</label>
+                    <span className="rounded-xl bg-[#eaf1e7] px-3 py-1.5 text-sm font-bold tabular-nums text-[#273a24]">{questionCount} ข้อ</span>
+                  </div>
+                  <input id="worksheet-question-count" type="range" min={1} max={40} step={1} value={questionCount} onChange={(event) => setQuestionCount(Number(event.target.value))} aria-label="จำนวนข้อหรือกิจกรรมในใบงาน" className="h-2 w-full cursor-pointer accent-[#273a24]" />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[10px] text-[#899587]">1 ข้อ</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[5, 10, 15, 20, 30, 40].map((count) => (
+                        <button key={count} type="button" onClick={() => setQuestionCount(count)} aria-pressed={questionCount === count} className={`min-w-9 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${questionCount === count ? "bg-[#273a24] text-white shadow-sm" : "border border-[#e0e7dc] bg-white text-[#667663] hover:border-[#a9bca3]"}`}>{count}</button>
+                      ))}
+                    </div>
+                    <span className="text-[10px] text-[#899587]">40 ข้อ</span>
+                  </div>
+                  <p className="border-t border-[#e8eee5] pt-3 text-xs text-[#748372]">AI จะสร้างจำนวนกิจกรรมรวมทุกตอนให้ตรงกับจำนวนที่เลือก</p>
                 </div>
               )}
 
