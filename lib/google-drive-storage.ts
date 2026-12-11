@@ -93,9 +93,9 @@ async function uploadDriveBytes(ownerId:string,folderId:string,fileName:string,c
  const boundary="----ngankhongkhru-"+Date.now().toString(36)+"-"+Math.random().toString(16).slice(2);
  const metadata=JSON.stringify({name:fileName,mimeType:contentType,parents:[folderId]});
  const body=Buffer.concat([
-  Buffer.from("--"+boundary+"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n"+metadata+"\\r\\n--"+boundary+"\\r\\nContent-Type: "+contentType+"\\r\\n\\r\\n"),
+  Buffer.from("--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+metadata+"\r\n--"+boundary+"\r\nContent-Type: "+contentType+"\r\n\r\n"),
   Buffer.from(bytes),
-  Buffer.from("\\r\\n--"+boundary+"--"),
+  Buffer.from("\r\n--"+boundary+"--"),
  ]);
  const response=await fetch(UPLOAD_API+"/files?uploadType=multipart&fields=id,name,mimeType,size,parents",{
   method:"POST",
@@ -121,12 +121,12 @@ async function uploadDriveBytes(ownerId:string,folderId:string,fileName:string,c
 export async function createDrivePdfSnapshotFromDocx(ownerId:string,folderId:string,fileName:string,docxBytes:Uint8Array){
  const token=await accessToken(ownerId);
  const boundary="----ngankhongkhru-docx-"+Date.now().toString(36)+"-"+Math.random().toString(16).slice(2);
- const docName=fileName.replace(/\\.pdf$/i,"").slice(0,140);
+ const docName=fileName.replace(/\.pdf$/i,"").slice(0,140);
  const metadata=JSON.stringify({name:docName,mimeType:"application/vnd.google-apps.document",parents:[folderId]});
  const body=Buffer.concat([
-  Buffer.from("--"+boundary+"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n"+metadata+"\\r\\n--"+boundary+"\\r\\nContent-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document\\r\\n\\r\\n"),
+  Buffer.from("--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+metadata+"\r\n--"+boundary+"\r\nContent-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document\r\n\r\n"),
   Buffer.from(docxBytes),
-  Buffer.from("\\r\\n--"+boundary+"--"),
+  Buffer.from("\r\n--"+boundary+"--"),
  ]);
  const importResponse=await fetch(UPLOAD_API+"/files?uploadType=multipart&fields=id,mimeType",{
   method:"POST",
