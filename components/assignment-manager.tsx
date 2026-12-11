@@ -1,4 +1,5 @@
 "use client";
+import { gradeLevelFromClassName } from "@/lib/classroom-grade";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -33,10 +34,6 @@ type TeachingAssignment = {
   classroom: { id: string; name: string };
 };
 
-function gradeLevelFromClassName(className: string) {
-  const match = className.trim().match(/^(ป\.|ม\.|อ\.)\s*(\d+)/);
-  return match ? `${match[1].replace(/\s/g, "")}${match[2]}` : "";
-}
 type AssignmentRow = {
   id: string;
   groupId?: string | null;
