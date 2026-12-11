@@ -5,9 +5,9 @@ import { AssignmentManager } from "@/components/assignment-manager";
 
 export const metadata = { title: "มอบหมายงาน | งานของครู" };
 
-export default async function AssignmentsPage({ searchParams }: { searchParams: Promise<{ classId?: string }> }) {
+export default async function AssignmentsPage({ searchParams }: { searchParams: Promise<{ classId?: string; worksheetMaterialId?: string }> }) {
   const session = await auth();
   if (!session?.user?.id) redirect("/");
-  const { classId } = await searchParams;
-  return <FeatureAvailabilityGate feature="assignments"><AssignmentManager initialClassId={typeof classId === "string" ? classId : ""} /></FeatureAvailabilityGate>;
+  const { classId, worksheetMaterialId } = await searchParams;
+  return <FeatureAvailabilityGate feature="assignments"><AssignmentManager initialClassId={typeof classId === "string" ? classId : ""} initialWorksheetMaterialId={typeof worksheetMaterialId === "string" ? worksheetMaterialId : ""} /></FeatureAvailabilityGate>;
 }
