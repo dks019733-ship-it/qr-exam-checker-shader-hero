@@ -208,6 +208,7 @@ export async function POST(request: Request, context: RouteContext) {
       submittedAt: saved.revisionRecord.submittedAt.toISOString(),
       pdfStatus: snapshot.status,
       pdfRevision: saved.revisionRecord.revision,
+      revisionId: saved.revisionRecord.id,
       file: snapshot.file,
     }, { status: 201 });
 
