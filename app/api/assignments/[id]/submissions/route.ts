@@ -121,6 +121,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       mode: true,
       status: true,
       maxScore: true,
+      worksheetMaterialId: true,
       gradeColumn: { select: { id: true, classId: true, ownerId: true, maxScore: true } },
     },
   });
@@ -134,6 +135,15 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   });
   if (!student) return NextResponse.json({ error: "นักเรียนไม่อยู่ในห้องเรียนนี้" }, { status: 404 });
 
+  if (assignment.worksheetMaterialId) {
+    const existingWorksheetSubmission = await prisma.submission.findUnique({
+      where: { assignmentId_studentId: { assignmentId: assignment.id, studentId: student.id } },
+      select: { response: true, status: true },
+    });
+    if (!existingWorksheetSubmission?.response || existingWorksheetSubmission.status === "RETURNED") {
+      return NextResponse.json({ error: "ต้องให้นักเรียนส่งคำตอบในใบงานก่อน จึงจะตรวจและบันทึกคะแนนได้" }, { status: 409 });
+    }
+  }
   const hasScore = Object.prototype.hasOwnProperty.call(body, "score");
   const hasFeedback = Object.prototype.hasOwnProperty.call(body, "feedback");
   const hasReviewInput = hasScore || hasFeedback;
