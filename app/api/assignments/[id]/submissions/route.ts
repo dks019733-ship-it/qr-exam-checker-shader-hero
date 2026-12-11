@@ -90,10 +90,12 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
         status,
         submittedAt: item.submittedAt.toISOString(),
         isLate: Boolean(assignment.dueAt && item.submittedAt > assignment.dueAt),
-        score: assignment.gradeColumn ? (gradeScore?.score ?? null) : item.score,
+        score: status === "RETURNED" ? null : assignment.gradeColumn ? (gradeScore?.score ?? null) : item.score,
         feedback: item.feedback,
         response: item.response,
         reviewedAt: item.reviewedAt?.toISOString() ?? null,
+        worksheetPdfStatus: "worksheetPdfStatus" in item ? item.worksheetPdfStatus : "NOT_REQUIRED",
+        worksheetPdfRevision: "worksheetPdfRevision" in item ? item.worksheetPdfRevision : 0,
         student: item.student,
         files: item.files,
       };
