@@ -94,7 +94,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
         if (!active) return;
         const area = typeof data.defaultLearningArea === "string" ? data.defaultLearningArea : "";
         setDefaultLearningArea(area);
-        setSubject((current) => current || area);
+        if (initialKind !== "document") setSubject((current) => current || area);
       })
       .catch((error) => {
         if (active) setSettingsMessage(error instanceof Error ? error.message : "โหลดกลุ่มสาระประจำครูไม่สำเร็จ");
@@ -199,7 +199,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
           ? { questionCount, questionTypes: ["ปรนัย", "อัตนัยสั้น"] }
           : {
               documentType,
-              ...(documentType === "ใบงาน" ? { worksheetStyle } : {}),
+              ...(documentType === "ใบงาน" ? { questionCount, worksheetStyle } : {}),
             }),
       });
       router.push(`/dashboard/ai/materials/${material.id}`);
