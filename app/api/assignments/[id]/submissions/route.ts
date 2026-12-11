@@ -82,19 +82,25 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     ),
     submissions: allSubmissions.map((item) => {
       const gradeScore = gradeScoreByStudent.get(item.student.id);
-      // For teacher-checked work, gradebook score alone determines completion.
-      // A stale REVIEWED flag without a gradebook score must remain pending.
-      const status = assignment.gradeColumn
+      const hasGradebookScore = gradeScore?.score !== null && gradeScore?.score !== undefined;
+      // Worksheet approval requires both the explicit teacher-reviewed state and its linked score.
+      const status = assignment.worksheetMaterialId
         ? item.status === "RETURNED"
           ? "RETURNED"
-          : (gradeScore?.score !== null && gradeScore?.score !== undefined ? "REVIEWED" : "SUBMITTED")
-        : item.status;
+          : item.status === "REVIEWED" && hasGradebookScore
+            ? "REVIEWED"
+            : "SUBMITTED"
+        : assignment.gradeColumn
+          ? item.status === "RETURNED" ? "RETURNED" : hasGradebookScore ? "REVIEWED" : "SUBMITTED"
+          : item.status;
       return {
         id: item.id,
         status,
         submittedAt: item.submittedAt.toISOString(),
         isLate: Boolean(assignment.dueAt && item.submittedAt > assignment.dueAt),
-        score: status === "RETURNED" ? null : assignment.gradeColumn ? (gradeScore?.score ?? null) : item.score,
+        score: assignment.worksheetMaterialId
+          ? status === "REVIEWED" ? (assignment.gradeColumn ? (gradeScore?.score ?? item.score) : item.score) : null
+          : status === "RETURNED" ? null : assignment.gradeColumn ? (gradeScore?.score ?? null) : item.score,
         feedback: item.feedback,
         response: item.response,
         reviewedAt: item.reviewedAt?.toISOString() ?? null,
