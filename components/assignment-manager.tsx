@@ -32,6 +32,11 @@ type TeachingAssignment = {
   subject: { id: string; code: string; name: string };
   classroom: { id: string; name: string };
 };
+
+function gradeLevelFromClassName(className: string) {
+  const match = className.trim().match(/^(ป\\.|ม\\.|อ\\.)\\s*(\\d+)/);
+  return match ? `${match[1].replace(/\\s/g, "")}${match[2]}` : "";
+}
 type AssignmentRow = {
   id: string;
   groupId?: string | null;
@@ -68,6 +73,7 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
   const [gradeColumnsVersion, setGradeColumnsVersion] = useState(0);
   const [description, setDescription] = useState("");
   const [worksheetMaterialTitle, setWorksheetMaterialTitle] = useState("");
+  const [worksheetCoursePreference, setWorksheetCoursePreference] = useState<{ subjectCode: string; gradeLevel: string } | null>(null);
   const [worksheetMaterialError, setWorksheetMaterialError] = useState("");
   const [mode, setMode] = useState<"TEACHER_CHECK" | "SYSTEM_UPLOAD" | "GOOGLE_FORM">("TEACHER_CHECK");
   const [googleFormUrl, setGoogleFormUrl] = useState("");
@@ -94,21 +100,28 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
       if (!courseResponse.ok) throw new Error(courses.error || "โหลดรายวิชาไม่สำเร็จ");
       if (!assignmentResponse.ok) throw new Error(tasks.error || "โหลดงานไม่สำเร็จ");
       const roomCourses = courses as TeachingAssignment[];
-      setTeachingAssignments(roomCourses);
+      const eligibleCourses = worksheetCoursePreference
+        ? roomCourses.filter((item) =>
+            item.subject.code === worksheetCoursePreference.subjectCode &&
+            gradeLevelFromClassName(item.classroom.name) === worksheetCoursePreference.gradeLevel
+          )
+        : roomCourses;
+      setTeachingAssignments(eligibleCourses);
       setAssignments(tasks);
-      if (initialClassId && roomCourses[0]) {
-        setTeachingAssignmentId(roomCourses[0].id);
-        setTargetTeachingAssignmentIds([roomCourses[0].id]);
-      } else if (!teachingAssignmentId && roomCourses.length) {
-        setTeachingAssignmentId(roomCourses[0].id);
-        setTargetTeachingAssignmentIds([roomCourses[0].id]);
+      if (worksheetCoursePreference && !eligibleCourses.length) {
+        setTeachingAssignmentId("");
+        setTargetTeachingAssignmentIds([]);
+        setWorksheetMaterialError("ไม่พบห้องเรียนที่ตรงกับรหัสวิชาและระดับชั้นของใบงานนี้ กรุณาตรวจสอบรายวิชาที่ผูกกับห้องเรียน");
+      } else if (eligibleCourses.length && (initialClassId || worksheetCoursePreference || !teachingAssignmentId)) {
+        setTeachingAssignmentId(eligibleCourses[0].id);
+        setTargetTeachingAssignmentIds([eligibleCourses[0].id]);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "โหลดข้อมูลไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
-  }, [teachingAssignmentId, initialClassId]);
+  }, [teachingAssignmentId, initialClassId, worksheetCoursePreference, initialWorksheetMaterialId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -126,6 +139,9 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
         }
         if (!active) return;
         setWorksheetMaterialTitle(data.material.title);
+        if (data.material.subject_code && data.material.grade_level) {
+          setWorksheetCoursePreference({ subjectCode: data.material.subject_code, gradeLevel: data.material.grade_level });
+        }
         setDescription((current) => current || "ทำใบงานออนไลน์: " + data.material.title);
       })
       .catch((error) => {
