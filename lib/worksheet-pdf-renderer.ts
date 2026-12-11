@@ -46,7 +46,7 @@ function loadFontBytes() {
 
 function wrapThaiText(text: string, font: PDFFont, fontSize: number, maxWidth: number) {
   const Segmenter = (Intl as unknown as {
-    Segmenter?: new (locale: string, options: { granularity: "word" }) => {
+    Segmenter?: new (locale: string, options: { granularity: "word" | "grapheme" }) => {
       segment: (value: string) => Iterable<{ segment: string }>;
     };
   }).Segmenter;
@@ -70,7 +70,9 @@ function wrapThaiText(text: string, font: PDFFont, fontSize: number, maxWidth: n
         remaining = remaining.trimStart();
         continue;
       }
-      const chars = Array.from(remaining);
+      const chars = Segmenter
+        ? Array.from(new Segmenter("th", { granularity: "grapheme" }).segment(remaining), (part) => part.segment)
+        : Array.from(remaining);
       let fitting = "";
       while (chars.length) {
         const next = fitting + chars[0];
