@@ -112,16 +112,24 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
         setTeachingAssignmentId("");
         setTargetTeachingAssignmentIds([]);
         setWorksheetMaterialError("ไม่พบห้องเรียนที่ตรงกับรหัสวิชาและระดับชั้นของใบงานนี้ กรุณาตรวจสอบรายวิชาที่ผูกกับห้องเรียน");
-      } else if (eligibleCourses.length && (initialClassId || worksheetCoursePreference || !teachingAssignmentId)) {
-        setTeachingAssignmentId(eligibleCourses[0].id);
-        setTargetTeachingAssignmentIds([eligibleCourses[0].id]);
+      } else if (eligibleCourses.length) {
+        const preferredClass = initialClassId
+          ? eligibleCourses.find((item) => item.classroom.id === initialClassId)
+          : undefined;
+        setTeachingAssignmentId((current) =>
+          preferredClass?.id || (current && eligibleCourses.some((item) => item.id === current) ? current : eligibleCourses[0].id)
+        );
+        setTargetTeachingAssignmentIds((current) => {
+          const valid = current.filter((id) => eligibleCourses.some((item) => item.id === id));
+          return valid.length ? valid : [preferredClass?.id || eligibleCourses[0].id];
+        });
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "โหลดข้อมูลไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
-  }, [teachingAssignmentId, initialClassId, worksheetCoursePreference, initialWorksheetMaterialId]);
+  }, [initialClassId, worksheetCoursePreference]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
