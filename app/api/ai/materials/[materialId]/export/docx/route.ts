@@ -91,8 +91,10 @@ export async function GET(request: Request, { params }: RouteContext) {
           { text: `หัวข้อ: ${material.topic}` },
         );
       }
-      if (content.overview) paragraphs.push({ text: content.overview });
-      for (const objective of content.learningObjectives || []) paragraphs.push({ text: objective });
+      if (content.overview && !(material.kind === "document" && material.documentType === "ใบงาน")) paragraphs.push({ text: content.overview });
+      if (!(material.kind === "document" && material.documentType === "ใบงาน")) {
+        for (const objective of content.learningObjectives || []) paragraphs.push({ text: objective });
+      }
       if (content.instructions) paragraphs.push({ text: `คำชี้แจง ${content.instructions}`, bold: true, spaceAfter: 160 });
       for (const section of content.sections || []) {
         paragraphs.push({ text: section.heading, bold: true, fontSize: 16, spaceBefore: 160, spaceAfter: 80 });
