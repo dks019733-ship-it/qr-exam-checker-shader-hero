@@ -279,7 +279,7 @@ export default function StudentPortalPage() {
             ? Math.max(score - maxScore, 0)
             : 0;
           const subject = task.subject?.code ? task.subject.code + " · " + task.subject.name : task.subject?.name || "วิชาทั่วไป";
-          const type = task.mode === "TEACHER_CHECK" ? "ตรวจงานกับครู" : task.mode === "SYSTEM_UPLOAD" ? "ส่งในระบบ" : "Google Forms";
+          const type = task.worksheet ? "ใบงานออนไลน์" : task.mode === "TEACHER_CHECK" ? "ตรวจงานกับครู" : task.mode === "SYSTEM_UPLOAD" ? "ส่งในระบบ" : "Google Forms";
           return {
             id: "assignment:" + task.id,
             groupId: task.groupId || null,
