@@ -82,7 +82,7 @@ export async function GET() {
           : storedSubmission
             ? {
                 ...storedSubmission,
-                status: "PENDING_GRADEBOOK" as const,
+                status: storedSubmission.status === "RETURNED" ? "RETURNED" as const : "PENDING_GRADEBOOK" as const,
                 score: null,
               }
             : null
