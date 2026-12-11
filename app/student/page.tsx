@@ -1220,7 +1220,7 @@ export default function StudentPortalPage() {
                                 value={readOnly ? (savedAnswer || "") : (worksheetAnswers[answerKey] ?? "")}
                                 onChange={(event) => setWorksheetAnswers((current) => ({ ...current, [answerKey]: event.target.value }))}
                                 placeholder="พิมพ์คำตอบของนักเรียนตรงนี้..."
-                                className="w-full resize-y rounded-lg border-0 border-b border-[#b9c8b5] bg-transparent px-2 py-1 text-sm leading-[28px] text-[#1d2d1b] outline-none focus:bg-[#f8faf7] focus:ring-1 focus:ring-[#8ca58a]"
+                                className="w-full resize-y rounded-lg border-0 border-b border-[#b9c8b5] bg-transparent px-2 py-1 text-base leading-[28px] text-[#1d2d1b] outline-none focus:bg-[#f8faf7] focus:ring-1 focus:ring-[#8ca58a] sm:text-sm"
                                 style={{ backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 27px, #cbd5c8 27px, #cbd5c8 28px)", backgroundSize: "100% 28px" }}
                               />
                             </label>
