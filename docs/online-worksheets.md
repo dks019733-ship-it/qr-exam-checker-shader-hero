@@ -26,7 +26,7 @@
 | Returned for revision | ส่งกลับแก้ไข |
 | Reviewed and approved | Score only, e.g. 8/10 |
 
-A returned worksheet must not retain or display a stale approved score. The return action clears the linked grade score, and the gradebook also suppresses any stale score while the submission status is `RETURNED`.
+A worksheet score is visible only when the submission has the explicit `REVIEWED` state and a linked approved score. Manual score entry is rejected before review, and CSV grade imports reject worksheet columns. A returned worksheet must not retain or display a stale approved score: the return action clears the linked grade score, resubmission clears it again defensively, and the gradebook suppresses stale scores unless the submission is `REVIEWED`.
 
 ## Important endpoints
 
