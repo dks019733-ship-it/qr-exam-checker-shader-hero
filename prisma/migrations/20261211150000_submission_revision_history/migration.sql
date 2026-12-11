@@ -35,6 +35,9 @@ ALTER TABLE "SubmissionRevision"
   FOREIGN KEY ("submissionId") REFERENCES "Submission"("id")
   ON DELETE CASCADE ON UPDATE CASCADE;
 
+-- Revision responses contain student PII and must not be exposed through the Supabase Data API.
+ALTER TABLE "SubmissionRevision" ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE "SubmissionFile"
   ADD CONSTRAINT "SubmissionFile_submissionRevisionId_fkey"
   FOREIGN KEY ("submissionRevisionId") REFERENCES "SubmissionRevision"("id")
