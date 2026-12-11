@@ -52,9 +52,12 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "ไม่พบใบงาน หรือไม่มีสิทธิ์ส่งใบงานนี้" }, { status: 404 });
   }
 
-  const materialContent = assignment.worksheetMaterial.content as {
-    sections?: { items?: string[] }[];
-  };
+  const materialContent = assignment.worksheetMaterial.content && typeof assignment.worksheetMaterial.content === "object" && !Array.isArray(assignment.worksheetMaterial.content)
+    ? assignment.worksheetMaterial.content as { sections?: { items?: string[] }[] }
+    : null;
+  if (!materialContent) {
+    return NextResponse.json({ error: "โครงสร้างใบงานไม่ถูกต้อง กรุณาแจ้งครูผู้สอน" }, { status: 409 });
+  }
   const allowedKeys = new Set<string>();
   for (const [sectionIndex, section] of (materialContent.sections || []).entries()) {
     for (const [itemIndex] of (section.items || []).entries()) {
