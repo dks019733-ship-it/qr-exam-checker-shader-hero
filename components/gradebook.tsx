@@ -5,7 +5,7 @@ import { signIn } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Download, FileSpreadsheet, Loader2, Pencil, Plus, RefreshCw, Save, Search, Trash2, Upload, X } from "lucide-react";
 import { compareByRollNo } from "@/lib/student-sort";
-import { worksheetGradebookCellStatus } from "@/lib/worksheet-status";
+import { canShowWorksheetScore, worksheetGradebookCellStatus } from "@/lib/worksheet-status";
 
 type Period = "MIDTERM" | "AFTER_MIDTERM";
 type Classroom = { id: string; name: string };
@@ -179,7 +179,7 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
   const scoreAt = (column: Column, studentId: string) => {
     if (column.assignment?.worksheetMaterialId) {
       const submission = column.assignment.submissions.find((item) => item.studentId === studentId);
-      if (submission?.status !== "REVIEWED") return null;
+      if (!canShowWorksheetScore(true, submission?.status)) return null;
     }
     return column.scores.find((score) => score.studentId === studentId)?.score ?? null;
   };
