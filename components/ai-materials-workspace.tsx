@@ -141,11 +141,11 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
       .filter(Boolean))),
     [teachingAssignments, subjectCode],
   );
+  const isWorksheetDocument = kind === "document" && documentType === "ใบงาน";
   const completedFields = [isWorksheetDocument ? subjectCode : subject, gradeLevel, topic].filter((value) => value.trim()).length;
   const completionPercent = Math.round((completedFields / 3) * 100);
   const estimatedMinutes = Math.max(5, Math.round(questionCount * 1.25));
   const isGoogleForm = kind === "google_form";
-  const isWorksheetDocument = kind === "document" && documentType === "ใบงาน";
   const pageTitle = isGoogleForm
     ? "สร้าง Google Forms ด้วย AI"
     : kind === "exam"
