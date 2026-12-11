@@ -50,6 +50,7 @@ export interface GeneratedMaterial {
   kind: MaterialKind;
   title: string;
   subject: string;
+  subject_code: string | null;
   grade_level: string;
   topic: string;
   learning_objectives: string;
@@ -105,7 +106,7 @@ export const chatApi = {
 export const materialsApi = {
   list: () => request<{ materials: GeneratedMaterial[] }>("/api/ai/materials"),
   get: (id: string) => request<{ material: GeneratedMaterial }>(`/api/ai/materials/${encodeURIComponent(id)}`),
-  generate: (input: { kind: MaterialKind; subject: string; gradeLevel: string; topic: string; learningObjectives?: string; questionCount?: number; questionTypes?: string[]; difficulty?: string; documentType?: string; worksheetStyle?: "cute" | "editable"; semester?: string; academicYear?: string }) => request<{ material: GeneratedMaterial }>("/api/ai/materials/generate", { method: "POST", body: JSON.stringify(input) }),
+  generate: (input: { kind: MaterialKind; subject: string; subjectCode?: string; gradeLevel: string; topic: string; learningObjectives?: string; questionCount?: number; questionTypes?: string[]; difficulty?: string; documentType?: string; worksheetStyle?: "cute" | "editable"; semester?: string; academicYear?: string }) => request<{ material: GeneratedMaterial }>("/api/ai/materials/generate", { method: "POST", body: JSON.stringify(input) }),
   review: (id: string, input: { title?: string; content?: MaterialContent; reviewNotes?: string; status?: MaterialStatus }) => request<{ material: GeneratedMaterial }>(`/api/ai/materials/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) }),
   exportDocx: (id: string, version: "exam" | "answer-key" = "exam") => requestBlob(`/api/ai/materials/${encodeURIComponent(id)}/export/docx${version === "answer-key" ? "?version=answer-key" : ""}`),
 };
