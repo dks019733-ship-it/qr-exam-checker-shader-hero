@@ -77,22 +77,28 @@ export async function POST(request: Request, context: RouteContext) {
   }
   const revisionRecord = submission.revisions[0];
   if (!revisionRecord) return NextResponse.json({ error: "ไม่พบประวัติคำตอบฉบับนี้" }, { status: 404 });
+  if (revisionRecord.pdfStatus === "READY" && revisionRecord.files[0]) {
+    return NextResponse.json({ pdfStatus: "READY", revision: revisionRecord.revision, file: revisionRecord.files[0] });
+  }
   if (revisionRecord.pdfStatus === "READY") {
-    return NextResponse.json({ pdfStatus: "READY", revision: revisionRecord.revision, file: revisionRecord.files[0] ?? null });
+    await prisma.submissionRevision.updateMany({
+      where: { id: revisionRecord.id, pdfStatus: "READY" },
+      data: { pdfStatus: "PENDING" },
+    });
   }
 
   const staleBefore = new Date(Date.now() - 2 * 60 * 1000);
   if (revisionRecord.pdfStatus === "PROCESSING") {
-    if (!revisionRecord.pdfAttemptedAt || revisionRecord.pdfAttemptedAt >= staleBefore) {
+    if (revisionRecord.pdfAttemptedAt && revisionRecord.pdfAttemptedAt >= staleBefore) {
       return NextResponse.json({ pdfStatus: "PROCESSING", revision: revisionRecord.revision, file: null }, { status: 202 });
     }
     await prisma.submissionRevision.updateMany({
       where: {
         id: revisionRecord.id,
         pdfStatus: "PROCESSING",
-        pdfAttemptedAt: { lt: staleBefore },
+        OR: [{ pdfAttemptedAt: null }, { pdfAttemptedAt: { lt: staleBefore } }],
       },
-      data: { pdfStatus: "PENDING" },
+      data: { pdfStatus: "PENDING", pdfAttemptedAt: null },
     });
   }
 
