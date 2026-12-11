@@ -203,16 +203,13 @@ export default function StudentPortalPage() {
     };
   }, [student?.id]);
 
-  async function openSubmissionFile(fileId: string) {
+  function openSubmissionFile(fileId: string) {
     setViewTaskError("");
-    try {
-      const response = await fetch("/api/files/download?kind=submission&fileId=" + encodeURIComponent(fileId));
-      const result = await response.json().catch(() => null);
-      if (!response.ok || !result?.url) throw new Error(result?.error || "เปิดไฟล์ไม่สำเร็จ");
-      window.open(result.url, "_blank", "noopener,noreferrer");
-    } catch (error) {
-      setViewTaskError(error instanceof Error ? error.message : "เปิดไฟล์ไม่สำเร็จ");
-    }
+    window.open(
+      "/api/files/download?kind=submission&fileId=" + encodeURIComponent(fileId) + "&stream=1",
+      "_blank",
+      "noopener,noreferrer",
+    );
   }
 
   async function retryWorksheetPdf(task: AssignmentItem) {
@@ -1245,7 +1242,7 @@ export default function StudentPortalPage() {
                     <p className="mb-2 text-xs font-black text-[#242e24]">PDF ใบงานที่ส่ง · เก็บประวัติทุกครั้งที่ส่งใหม่</p>
                     <div className="space-y-1">
                       {viewingTask.submission.files.filter((file) => file.kind === "WORKSHEET_PDF").sort((a, b) => (b.revision ?? 0) - (a.revision ?? 0)).map((file) => (
-                        <button key={file.id} type="button" onClick={() => void openSubmissionFile(file.id)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-xs font-semibold text-[#4d5f4a] transition hover:bg-[#FEF5ED]">
+                        <button key={file.id} type="button" onClick={() => openSubmissionFile(file.id)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-xs font-semibold text-[#4d5f4a] transition hover:bg-[#FEF5ED]">
                           <FileText className="h-4 w-4 shrink-0" />
                           <span className="min-w-0 flex-1 break-words">ใบงานฉบับที่ {file.revision ?? "—"}</span>
                           <span className="shrink-0 underline">เปิด PDF</span>
