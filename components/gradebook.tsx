@@ -176,7 +176,10 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
     return [...items].sort((a, b) => (positions.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (positions.get(b.id) ?? Number.MAX_SAFE_INTEGER));
   }, [columns, period, columnOrder]);
   const unmatchedFormScores = useMemo(() => columns.flatMap((column) => column.pendingFormScores.map((pending) => ({ column, pending }))), [columns]);
-  const scoreAt = (column: Column, studentId: string) => column.scores.find((score) => score.studentId === studentId)?.score ?? null;
+  const scoreAt = (column: Column, studentId: string) => {
+    if (column.assignment?.worksheetMaterialId && column.assignment.submissions.some((item) => item.studentId === studentId && item.status === "RETURNED")) return null;
+    return column.scores.find((score) => score.studentId === studentId)?.score ?? null;
+  };
   const worksheetStatusAt = (column: Column, studentId: string) => {
     const submission = column.assignment?.submissions.find((item) => item.studentId === studentId);
     return worksheetGradebookCellStatus(
