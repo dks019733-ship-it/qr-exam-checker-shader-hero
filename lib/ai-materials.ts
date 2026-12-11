@@ -41,7 +41,15 @@ export interface GenerateMaterialInput {
   academicYear?: string;
 }
 
-export function normalizeContent(kind: MaterialKind, value: unknown): MaterialContent {
+export const WORKSHEET_SECTION_HEADINGS = [
+  "ตอนที่ 1 เลือกสถานการณ์ที่สนใจ",
+  "ตอนที่ 2 วิเคราะห์ปัญหา",
+  "ตอนที่ 3 วางแผนแก้ปัญหา",
+  "ตอนที่ 4 อธิบายเหตุผล",
+  "ตอนที่ 5 สรุปความคิดของฉัน",
+] as const;
+
+export function normalizeContent(kind: MaterialKind, value: unknown, documentType?: string): MaterialContent {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new AIRequestError("เนื้อหาที่สร้างไม่ถูกต้อง กรุณาลองใหม่", 502);
   const raw = value as Record<string, any>;
   const content: MaterialContent = {
@@ -70,10 +78,13 @@ export function normalizeContent(kind: MaterialKind, value: unknown): MaterialCo
   } else {
     if (!Array.isArray(raw.sections) || raw.sections.length === 0 || raw.sections.length > 40) throw new AIRequestError("AI ไม่ได้สร้างส่วนเอกสารที่ถูกต้อง กรุณาลองใหม่", 502);
     content.instructions = typeof raw.instructions === "string" ? raw.instructions.slice(0, 4000) : "";
-    content.sections = raw.sections.map((section: any) => {
+    if (kind === "document" && documentType === "ใบงาน" && raw.sections.length !== WORKSHEET_SECTION_HEADINGS.length) {
+      throw new AIRequestError("ใบงานต้องมีโครงสร้าง 5 ตอนตามเอกสารตัวอย่าง กรุณากดสร้างใหม่", 502);
+    }
+    content.sections = raw.sections.map((section: any, index: number) => {
       if (!section || typeof section.heading !== "string" || section.heading.length > 200 || typeof section.body !== "string" || section.body.length > 12000) throw new AIRequestError("AI สร้างหัวข้อหรือเนื้อหาเอกสารไม่ครบ กรุณาลองใหม่", 502);
       return {
-        heading: section.heading,
+        heading: kind === "document" && documentType === "ใบงาน" ? WORKSHEET_SECTION_HEADINGS[index] : section.heading,
         body: section.body,
         items: Array.isArray(section.items) ? section.items.filter((item: unknown): item is string => typeof item === "string").slice(0, 40).map((item: string) => item.slice(0, 2000)) : [],
         responseLines: Number.isInteger(section.responseLines) ? Math.min(12, Math.max(0, section.responseLines)) : 3,
@@ -106,7 +117,13 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
     overview: "เป้าหมายสั้นๆ สำหรับครู/นักเรียน",
     instructions: "คำชี้แจงที่ใช้ได้จริง",
     learningObjectives: ["ผลการเรียนรู้ที่สังเกตได้"],
-    sections: [{ heading: "ชื่อกิจกรรมที่ชัดเจน", body: "คำเกริ่นสั้นๆ หรือสตริงว่าง", items: ["โจทย์หรือสิ่งที่ให้นักเรียนทำ"], responseLines: 3 }],
+    sections: [
+      { heading: "ตอนที่ 1 เลือกสถานการณ์ที่สนใจ", body: "สถานการณ์หรือกรณีศึกษาให้เลือก", items: ["สถานการณ์ที่ฉันเลือก คือ ..."], responseLines: 2 },
+      { heading: "ตอนที่ 2 วิเคราะห์ปัญหา", body: "ข้อมูลประกอบการวิเคราะห์", items: ["คำถามวิเคราะห์ผลกระทบ"], responseLines: 4 },
+      { heading: "ตอนที่ 3 วางแผนแก้ปัญหา", body: "ตัวเลือก วิธีดำเนินการ และข้อจำกัด", items: ["แผนหรือวิธีแก้ปัญหาที่เลือก"], responseLines: 4 },
+      { heading: "ตอนที่ 4 อธิบายเหตุผล", body: "คำชี้นำให้เชื่อมโยงเหตุผลกับผลลัพธ์", items: ["เหตุผลประกอบการตัดสินใจ"], responseLines: 4 },
+      { heading: "ตอนที่ 5 สรุปความคิดของฉัน", body: "สรุปและสะท้อนการนำไปใช้", items: ["สิ่งที่ได้เรียนรู้และนำไปใช้"], responseLines: 3 },
+    ],
     worksheetStyle: input.worksheetStyle === "editable" ? "editable" : "cute",
   });
   const documentPrompt = [
@@ -122,6 +139,16 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
     "หลักการจัดเนื้อหาแบบครู:",
     "- ตั้งชื่อใบงานและคำชี้แจงสั้น ชัดเจน ระบุสิ่งที่นักเรียนต้องทำ",
     "- เรียงกิจกรรมจากทบทวนความรู้ ไปสู่ฝึกทำ/ประยุกต์ และปิดท้ายสะท้อนความเข้าใจ โดยปรับให้เข้ากับหัวข้อนี้จริง",
+    ...(input.documentType === "ใบงาน" ? [
+      "ยึดรูปแบบเอกสารตัวอย่างที่แนบอย่างเคร่งครัด: ใบงาน A4 เรียบง่าย มีชื่อเรื่อง เรื่อง คำชี้แจง และโครงสร้าง 5 ตอนตามลำดับ ห้ามตัดหรือสลับตอน",
+      "ตอนที่ 1 เลือกสถานการณ์ที่สนใจ: นำเสนอกรณีศึกษาหรือสถานการณ์จริง 2-3 ทางเลือกไว้ใน body และให้ item เป็นช่องเลือกสถานการณ์",
+      "ตอนที่ 2 วิเคราะห์ปัญหา: ให้นักเรียนวิเคราะห์สาเหตุ ผลกระทบต่อสิ่งแวดล้อม/ทรัพยากร/สังคม/เศรษฐกิจตามหัวข้อ และผลที่จะเกิดหากไม่แก้ไข",
+      "ตอนที่ 3 วางแผนแก้ปัญหา: ให้มีตัวเลือกหรือทรัพยากรและข้อจำกัดที่สมเหตุผล เช่น งบประมาณเฉพาะเมื่อหัวข้อเหมาะสม แล้วให้นักเรียนวางแผนและคำนวณ/จัดลำดับตามบริบท",
+      "ตอนที่ 4 อธิบายเหตุผล: ให้อธิบายเหตุผลของการเลือก เชื่อมโยงผลต่อชุมชน ทรัพยากร หรือชีวิตประจำวัน",
+      "ตอนที่ 5 สรุปความคิดของฉัน: ให้สรุปสิ่งที่เรียนรู้และแนวทางนำไปใช้จริง",
+      "ต้องส่ง sections จำนวน 5 ตอนเท่านั้น โดยใช้หัวข้อตามลำดับนี้: " + WORKSHEET_SECTION_HEADINGS.join(" | "),
+      "จำนวน item รวมทั้ง 5 ตอนต้องเท่ากับจำนวนที่ครูกำหนดพอดี แบ่งจำนวนข้อให้สมดุล และ item แต่ละข้อเป็นคำถาม/ช่องให้ตอบที่ชัดเจน",
+    ] : []),
     "- ใช้คำถาม/คำสั่งหลากหลายและตรงวัย หลีกเลี่ยงคำถามกว้างๆ ซ้ำกัน คำเกริ่นฟุ่มเฟือย หรือถ้อยคำบอกว่า AI สร้าง",
     "- ไม่แต่งตัวชี้วัด เลขมาตรฐาน ชื่อโรงเรียน หรือข้อเท็จจริงที่ครูไม่ได้ให้มา",
     "- จำนวน item รวมทุก section ต้องเท่ากับจำนวนกิจกรรม/คำถามที่ครูกำหนดพอดี ห้ามขาดหรือเกิน",
@@ -145,7 +172,7 @@ ${input.kind === "google_form" ? "เน้นคำถามที่ตอบ�
   let parsed: unknown;
   try { parsed = JSON.parse(text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")); }
   catch { throw new AIRequestError("AI สร้างเนื้อหาไม่เป็นรูปแบบที่ต้องการ กรุณาลองใหม่", 502); }
-  const content = normalizeContent(input.kind, parsed);
+  const content = normalizeContent(input.kind, parsed, input.documentType);
   if (input.kind === "exam") {
     content.semester = input.semester;
     content.academicYear = input.academicYear;
