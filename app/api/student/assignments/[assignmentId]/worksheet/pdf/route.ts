@@ -9,7 +9,7 @@ type RouteContext = { params: Promise<{ assignmentId: string }> };
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-export async function POST(_request: Request, context: RouteContext) {
+export async function POST(request: Request, context: RouteContext) {
   const unavailable = await featureAvailabilityResponse("assignments");
   if (unavailable) return unavailable;
 
@@ -20,109 +20,111 @@ export async function POST(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: "กรุณาเข้าสู่ระบบนักเรียนใหม่อีกครั้ง" }, { status: 401 });
   }
 
-  const { assignmentId } = await context.params;
-  const [student, assignment] = await Promise.all([
-    prisma.student.findFirst({
-      where: { id: payload.studentId, classId: payload.classId, isActive: true },
-      select: { id: true, name: true, studentNo: true, rollNo: true },
-    }),
-    prisma.assignment.findFirst({
-      where: {
-        id: assignmentId,
-        classId: payload.classId,
-        mode: "TEACHER_CHECK",
-        worksheetMaterialId: { not: null },
-      },
-      select: {
-        id: true,
-        ownerId: true,
-        classroom: { select: { name: true } },
-        teachingAssignment: { select: { subject: { select: { code: true, name: true } } } },
-        worksheetMaterial: { select: { title: true, topic: true, status: true, kind: true, documentType: true, content: true } },
-      },
-    }),
-  ]);
+  const body = await request.json().catch(() => ({}));
+  const requestedRevision = body?.revision === undefined ? null : Number(body.revision);
+  if (requestedRevision !== null && (!Number.isInteger(requestedRevision) || requestedRevision < 1)) {
+    return NextResponse.json({ error: "เลขฉบับใบงานไม่ถูกต้อง" }, { status: 400 });
+  }
 
-  if (!student || !assignment?.worksheetMaterial ||
-      assignment.worksheetMaterial.status !== "approved" ||
-      assignment.worksheetMaterial.kind !== "document" ||
-      assignment.worksheetMaterial.documentType !== "ใบงาน") {
-    return NextResponse.json({ error: "ไม่พบใบงาน หรือไม่มีสิทธิ์สร้าง PDF" }, { status: 404 });
-  }
-  if (!student.rollNo.trim() || !assignment.teachingAssignment.subject.code.trim()) {
-    return NextResponse.json({ error: "ข้อมูลเลขที่หรือรหัสวิชายังไม่ครบ กรุณาแจ้งครูผู้สอนตรวจสอบ" }, { status: 409 });
-  }
+  const { assignmentId } = await context.params;
+  const student = await prisma.student.findFirst({
+    where: { id: payload.studentId, classId: payload.classId, isActive: true },
+    select: { id: true },
+  });
+  if (!student) return NextResponse.json({ error: "ไม่พบบัญชีนักเรียน" }, { status: 404 });
 
   const submission = await prisma.submission.findUnique({
     where: { assignmentId_studentId: { assignmentId, studentId: student.id } },
     select: {
       id: true,
-      status: true,
-      response: true,
-      submittedAt: true,
-      worksheetPdfStatus: true,
-      worksheetPdfRevision: true,
-      worksheetPdfAttemptedAt: true,
-      files: {
-        where: { kind: "WORKSHEET_PDF" },
+      assignment: {
+        select: { id: true, ownerId: true, classId: true, mode: true, worksheetMaterialId: true },
+      },
+      revisions: {
+        where: requestedRevision === null ? undefined : { revision: requestedRevision },
         orderBy: { revision: "desc" },
         take: 1,
-        select: { id: true, fileName: true, contentType: true, sizeBytes: true, kind: true, revision: true },
+        select: {
+          id: true,
+          revision: true,
+          response: true,
+          content: true,
+          studentName: true,
+          studentNo: true,
+          rollNo: true,
+          classroomName: true,
+          subjectCode: true,
+          subjectName: true,
+          materialTitle: true,
+          topic: true,
+          submittedAt: true,
+          pdfStatus: true,
+          pdfAttemptedAt: true,
+          files: {
+            where: { kind: "WORKSHEET_PDF" },
+            orderBy: { revision: "desc" },
+            take: 1,
+            select: { id: true, fileName: true, contentType: true, sizeBytes: true, kind: true, revision: true },
+          },
+        },
       },
     },
   });
-  if (!submission?.response || submission.status !== "SUBMITTED") {
-    return NextResponse.json({ error: "ยังไม่มีคำตอบที่ส่งแล้ว หรือใบงานอยู่ระหว่างรอแก้ไข" }, { status: 409 });
+
+  if (!submission || submission.assignment.classId !== payload.classId ||
+      submission.assignment.mode !== "TEACHER_CHECK" || !submission.assignment.worksheetMaterialId) {
+    return NextResponse.json({ error: "ไม่พบใบงาน หรือไม่มีสิทธิ์สร้าง PDF" }, { status: 404 });
   }
-  if (submission.worksheetPdfStatus === "READY") {
-    return NextResponse.json({ pdfStatus: "READY", file: submission.files[0] ?? null });
+  const revisionRecord = submission.revisions[0];
+  if (!revisionRecord) return NextResponse.json({ error: "ไม่พบประวัติคำตอบฉบับนี้" }, { status: 404 });
+  if (revisionRecord.pdfStatus === "READY") {
+    return NextResponse.json({ pdfStatus: "READY", revision: revisionRecord.revision, file: revisionRecord.files[0] ?? null });
   }
 
   const staleBefore = new Date(Date.now() - 2 * 60 * 1000);
-  if (submission.worksheetPdfStatus === "PROCESSING") {
-    if (!submission.worksheetPdfAttemptedAt || submission.worksheetPdfAttemptedAt >= staleBefore) {
-      return NextResponse.json({ pdfStatus: "PROCESSING", file: null }, { status: 202 });
+  if (revisionRecord.pdfStatus === "PROCESSING") {
+    if (!revisionRecord.pdfAttemptedAt || revisionRecord.pdfAttemptedAt >= staleBefore) {
+      return NextResponse.json({ pdfStatus: "PROCESSING", revision: revisionRecord.revision, file: null }, { status: 202 });
     }
-    await prisma.submission.updateMany({
+    await prisma.submissionRevision.updateMany({
       where: {
-        id: submission.id,
-        worksheetPdfRevision: submission.worksheetPdfRevision,
-        worksheetPdfStatus: "PROCESSING",
-        worksheetPdfAttemptedAt: { lt: staleBefore },
+        id: revisionRecord.id,
+        pdfStatus: "PROCESSING",
+        pdfAttemptedAt: { lt: staleBefore },
       },
-      data: { worksheetPdfStatus: "PENDING" },
+      data: { pdfStatus: "PENDING" },
     });
   }
 
-  const rawContent = assignment.worksheetMaterial.content;
-  const materialContent = rawContent && typeof rawContent === "object" && !Array.isArray(rawContent)
-    ? rawContent as { instructions?: string; sections?: { heading?: string; body?: string; items?: string[]; responseLines?: number }[] }
+  const content = revisionRecord.content && typeof revisionRecord.content === "object" && !Array.isArray(revisionRecord.content)
+    ? revisionRecord.content as { instructions?: string; sections?: { heading?: string; body?: string; items?: string[]; responseLines?: number }[] }
     : null;
-  const answers = submission.response && typeof submission.response === "object" && !Array.isArray(submission.response)
-    ? Object.fromEntries(Object.entries(submission.response).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
+  const answers = revisionRecord.response && typeof revisionRecord.response === "object" && !Array.isArray(revisionRecord.response)
+    ? Object.fromEntries(Object.entries(revisionRecord.response).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
     : null;
-  if (!materialContent || !answers) {
-    return NextResponse.json({ error: "ข้อมูลใบงานหรือคำตอบไม่ถูกต้อง กรุณาแจ้งครูผู้สอน" }, { status: 409 });
+  if (!content || !answers) {
+    return NextResponse.json({ error: "ข้อมูลคำตอบฉบับนี้ไม่ถูกต้อง กรุณาแจ้งครูผู้สอน" }, { status: 409 });
   }
 
   const snapshot = await generateWorksheetSubmissionPdf({
     submissionId: submission.id,
+    revisionId: revisionRecord.id,
     assignmentId,
     studentId: student.id,
-    ownerId: assignment.ownerId,
-    revision: submission.worksheetPdfRevision,
-    studentName: student.name,
-    studentNo: student.studentNo,
-    rollNo: student.rollNo.trim(),
-    classroomName: assignment.classroom.name,
-    subjectCode: assignment.teachingAssignment.subject.code,
-    subjectName: assignment.teachingAssignment.subject.name,
-    materialTitle: assignment.worksheetMaterial.title,
-    topic: assignment.worksheetMaterial.topic,
-    content: materialContent,
+    ownerId: submission.assignment.ownerId,
+    revision: revisionRecord.revision,
+    studentName: revisionRecord.studentName,
+    studentNo: revisionRecord.studentNo,
+    rollNo: revisionRecord.rollNo,
+    classroomName: revisionRecord.classroomName,
+    subjectCode: revisionRecord.subjectCode,
+    subjectName: revisionRecord.subjectName,
+    materialTitle: revisionRecord.materialTitle,
+    topic: revisionRecord.topic,
+    content,
     answers,
-    submittedAt: submission.submittedAt,
+    submittedAt: revisionRecord.submittedAt,
   });
 
-  return NextResponse.json({ pdfStatus: snapshot.status, file: snapshot.file });
+  return NextResponse.json({ pdfStatus: snapshot.status, revision: revisionRecord.revision, file: snapshot.file });
 }
