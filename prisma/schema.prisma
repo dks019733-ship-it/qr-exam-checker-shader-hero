@@ -591,6 +591,19 @@ enum SubmissionStatus {
   RETURNED
 }
 
+enum WorksheetPdfStatus {
+  NOT_REQUIRED
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum SubmissionFileKind {
+  UPLOAD
+  WORKSHEET_PDF
+}
+
 model AttendanceSession {
   id                   String   @id @default(cuid())
   ownerId              String
@@ -681,6 +694,10 @@ model Submission {
   score        Float?
   feedback     String           @default("") @db.Text
   response     Json?
+  worksheetPdfStatus WorksheetPdfStatus @default(NOT_REQUIRED)
+  worksheetPdfRevision Int @default(0)
+  worksheetPdfAttemptedAt DateTime?
+  worksheetPdfError String? @db.VarChar(120)
   assignment   Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   student      Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
   files        SubmissionFile[]
@@ -699,9 +716,12 @@ model SubmissionFile {
   fileName     String
   contentType  String
   sizeBytes    Int
+  kind         SubmissionFileKind @default(UPLOAD)
+  revision     Int?
   submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   createdAt    DateTime   @default(now())
   @@index([submissionId])
+  @@index([submissionId, kind, revision])
 }
 
 
