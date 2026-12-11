@@ -144,10 +144,11 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
       .filter(Boolean))),
     [teachingAssignments, subjectCode],
   );
-  const completedFields = [kind === "document" ? subjectCode : subject, gradeLevel, topic].filter((value) => value.trim()).length;
+  const completedFields = [isWorksheetDocument ? subjectCode : subject, gradeLevel, topic].filter((value) => value.trim()).length;
   const completionPercent = Math.round((completedFields / 3) * 100);
   const estimatedMinutes = Math.max(5, Math.round(questionCount * 1.25));
   const isGoogleForm = kind === "google_form";
+  const isWorksheetDocument = kind === "document" && documentType === "ใบงาน";
   const pageTitle = isGoogleForm
     ? "สร้าง Google Forms ด้วย AI"
     : kind === "exam"
@@ -184,12 +185,12 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
     setLoading(true);
     setPageError("");
     try {
-      if (kind === "document" && documentType === "ใบงาน" && !subjectCode) throw new Error("กรุณาเลือกรหัสวิชาก่อนสร้างใบงาน");
-      if (kind === "document" && !availableGradeLevels.includes(gradeLevel)) throw new Error("กรุณาเลือกระดับชั้นจากห้องเรียนที่ผูกกับรายวิชานี้");
+      if (isWorksheetDocument && !subjectCode) throw new Error("กรุณาเลือกรหัสวิชาก่อนสร้างใบงาน");
+      if (isWorksheetDocument && !availableGradeLevels.includes(gradeLevel)) throw new Error("กรุณาเลือกระดับชั้นจากห้องเรียนที่ผูกกับรายวิชานี้");
       const { material } = await materialsApi.generate({
         kind,
         subject,
-        ...(kind === "document" ? { subjectCode } : {}),
+        ...(isWorksheetDocument ? { subjectCode } : {}),
         gradeLevel,
         topic,
         ...(kind === "exam" ? { semester, academicYear } : {}),
@@ -199,7 +200,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
           ? { questionCount, questionTypes: ["ปรนัย", "อัตนัยสั้น"] }
           : {
               documentType,
-              ...(documentType === "ใบงาน" ? { questionCount, worksheetStyle } : {}),
+              ...(isWorksheetDocument ? { questionCount, worksheetStyle } : {}),
             }),
       });
       router.push(`/dashboard/ai/materials/${material.id}`);
@@ -335,8 +336,8 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
             <form onSubmit={handleGenerate} className="space-y-5">
               <div className="rounded-2xl border border-[#e1e9dd] bg-[#f8faf7] p-4">
                 <label className={labelClass}>
-                  {kind === "document" ? "รหัสวิชา / รายวิชา" : "กลุ่มสาระ / วิชา"}
-                  {kind === "document" ? (
+                  {isWorksheetDocument ? "รหัสวิชา / รายวิชา" : "กลุ่มสาระ / วิชา"}
+                  {isWorksheetDocument ? (
                     <select
                       required
                       value={subjectCode}
@@ -367,12 +368,12 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
                     />
                   )}
                 </label>
-                {kind !== "document" && (
+                {!isWorksheetDocument && (
                   <datalist id="learning-area-options">
                     {learningAreas.map((area) => <option key={area} value={area} />)}
                   </datalist>
                 )}
-                {kind === "document" && !courseSubjects.length && (
+                {isWorksheetDocument && !courseSubjects.length && (
                   <p role="alert" className="mt-2 text-xs text-amber-700">ยังไม่มีรายวิชาที่ผูกกับห้องเรียน กรุณาตั้งค่ารายวิชาในระบบก่อนสร้างใบงาน</p>
                 )}
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -401,7 +402,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
                     <GraduationCap className="h-4 w-4 text-[#6e8268]" />
                     ระดับชั้น
                   </span>
-{kind === "document" ? (
+{isWorksheetDocument ? (
                     <select required value={gradeLevel} onChange={(event) => setGradeLevel(event.target.value)} className={fieldClass}>
                       <option value="">เลือกระดับชั้น</option>
                       {availableGradeLevels.map((level) => <option key={level} value={level}>{level}</option>)}
