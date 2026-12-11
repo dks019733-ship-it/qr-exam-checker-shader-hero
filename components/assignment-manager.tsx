@@ -84,8 +84,10 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const refreshRequestRef = useRef(0);
 
   const refresh = useCallback(async () => {
+    const requestId = ++refreshRequestRef.current;
     setLoading(true);
     setError("");
     try {
@@ -96,6 +98,7 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
       const [courses, tasks] = await Promise.all([courseResponse.json(), assignmentResponse.json()]);
       if (!courseResponse.ok) throw new Error(courses.error || "โหลดรายวิชาไม่สำเร็จ");
       if (!assignmentResponse.ok) throw new Error(tasks.error || "โหลดงานไม่สำเร็จ");
+      if (requestId !== refreshRequestRef.current) return;
       const roomCourses = courses as TeachingAssignment[];
       const eligibleCourses = worksheetCoursePreference
         ? roomCourses.filter((item) =>
@@ -122,9 +125,9 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
         });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "โหลดข้อมูลไม่สำเร็จ");
+      if (requestId === refreshRequestRef.current) setError(err instanceof Error ? err.message : "โหลดข้อมูลไม่สำเร็จ");
     } finally {
-      setLoading(false);
+      if (requestId === refreshRequestRef.current) setLoading(false);
     }
   }, [initialClassId, worksheetCoursePreference]);
 
