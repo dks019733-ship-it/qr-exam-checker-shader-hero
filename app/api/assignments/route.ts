@@ -113,8 +113,10 @@ export async function POST(request: Request) {
     if (!worksheet) {
       return NextResponse.json({ error: "ไม่พบใบงานที่อนุมัติแล้ว หรือไม่มีสิทธิ์นำไปมอบหมาย" }, { status: 404 });
     }
-    const worksheetContent = worksheet.content as { sections?: { items?: string[] }[] };
-    const answerCount = (worksheetContent.sections || []).reduce((total, section) => total + (section.items || []).length, 0);
+    const worksheetContent = worksheet.content && typeof worksheet.content === "object" && !Array.isArray(worksheet.content)
+      ? worksheet.content as { sections?: { items?: string[] }[] }
+      : null;
+    const answerCount = (worksheetContent?.sections || []).reduce((total, section) => total + (section.items || []).length, 0);
     if (answerCount < 1 || answerCount > 200) {
       return NextResponse.json({ error: "ใบงานต้องมีคำถามอย่างน้อย 1 ข้อ และไม่เกิน 200 ข้อ" }, { status: 400 });
     }
