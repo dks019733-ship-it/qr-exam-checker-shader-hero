@@ -15,6 +15,7 @@ type Submission = {
   student: { id: string; rollNo: string; studentNo: string; name: string };
   worksheetPdfStatus?: string;
   worksheetPdfRevision?: number;
+  revisions?: { id: string; revision: number; submittedAt: string; pdfStatus: string }[];
   files: { id: string; fileName: string; contentType: string; sizeBytes: number; kind?: "UPLOAD" | "WORKSHEET_PDF"; revision?: number | null }[];
 };
 type GradeColumnOption = {
@@ -274,7 +275,7 @@ export function AssignmentSubmissionReview({ assignmentId }: { assignmentId: str
                 </div>
               </section>
             )}
-            {worksheet && item.worksheetPdfStatus === "FAILED" && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">ระบบบันทึกคำตอบแล้ว แต่ยังสร้าง PDF ใน Google Drive ไม่สำเร็จ นักเรียนสามารถกดสร้าง PDF อีกครั้งจากหน้าดูงานได้</p>}
+            {worksheet && item.revisions?.some((revision) => revision.pdfStatus === "FAILED") && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">มี PDF ของคำตอบบางฉบับที่ยังสร้างไม่สำเร็จ นักเรียนสามารถกดสร้าง PDF ของฉบับนั้นอีกครั้งจากหน้าดูงานได้</p>}
             {item.files.length > 0 && <div className="flex flex-wrap gap-2">{item.files.map((file) => <button key={file.id} type="button" onClick={() => openFile(file.id)} className="inline-flex items-center gap-2 rounded-lg border border-[#dfe4d8] px-3 py-2 text-xs font-semibold text-[#4d5f4a] hover:bg-[#f8f9f6]"><Download className="h-3.5 w-3.5" />{file.kind === "WORKSHEET_PDF" ? `PDF คำตอบ · ฉบับที่ ${file.revision ?? "—"}` : file.fileName}</button>)}</div>}
             <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
               <label className="block"><span className="mb-1.5 block text-xs font-semibold text-[#687565]">ความคิดเห็นครู</span><input maxLength={5000} value={drafts[item.id]?.feedback ?? ""} onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: { feedback: event.target.value } }))} placeholder="ข้อเสนอแนะเพิ่มเติม..." className="min-h-10 w-full rounded-lg border border-[#dfe4d8] px-3 text-sm" /></label>
