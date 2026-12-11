@@ -22,6 +22,10 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     include: {
       student: { select: { id: true, rollNo: true, studentNo: true, name: true } },
       files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true, kind: true, revision: true } },
+      revisions: {
+        orderBy: { revision: "desc" },
+        select: { id: true, revision: true, submittedAt: true, pdfStatus: true },
+      },
     },
     orderBy: [{ submittedAt: "desc" }],
   });
@@ -96,6 +100,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
         reviewedAt: item.reviewedAt?.toISOString() ?? null,
         worksheetPdfStatus: "worksheetPdfStatus" in item ? item.worksheetPdfStatus : "NOT_REQUIRED",
         worksheetPdfRevision: "worksheetPdfRevision" in item ? item.worksheetPdfRevision : 0,
+        revisions: "revisions" in item ? item.revisions.map((revision) => ({ ...revision, submittedAt: revision.submittedAt.toISOString() })) : [],
         student: item.student,
         files: item.files,
       };
