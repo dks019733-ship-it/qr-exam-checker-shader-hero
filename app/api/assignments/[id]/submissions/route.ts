@@ -80,7 +80,9 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       // For teacher-checked work, gradebook score alone determines completion.
       // A stale REVIEWED flag without a gradebook score must remain pending.
       const status = assignment.gradeColumn
-        ? (gradeScore?.score !== null && gradeScore?.score !== undefined ? "REVIEWED" : "SUBMITTED")
+        ? item.status === "RETURNED"
+          ? "RETURNED"
+          : (gradeScore?.score !== null && gradeScore?.score !== undefined ? "REVIEWED" : "SUBMITTED")
         : item.status;
       return {
         id: item.id,
