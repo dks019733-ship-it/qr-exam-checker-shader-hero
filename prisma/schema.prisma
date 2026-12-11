@@ -322,6 +322,7 @@ model GeneratedMaterial {
   topic              String
   learningObjectives String                @default("") @db.Text
   documentType       String?
+  subjectCode        String?
   content            Json
   status             GeneratedMaterialStatus @default(pending_review)
   reviewNotes        String                @default("") @db.Text
