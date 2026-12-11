@@ -379,7 +379,7 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
               <div className="grid gap-5 md:grid-cols-2">
                 <label className="block">
                   <span className={labelClass}>รายวิชา / ห้องเรียน</span>
-                  <select value={teachingAssignmentId} onChange={(event) => { setTeachingAssignmentId(event.target.value); setTargetTeachingAssignmentIds([event.target.value]); setGradeColumnId(""); }} disabled={Boolean(pendingGroup) || saving} className={fieldClass}>
+                  <select value={teachingAssignmentId} onChange={(event) => { setTeachingAssignmentId(event.target.value); setTargetTeachingAssignmentIds([event.target.value]); setGradeColumnId(""); }} disabled={Boolean(pendingGroup) || saving || Boolean(initialWorksheetMaterialId)} className={fieldClass}>
                     {teachingAssignments.map((item) => <option key={item.id} value={item.id}>{item.subject.code} · {item.subject.name} — {item.classroom.name}</option>)}
                   </select>
                 </label>
@@ -451,7 +451,7 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
                 </label>
               )}
 
-              {mode !== "GOOGLE_FORM" && (
+              {mode !== "GOOGLE_FORM" && !initialWorksheetMaterialId && (
                 <div className="space-y-2.5">
                   <span className={labelClass}><FileUp className="mr-1 inline h-3.5 w-3.5 text-[#166534]" /> ไฟล์คำสั่งงาน / ใบงานจากครู {mode === "SYSTEM_UPLOAD" ? "(จำเป็น)" : "(ไม่บังคับ)"}</span>
                   <label className="group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[1.5rem] border-2 border-dashed border-[#A7F3D0] bg-[#F9F9F8] px-5 py-8 text-center transition hover:border-[#166534]/50 hover:bg-[#F0FDF4]/40">
