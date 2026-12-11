@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyStudentToken } from "@/lib/student-token";
+import { resolveLinkedSubmissionStatus } from "@/lib/worksheet-status";
 
 export async function GET() {
   const unavailable = await featureAvailabilityResponse("assignments");
@@ -66,13 +67,14 @@ export async function GET() {
       const storedSubmission = assignment.submissions[0] ?? null;
       const gradeScore = assignment.gradeColumn?.scores[0] ?? null;
       const hasGradebookScore = gradeScore !== null && gradeScore.score !== null;
+      const linkedStatus = resolveLinkedSubmissionStatus(storedSubmission?.status, hasGradebookScore);
 
       // For linked coursework, the online gradebook is the sole completion source.
       // Preserve existing upload/feedback details, but mark a missing grade as pending.
-      const submission = storedSubmission?.status === "RETURNED"
-        ? { ...storedSubmission, status: "RETURNED" as const, score: null }
-        : assignment.gradeColumn
-          ? hasGradebookScore
+      const submission = assignment.gradeColumn
+        ? linkedStatus === "RETURNED"
+          ? { ...storedSubmission!, status: "RETURNED" as const, score: null }
+          : linkedStatus === "REVIEWED"
             ? {
                 ...(storedSubmission ?? {
                   id: null,
@@ -87,7 +89,7 @@ export async function GET() {
                 score: gradeScore.score,
               }
             : storedSubmission
-              ? { ...storedSubmission, status: "PENDING_GRADEBOOK" as const, score: null }
+              ? { ...storedSubmission, status: linkedStatus ?? "PENDING_GRADEBOOK" as const, score: null }
               : null
           : storedSubmission
             ? storedSubmission
