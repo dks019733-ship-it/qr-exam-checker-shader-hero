@@ -44,6 +44,7 @@ export async function POST(request: Request, context: RouteContext) {
         id: true,
         classId: true,
         ownerId: true,
+        gradeColumnId: true,
         classroom: { select: { name: true } },
         teachingAssignment: { select: { subject: { select: { code: true, name: true } } } },
         worksheetMaterial: { select: { id: true, title: true, topic: true, status: true, kind: true, documentType: true, content: true } },
@@ -126,6 +127,12 @@ export async function POST(request: Request, context: RouteContext) {
         });
         if (updated.count !== 1) return { conflict: true as const };
         submissionId = existing.id;
+        if (assignment.gradeColumnId) {
+          await tx.gradeScore.updateMany({
+            where: { studentId: student.id, columnId: assignment.gradeColumnId },
+            data: { score: null, manualOverride: false },
+          });
+        }
       } else {
         const created = await tx.submission.create({
           data: {
