@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveLinkedSubmissionStatus, worksheetGradebookCellStatus } from "../lib/worksheet-status.ts";
+import { canShowWorksheetScore, resolveLinkedSubmissionStatus, worksheetGradebookCellStatus } from "../lib/worksheet-status.ts";
 import { gradeLevelFromClassName } from "../lib/classroom-grade.ts";
 import { WORKSHEET_SECTION_HEADINGS } from "../lib/worksheet-template.ts";
 
@@ -43,4 +43,12 @@ test("worksheet document keeps the five sections from the supplied sample", () =
     "ตอนที่ 4 อธิบายเหตุผล",
     "ตอนที่ 5 สรุปความคิดของฉัน",
   ]);
+});
+
+test("worksheet grade scores are visible only after teacher approval", () => {
+  assert.equal(canShowWorksheetScore(true, null), false);
+  assert.equal(canShowWorksheetScore(true, "SUBMITTED"), false);
+  assert.equal(canShowWorksheetScore(true, "RETURNED"), false);
+  assert.equal(canShowWorksheetScore(true, "REVIEWED"), true);
+  assert.equal(canShowWorksheetScore(false, null), true);
 });
