@@ -100,7 +100,7 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
   const documentStyle = input.documentType !== "ใบงาน"
     ? "เรียบง่าย เป็นระเบียบ ใช้สอนจริง"
     : input.worksheetStyle === "editable"
-      ? "ทางการ เรียบง่าย พิมพ์แก้ไขต่อใน Word ได้"
+      ? "ยึดรูปแบบเอกสาร Word ตัวอย่างที่แนบ: กระดาษ A4 เรียบง่าย เป็นระเบียบ ใช้ฟอนต์ TH SarabunPSK หัวเรื่องกึ่งกลาง มีบรรทัดชื่อ-นามสกุล ชั้น และเลขที่ ไม่มีกราฟิกตกแต่ง"
       : "น่ารัก สดใส เหมาะกับนักเรียน โดยเว็บจะวางข้อความจริงและจัดหน้าเพื่อบันทึกเป็น PDF";
   const documentOutputShape = JSON.stringify({
     overview: "เป้าหมายสั้นๆ สำหรับครู/นักเรียน",
