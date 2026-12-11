@@ -18,8 +18,6 @@ type WorksheetContent = {
 type SnapshotInput = {
   submissionId: string;
   revisionId: string;
-  assignmentId: string;
-  studentId: string;
   ownerId: string;
   revision: number;
   studentName: string;
