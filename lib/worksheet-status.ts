@@ -1,3 +1,7 @@
+export function canShowWorksheetScore(isWorksheet: boolean, storedStatus: string | null | undefined): boolean {
+  return !isWorksheet || storedStatus === "REVIEWED";
+}
+
 export function resolveLinkedSubmissionStatus(
   storedStatus: string | null | undefined,
   hasGradebookScore: boolean,
