@@ -506,3 +506,17 @@ button, a { -webkit-tap-highlight-color: transparent; }
   background-color: #13291e !important;
   color: #e8f2eb !important;
 }
+
+
+/* The sticky gradebook header mirrors the main table scroll position.
+   Hide its duplicate native scrollbar; horizontal scrolling remains available
+   through the main grade table scrollbar below. */
+.gradebook-sticky-header-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.gradebook-sticky-header-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}

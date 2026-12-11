@@ -125,8 +125,8 @@ interface AnnouncementItem {
 }
 
 export default function StudentPortalPage() {
-  const [grade, setGrade] = useState("ม.5");
-  const [room, setRoom] = useState("1");
+  const [grade, setGrade] = useState("");
+  const [room, setRoom] = useState("");
   const [studentNo, setStudentNo] = useState("");
   const [studentId, setStudentId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -314,7 +314,11 @@ export default function StudentPortalPage() {
 
   async function handleSignIn(e: React.FormEvent, selectedClassId?: string) {
     e.preventDefault();
-    if (!studentNo || !studentId) return;
+    if (!grade || !room) {
+      setLoginError("กรุณาเลือกชั้นเรียนและห้องก่อนเข้าสู่ระบบ");
+      return;
+    }
+    if (!studentNo.trim() || !studentId.trim()) return;
 
     setLoading(true);
     setLoginError("");
@@ -526,9 +530,15 @@ export default function StudentPortalPage() {
                         <div className="relative">
                           <select
                             value={grade}
-                            onChange={(e) => setGrade(e.target.value)}
+                            required
+                            onChange={(e) => {
+                              setGrade(e.target.value);
+                              setRoom("");
+                              setLoginError("");
+                            }}
                             className="w-full appearance-none bg-[#FEF5ED]/90 border border-[#ADC2A9]/40 rounded-2xl px-4 py-3.5 text-xs font-bold text-[#242e24] focus:outline-none focus:border-[#99A799] focus:bg-white transition cursor-pointer shadow-inner"
                           >
+                            <option value="" disabled>เลือกชั้นเรียน</option>
                             <option value="ม.1">มัธยมศึกษาปีที่ 1</option>
                             <option value="ม.2">มัธยมศึกษาปีที่ 2</option>
                             <option value="ม.3">มัธยมศึกษาปีที่ 3</option>
@@ -542,9 +552,15 @@ export default function StudentPortalPage() {
                         <div className="relative">
                           <select
                             value={room}
-                            onChange={(e) => setRoom(e.target.value)}
+                            required
+                            disabled={!grade}
+                            onChange={(e) => {
+                              setRoom(e.target.value);
+                              setLoginError("");
+                            }}
                             className="w-full appearance-none bg-[#FEF5ED]/90 border border-[#ADC2A9]/40 rounded-2xl px-4 py-3.5 text-xs font-bold text-[#242e24] focus:outline-none focus:border-[#99A799] focus:bg-white transition cursor-pointer shadow-inner"
                           >
+                            <option value="" disabled>{grade ? "เลือกห้อง" : "เลือกชั้นเรียนก่อน"}</option>
                             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((r) => (
                               <option key={r} value={r}>
                                 ห้อง {r}

@@ -562,12 +562,18 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
         </div>
         <p className="hidden px-3 pt-3 text-[11px] text-slate-500 lg:block">ลากขอบด้านขวาของหัวคอลัมน์คะแนนเพื่อปรับความกว้าง ระบบจะจำขนาดแยกตามห้อง ช่วงคะแนน และรายวิชา</p>
         <div ref={stickyHeaderSentinelRef} aria-hidden="true" className="hidden h-px lg:block" />
-        {showStickyTaskHeader && <div
+        <div
+          className="sticky top-0 z-40 hidden h-0 lg:block"
+          aria-hidden={!showStickyTaskHeader}
+        >
+          <div
           ref={stickyHeaderScrollRef}
-          className="sticky top-0 z-40 hidden max-w-full overflow-x-auto overscroll-x-contain border-y border-[#d8dfd5] bg-white shadow-md lg:block"
+          className={"gradebook-sticky-header-scroll absolute left-0 right-0 top-0 max-w-full overflow-x-auto overscroll-x-contain border-y border-[#d8dfd5] bg-white shadow-md transition-[opacity,transform] duration-100 " + (showStickyTaskHeader ? "translate-y-0 opacity-100" : "-translate-y-full pointer-events-none opacity-0")}
           onScroll={(event) => {
             const table = gradeTableScrollRef.current;
-            if (table && table.scrollLeft !== event.currentTarget.scrollLeft) table.scrollLeft = event.currentTarget.scrollLeft;
+            if (table && Math.abs(table.scrollLeft - event.currentTarget.scrollLeft) > 0.5) {
+              table.scrollLeft = event.currentTarget.scrollLeft;
+            }
           }}
           aria-label="หัวตารางชื่องาน"
         >
@@ -576,10 +582,13 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
             <div className="sticky left-14 z-10 flex w-48 min-w-48 items-center border-r bg-[#f5f7f3] px-3 py-3">นักเรียน</div>
             {periodColumns.map((column) => <div key={column.id} style={{ width: columnWidths[column.id] ?? 160, minWidth: 112, maxWidth: 420 }} className="flex shrink-0 items-center border-r bg-white px-3 py-3" title={column.title}>{column.title}</div>)}
           </div>
-        </div>}
+          </div>
+        </div>
         <div ref={gradeTableScrollRef} onScroll={(event) => {
           const sticky = stickyHeaderScrollRef.current;
-          if (sticky && sticky.scrollLeft !== event.currentTarget.scrollLeft) sticky.scrollLeft = event.currentTarget.scrollLeft;
+          if (sticky && Math.abs(sticky.scrollLeft - event.currentTarget.scrollLeft) > 0.5) {
+            sticky.scrollLeft = event.currentTarget.scrollLeft;
+          }
         }} className="hidden max-w-full overflow-x-auto overscroll-x-contain lg:block"><table className="min-w-max border-separate border-spacing-0 text-left text-sm"><thead><tr className="bg-slate-50 text-xs text-slate-600"><th className="sticky left-0 z-20 w-14 min-w-14 max-w-14 bg-slate-50 p-3">เลขที่</th><th className="sticky left-14 z-20 w-48 min-w-48 max-w-48 bg-slate-50 p-3">นักเรียน</th>{periodColumns.map((column) => <th key={column.id} style={{ width: columnWidths[column.id] ?? 160, minWidth: 112, maxWidth: 420 }} className="relative border-l p-3"><div className="flex items-start justify-between gap-2"><label className="flex items-center gap-2"><input type="checkbox" className="!w-4 !min-w-4 !p-0 !m-0 shrink-0" checked={selectedColumns.includes(column.id)} onChange={(event) => setSelectedColumns((current) => event.target.checked ? [...new Set([...current, column.id])] : current.filter((id) => id !== column.id))} aria-label={`เลือกช่องคะแนน ${column.title}`} /><span>{column.title}</span></label><button title="ลบช่องคะแนน" onClick={() => void deleteColumn(column)} className="text-slate-400 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button></div>
                   <select aria-label={"รายวิชาของ " + column.title} className="mt-2 w-full rounded-lg border border-[#ddd7c9] bg-white px-2 py-1.5 text-[11px] font-normal" value={column.teachingAssignment?.id || ""} onChange={(event) => void updateColumnSubject(column, event.target.value)} disabled={busy || !teachingAssignments.length}>
                     <option value="">ยังไม่ผูกกับรายวิชา</option>
