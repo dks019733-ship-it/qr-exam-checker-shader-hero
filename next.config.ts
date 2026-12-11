@@ -10,6 +10,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/student/assignments/[assignmentId]/worksheet": ["./public/fonts/**/*"],
+    "/api/student/assignments/[assignmentId]/worksheet/pdf": ["./public/fonts/**/*"],
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" }
