@@ -144,7 +144,9 @@ export async function GET() {
           status: submission.status,
           submittedAt: submission.submittedAt.toISOString(),
           isLate: Boolean(assignment.dueAt && submission.submittedAt > assignment.dueAt),
-          score: submission.status === "RETURNED" ? null : assignment.gradeColumn ? (gradeScore?.score ?? null) : submission.score,
+          score: assignment.worksheetMaterialId
+            ? submission.status === "REVIEWED" ? (assignment.gradeColumn ? (gradeScore?.score ?? submission.score) : submission.score) : null
+            : assignment.gradeColumn ? (gradeScore?.score ?? null) : submission.score,
           feedback: submission.feedback,
           response: submission.response,
           worksheetPdfStatus: submission.worksheetPdfStatus ?? "NOT_REQUIRED",
