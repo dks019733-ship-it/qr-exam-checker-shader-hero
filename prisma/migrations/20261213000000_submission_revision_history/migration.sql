@@ -67,7 +67,7 @@ SELECT
 FROM "Submission" s
 JOIN "Assignment" a ON a."id" = s."assignmentId"
 JOIN "Student" st ON st."id" = s."studentId"
-JOIN "Classroom" c ON c."id" = a."classId"
+JOIN "Class" c ON c."id" = a."classId"
 JOIN "TeachingAssignment" ta ON ta."id" = a."teachingAssignmentId"
 JOIN "Subject" subj ON subj."id" = ta."subjectId"
 JOIN "GeneratedMaterial" gm ON gm."id" = a."worksheetMaterialId"
