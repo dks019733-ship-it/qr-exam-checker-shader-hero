@@ -82,3 +82,13 @@ WHERE sf."submissionId" = sr."submissionId"
   AND sf."kind" = 'WORKSHEET_PDF'
   AND sf."revision" = sr."revision"
   AND sf."submissionRevisionId" IS NULL;
+
+UPDATE "Submission" s
+SET
+  "worksheetPdfRevision" = sr."revision",
+  "worksheetPdfStatus" = sr."pdfStatus",
+  "worksheetPdfAttemptedAt" = sr."pdfAttemptedAt",
+  "worksheetPdfError" = sr."pdfError"
+FROM "SubmissionRevision" sr
+WHERE sr."submissionId" = s."id"
+  AND sr."revision" = GREATEST(s."worksheetPdfRevision", 1);
