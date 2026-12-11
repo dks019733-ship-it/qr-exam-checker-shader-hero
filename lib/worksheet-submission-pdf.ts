@@ -236,9 +236,17 @@ export async function generateWorksheetSubmissionPdf(input: SnapshotInput) {
   if (claimed.count !== 1) {
     const current = await prisma.submissionRevision.findUnique({
       where: { id: input.revisionId },
-      select: { pdfStatus: true },
+      select: {
+        pdfStatus: true,
+        files: {
+          where: { kind: "WORKSHEET_PDF" },
+          orderBy: { revision: "desc" },
+          take: 1,
+          select: { id: true, fileName: true, contentType: true, sizeBytes: true, kind: true, revision: true },
+        },
+      },
     });
-    return { status: current?.pdfStatus ?? "FAILED", file: null };
+    return { status: current?.pdfStatus ?? "FAILED", file: current?.files[0] ?? null };
   }
 
   let uploadedDriveFileId = "";
