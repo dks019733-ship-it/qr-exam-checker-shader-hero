@@ -17,6 +17,7 @@ type WorksheetContent = {
 };
 type SnapshotInput = {
   submissionId: string;
+  revisionId: string;
   assignmentId: string;
   studentId: string;
   ownerId: string;
@@ -220,28 +221,26 @@ async function createWorksheetPdfBytes(input: SnapshotInput) {
  * effect: failure never rolls back a student's saved answer.
  */
 export async function generateWorksheetSubmissionPdf(input: SnapshotInput) {
-  const claimed = await prisma.submission.updateMany({
+  const claimed = await prisma.submissionRevision.updateMany({
     where: {
-      id: input.submissionId,
-      assignmentId: input.assignmentId,
-      studentId: input.studentId,
-      status: "SUBMITTED",
-      worksheetPdfRevision: input.revision,
-      worksheetPdfStatus: { in: ["PENDING", "FAILED"] },
+      id: input.revisionId,
+      submissionId: input.submissionId,
+      revision: input.revision,
+      pdfStatus: { in: ["PENDING", "FAILED"] },
     },
     data: {
-      worksheetPdfStatus: "PROCESSING",
-      worksheetPdfAttemptedAt: new Date(),
-      worksheetPdfError: null,
+      pdfStatus: "PROCESSING",
+      pdfAttemptedAt: new Date(),
+      pdfError: null,
     },
   });
 
   if (claimed.count !== 1) {
-    const current = await prisma.submission.findUnique({
-      where: { id: input.submissionId },
-      select: { worksheetPdfStatus: true },
+    const current = await prisma.submissionRevision.findUnique({
+      where: { id: input.revisionId },
+      select: { pdfStatus: true },
     });
-    return { status: current?.worksheetPdfStatus ?? "FAILED", file: null };
+    return { status: current?.pdfStatus ?? "FAILED", file: null };
   }
 
   let uploadedDriveFileId = "";
@@ -275,6 +274,7 @@ export async function generateWorksheetSubmissionPdf(input: SnapshotInput) {
       const savedFile = await tx.submissionFile.create({
         data: {
           submissionId: input.submissionId,
+          submissionRevisionId: input.revisionId,
           objectKey: null,
           driveFileId: uploaded.driveFileId,
           fileName,
@@ -284,6 +284,10 @@ export async function generateWorksheetSubmissionPdf(input: SnapshotInput) {
           revision: input.revision,
         },
         select: { id: true, fileName: true, contentType: true, sizeBytes: true, kind: true, revision: true },
+      });
+      await tx.submissionRevision.updateMany({
+        where: { id: input.revisionId, submissionId: input.submissionId, revision: input.revision },
+        data: { pdfStatus: "READY", pdfError: null },
       });
       await tx.submission.updateMany({
         where: { id: input.submissionId, worksheetPdfRevision: input.revision },
@@ -299,6 +303,10 @@ export async function generateWorksheetSubmissionPdf(input: SnapshotInput) {
       );
     }
     const code = error instanceof Error ? error.message : "WORKSHEET_PDF_GENERATION_FAILED";
+    await prisma.submissionRevision.updateMany({
+      where: { id: input.revisionId, submissionId: input.submissionId, revision: input.revision, pdfStatus: "PROCESSING" },
+      data: { pdfStatus: "FAILED", pdfError: code.slice(0, 120) },
+    });
     await prisma.submission.updateMany({
       where: {
         id: input.submissionId,
