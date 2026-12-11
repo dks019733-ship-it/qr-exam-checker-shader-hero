@@ -54,7 +54,7 @@ const fieldClass =
   "min-h-12 w-full rounded-[1.1rem] border border-[#EAE8E3] bg-[#F9F9F8] px-5 py-3 text-sm font-semibold text-[#1A1A1A] outline-none transition-all placeholder:font-medium placeholder:text-[#999999] hover:bg-white focus:border-[#166534] focus:bg-white focus:ring-2 focus:ring-[#166534]/10 disabled:cursor-not-allowed disabled:opacity-60";
 const labelClass = "mb-2.5 block pl-1 text-[10px] font-black uppercase tracking-widest text-[#888888]";
 
-export function AssignmentManager({ initialClassId = "" }: { initialClassId?: string }) {
+export function AssignmentManager({ initialClassId = "", initialWorksheetMaterialId = "" }: { initialClassId?: string; initialWorksheetMaterialId?: string }) {
   const [teachingAssignments, setTeachingAssignments] = useState<TeachingAssignment[]>([]);
   const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
   const [assignmentRoomFilter, setAssignmentRoomFilter] = useState(initialClassId);
@@ -66,6 +66,8 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
   const [gradeColumnsLoading, setGradeColumnsLoading] = useState(false);
   const [gradeColumnsVersion, setGradeColumnsVersion] = useState(0);
   const [description, setDescription] = useState("");
+  const [worksheetMaterialTitle, setWorksheetMaterialTitle] = useState("");
+  const [worksheetMaterialError, setWorksheetMaterialError] = useState("");
   const [mode, setMode] = useState<"TEACHER_CHECK" | "SYSTEM_UPLOAD" | "GOOGLE_FORM">("TEACHER_CHECK");
   const [googleFormUrl, setGoogleFormUrl] = useState("");
   const [resourceUrl, setResourceUrl] = useState("");
@@ -108,6 +110,30 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
   }, [teachingAssignmentId, initialClassId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    if (!initialWorksheetMaterialId) return;
+    let active = true;
+    setMode("TEACHER_CHECK");
+    setWorksheetMaterialError("");
+    fetch("/api/ai/materials/" + encodeURIComponent(initialWorksheetMaterialId), { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "โหลดใบงานไม่สำเร็จ");
+        if (data.material?.status !== "approved" || data.material?.kind !== "document" || data.material?.document_type !== "ใบงาน") {
+          throw new Error("ใบงานนี้ยังไม่ผ่านการอนุมัติ หรือไม่ใช่ใบงานออนไลน์");
+        }
+        if (!active) return;
+        setWorksheetMaterialTitle(data.material.title);
+        setDescription((current) => current || data.material.content?.instructions || "ใบงานออนไลน์: " + data.material.title);
+      })
+      .catch((error) => {
+        if (active) setWorksheetMaterialError(error instanceof Error ? error.message : "โหลดใบงานไม่สำเร็จ");
+      });
+    return () => { active = false; };
+  }, [initialWorksheetMaterialId]);
+
+
 
   useEffect(() => {
     const course = teachingAssignments.find((item) => item.id === teachingAssignmentId);
@@ -214,6 +240,7 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
             autoMarkAttendance,
             attendanceSessionId: linkedSessionId,
             attendanceDate: autoMarkAttendance ? attendanceDate : "",
+            worksheetMaterialId: initialWorksheetMaterialId || undefined,
           }),
         });
         const created = await response.json();
@@ -340,6 +367,15 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
             <p className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">ยังไม่มีรายวิชาที่ผูกกับห้องเรียน กรุณาตั้งค่าที่เมนู “รายวิชาที่สอน” ก่อน</p>
           ) : (
             <form onSubmit={createAssignment} className="space-y-6 pt-6">
+              {initialWorksheetMaterialId && (
+                <div className="mb-5 rounded-2xl border border-[#b8d5bd] bg-[#f0f8f0] p-4">
+                  <p className="text-xs font-bold text-[#315b38]">ใบงานออนไลน์ที่เลือก</p>
+                  <p className="mt-1 text-sm font-semibold text-[#1f3427]">{worksheetMaterialTitle || "กำลังตรวจสอบใบงาน..."}</p>
+                  <p className="mt-1 text-xs leading-5 text-[#58715b]">นักเรียนจะเปิดใบงานและพิมพ์คำตอบลงบนเส้นบรรทัดในหน้าเว็บ ส่งแล้วจะรอครูตรวจและอนุมัติคะแนน</p>
+                  {worksheetMaterialError && <p role="alert" className="mt-2 text-xs text-rose-700">{worksheetMaterialError}</p>}
+                </div>
+              )}
+
               <div className="grid gap-5 md:grid-cols-2">
                 <label className="block">
                   <span className={labelClass}>รายวิชา / ห้องเรียน</span>
