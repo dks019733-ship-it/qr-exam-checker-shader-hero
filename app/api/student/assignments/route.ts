@@ -28,7 +28,7 @@ export async function GET() {
     },
     include: {
       teachingAssignment: { include: { subject: { select: { code: true, name: true } }, owner: { select: { name: true } } } },
-      files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true } },
+      files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true, kind: true, revision: true } },
       worksheetMaterial: { select: { id: true, title: true, content: true, status: true } },
       gradeColumn: {
         select: {
