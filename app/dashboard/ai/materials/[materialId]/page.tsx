@@ -146,7 +146,7 @@ export default function MaterialReviewPage() {
         <p className={`mb-2 text-sm font-medium text-brand-700 ${cuteWorksheet || material.kind === "exam" ? "print:hidden" : ""}`}>{material.kind === "google_form" ? "แบบทดสอบออนไลน์" : material.kind === "exam" ? "ข้อสอบกระดาษ" : material.document_type || "เอกสาร"} · {material.subject} · {material.grade_level}</p>
         {!cuteWorksheet && <input aria-label="ชื่อชิ้นงาน" disabled={locked} value={title} onChange={(e) => setTitle(e.target.value)} className={`${inputClass} mb-4 text-2xl font-semibold ${material.kind === "exam" ? "print:hidden" : ""}`} />}
         {!cuteWorksheet && <p className={`mb-5 text-sm text-slate-500 ${material.kind === "exam" ? "print:hidden" : ""}`}>หัวข้อ: {material.topic}</p>}
-        {!!content.overview?.trim() && <label className="mb-5 block text-sm font-medium text-slate-700">ภาพรวม<textarea disabled={locked} rows={3} value={content.overview || ""} onChange={(e) => setContent((current) => ({ ...current, overview: e.target.value }))} className={`${inputClass} mt-1`} /></label>}
+        {!!content.overview?.trim() && <label className={`mb-5 block text-sm font-medium text-slate-700 ${material.kind === "document" && material.document_type === "ใบงาน" ? "print:hidden" : ""}`}>ภาพรวม<textarea disabled={locked} rows={3} value={content.overview || ""} onChange={(e) => setContent((current) => ({ ...current, overview: e.target.value }))} className={`${inputClass} mt-1`} /></label>}
 
         {material.kind === "exam" && (
           <div className="no-print mb-5 grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
@@ -204,7 +204,7 @@ export default function MaterialReviewPage() {
               </div>
             )}
             {!!content.learningObjectives?.length && (
-              <section className={`rounded-xl border p-4 ${cuteWorksheet ? "worksheet-instructions-cute" : "border-slate-200 bg-slate-50"}`}>
+              <section className={`rounded-xl border p-4 ${cuteWorksheet ? "worksheet-instructions-cute" : "border-slate-200 bg-slate-50"} ${material.kind === "document" && material.document_type === "ใบงาน" ? "print:hidden" : ""}`}>
                 <h2 className="text-sm font-bold">จุดประสงค์การเรียนรู้</h2>
                 {!locked && <label className="no-print mt-2 block text-xs text-slate-600">แก้ไขได้ หนึ่งข้อขึ้นบรรทัดใหม่<textarea rows={Math.max(2, content.learningObjectives.length)} value={content.learningObjectives.join("\n")} onChange={(e) => setContent((current) => ({ ...current, learningObjectives: e.target.value.split("\n").map((item) => item.trim()).filter(Boolean) }))} className={`${inputClass} mt-1`} /></label>}
                 <ul className="mt-2 list-inside list-disc space-y-1 text-sm leading-6">
