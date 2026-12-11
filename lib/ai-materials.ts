@@ -28,6 +28,7 @@ export interface MaterialContent {
 export interface GenerateMaterialInput {
   kind: MaterialKind;
   subject: string;
+  subjectCode?: string;
   gradeLevel: string;
   topic: string;
   learningObjectives?: string;
@@ -92,7 +93,8 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
   if (input.difficulty !== undefined && (typeof input.difficulty !== "string" || input.difficulty.length > 160)) throw new AIRequestError("รายละเอียดความยากไม่ถูกต้อง", 400);
   if (input.documentType !== undefined && (typeof input.documentType !== "string" || input.documentType.length > 100)) throw new AIRequestError("ประเภทเอกสารไม่ถูกต้อง", 400);
   if (input.worksheetStyle !== undefined && !["cute", "editable"].includes(input.worksheetStyle)) throw new AIRequestError("รูปแบบใบงานไม่ถูกต้อง", 400);
-  if (input.kind !== "document" && (!Number.isInteger(input.questionCount ?? 10) || (input.questionCount ?? 10) < 1 || (input.questionCount ?? 10) > 40)) throw new AIRequestError("จำนวนข้อสอบต้องอยู่ระหว่าง 1 ถึง 40 ข้อ", 400);
+  if ((input.kind !== "document" || input.documentType === "ใบงาน") && (!Number.isInteger(input.questionCount ?? 10) || (input.questionCount ?? 10) < 1 || (input.questionCount ?? 10) > 40)) throw new AIRequestError("จำนวนข้อหรือกิจกรรมต้องอยู่ระหว่าง 1 ถึง 40", 400);
+  if (input.kind === "document" && input.documentType === "ใบงาน" && (typeof input.subjectCode !== "string" || !input.subjectCode.trim() || input.subjectCode.length > 40)) throw new AIRequestError("กรุณาเลือกรหัสวิชาจากรายวิชาที่มีอยู่", 400);
   if (input.questionTypes !== undefined && (!Array.isArray(input.questionTypes) || input.questionTypes.length > 5 || input.questionTypes.some((type) => typeof type !== "string" || type.length > 50))) throw new AIRequestError("รูปแบบข้อสอบไม่ถูกต้อง", 400);
   const objectives = input.learningObjectives?.trim() || "ให้สอดคล้องกับหัวข้อและระดับชั้น";
   const documentStyle = input.documentType !== "ใบงาน"
@@ -114,6 +116,7 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
     `หัวข้อ: ${input.topic}`,
     `ตัวชี้วัด/จุดประสงค์ที่ครูให้มา: ${objectives}`,
     `รูปแบบ${input.documentType === "ใบงาน" ? "ใบงาน" : "เอกสาร"}: ${documentStyle}`,
+    ...(input.documentType === "ใบงาน" ? [`จำนวนกิจกรรม/คำถามรวมทั้งหมด: ${input.questionCount ?? 10} ข้อพอดี ห้ามขาดหรือเกิน โดยนับจำนวน item รวมทุก section`] : []),
     `บริบทเพิ่มเติมจากครู: ${input.difficulty || "เหมาะกับระดับชั้น"}`,
     "",
     "หลักการจัดเนื้อหาแบบครู:",
@@ -150,6 +153,10 @@ ${input.kind === "google_form" ? "เน้นคำถามที่ตอบ�
     content.worksheetStyle = input.worksheetStyle || "cute";
   }
   if (input.kind !== "document" && content.questions?.length !== (input.questionCount ?? 10)) throw new AIRequestError("AI สร้างจำนวนข้อไม่ครบตามที่เลือก กรุณาลองใหม่", 502);
+  if (input.kind === "document" && input.documentType === "ใบงาน") {
+    const generatedItemCount = (content.sections || []).reduce((total, section) => total + (section.items || []).length, 0);
+    if (generatedItemCount !== (input.questionCount ?? 10)) throw new AIRequestError(`AI สร้างกิจกรรม ${generatedItemCount} ข้อ ไม่ตรงกับจำนวนที่เลือก ${input.questionCount ?? 10} ข้อ กรุณากดสร้างใหม่`, 502);
+  }
   return content;
 }
 
@@ -159,6 +166,7 @@ export function toMaterialDto(material: any) {
     kind: material.kind,
     title: material.title,
     subject: material.subject,
+    subject_code: material.subjectCode || null,
     grade_level: material.gradeLevel,
     topic: material.topic,
     learning_objectives: material.learningObjectives,
