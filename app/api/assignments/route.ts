@@ -108,10 +108,15 @@ export async function POST(request: Request) {
     }
     const worksheet = await prisma.generatedMaterial.findFirst({
       where: { id: worksheetMaterialId, ownerId, kind: "document", documentType: "ใบงาน", status: "approved" },
-      select: { id: true },
+      select: { id: true, content: true },
     });
     if (!worksheet) {
       return NextResponse.json({ error: "ไม่พบใบงานที่อนุมัติแล้ว หรือไม่มีสิทธิ์นำไปมอบหมาย" }, { status: 404 });
+    }
+    const worksheetContent = worksheet.content as { sections?: { items?: string[] }[] };
+    const answerCount = (worksheetContent.sections || []).reduce((total, section) => total + (section.items || []).length, 0);
+    if (answerCount < 1 || answerCount > 1200) {
+      return NextResponse.json({ error: "ใบงานต้องมีคำถามอย่างน้อย 1 ข้อ และไม่เกิน 1,200 ข้อ" }, { status: 400 });
     }
   }
   if (mode === "GOOGLE_FORM" && !isAllowedGoogleFormUrl(googleFormUrl)) {
