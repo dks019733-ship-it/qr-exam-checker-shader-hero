@@ -497,7 +497,7 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
               {notice && <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800">{notice}</p>}
 
               <div className="border-t border-[#EAE8E3] pt-5">
-                <button type="submit" disabled={saving || (!pendingGroup && (!selectedCourse || !selectedGradeColumn)) || gradeColumnsLoading} className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-[1.25rem] border border-[#A7F3D0] bg-[#E5F3EB] px-5 py-4 text-sm font-black tracking-wide text-[#166534] transition hover:border-[#86EFAC] hover:bg-[#D1FAE5] hover:shadow-[0_15px_40px_rgba(22,101,52,0.12)] disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="submit" disabled={saving || (!pendingGroup && (!selectedCourse || !selectedGradeColumn)) || gradeColumnsLoading || Boolean(initialWorksheetMaterialId && (worksheetMaterialError || !worksheetMaterialTitle))} className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-[1.25rem] border border-[#A7F3D0] bg-[#E5F3EB] px-5 py-4 text-sm font-black tracking-wide text-[#166534] transition hover:border-[#86EFAC] hover:bg-[#D1FAE5] hover:shadow-[0_15px_40px_rgba(22,101,52,0.12)] disabled:cursor-not-allowed disabled:opacity-50">
                   <Sparkles className="h-4 w-4" />{saving ? "กำลังบันทึกและเผยแพร่..." : pendingGroup ? "ดำเนินการต่อและเผยแพร่" : "มอบหมายงานให้นักเรียน"}
                 </button>
               </div>
