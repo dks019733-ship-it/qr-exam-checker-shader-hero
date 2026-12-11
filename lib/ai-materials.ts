@@ -75,7 +75,7 @@ export function normalizeContent(kind: MaterialKind, value: unknown): MaterialCo
       return {
         heading: section.heading,
         body: section.body,
-        items: Array.isArray(section.items) ? section.items.filter((item: unknown): item is string => typeof item === "string").slice(0, 30).map((item: string) => item.slice(0, 2000)) : [],
+        items: Array.isArray(section.items) ? section.items.filter((item: unknown): item is string => typeof item === "string").slice(0, 40).map((item: string) => item.slice(0, 2000)) : [],
         responseLines: Number.isInteger(section.responseLines) ? Math.min(12, Math.max(0, section.responseLines)) : 3,
       };
     });
@@ -124,6 +124,7 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
     "- เรียงกิจกรรมจากทบทวนความรู้ ไปสู่ฝึกทำ/ประยุกต์ และปิดท้ายสะท้อนความเข้าใจ โดยปรับให้เข้ากับหัวข้อนี้จริง",
     "- ใช้คำถาม/คำสั่งหลากหลายและตรงวัย หลีกเลี่ยงคำถามกว้างๆ ซ้ำกัน คำเกริ่นฟุ่มเฟือย หรือถ้อยคำบอกว่า AI สร้าง",
     "- ไม่แต่งตัวชี้วัด เลขมาตรฐาน ชื่อโรงเรียน หรือข้อเท็จจริงที่ครูไม่ได้ให้มา",
+    "- จำนวน item รวมทุก section ต้องเท่ากับจำนวนกิจกรรม/คำถามที่ครูกำหนดพอดี ห้ามขาดหรือเกิน",
     "- แยกกิจกรรมแต่ละข้อเป็น item สั้นๆ ไม่ใส่เลขนำหน้าใน item เพราะหน้าใบงานจะเรียงเลขให้เอง และกำหนด responseLines 2-6 ตามพื้นที่เขียนที่ต้องใช้",
     "- ไม่ใส่เฉลยในใบงาน; เนื้อหาทุกส่วนต้องสอดคล้องกับวิชา ระดับชั้น และหัวข้อจริง",
     `ตอบ JSON เท่านั้น รูปแบบ ${documentOutputShape}`,
