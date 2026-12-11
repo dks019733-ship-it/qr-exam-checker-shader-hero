@@ -31,6 +31,7 @@ export async function GET(request: Request) {
         pendingFormScores: { orderBy: [{ submittedAt: "asc" }, { createdAt: "asc" }] },
         exam: { select: { title: true } },
         googleForm: { include: { material: { select: { title: true } } } },
+        assignment: { select: { id: true, worksheetMaterialId: true, submissions: { select: { studentId: true, status: true } } } },
         teachingAssignment: { include: { subject: { select: { id: true, code: true, name: true } } } },
       },
       orderBy: { createdAt: "asc" },

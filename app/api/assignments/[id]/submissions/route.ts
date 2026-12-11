@@ -13,7 +13,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const assignment = await prisma.assignment.findFirst({
     where: { id, ownerId: session.user.id },
-    select: { id: true, title: true, mode: true, maxScore: true, dueAt: true, classId: true, teachingAssignmentId: true, gradeColumn: { select: { id: true, title: true, period: true, maxScore: true } } },
+    select: { id: true, title: true, mode: true, maxScore: true, dueAt: true, classId: true, teachingAssignmentId: true, worksheetMaterial: { select: { title: true, content: true } }, gradeColumn: { select: { id: true, title: true, period: true, maxScore: true } } },
   });
   if (!assignment) return NextResponse.json({ error: "ไม่พบงานหรือไม่มีสิทธิ์เข้าถึง" }, { status: 404 });
 
@@ -21,7 +21,11 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     where: { assignmentId: assignment.id },
     include: {
       student: { select: { id: true, rollNo: true, studentNo: true, name: true } },
-      files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true } },
+      files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true, kind: true, revision: true } },
+      revisions: {
+        orderBy: { revision: "desc" },
+        select: { id: true, revision: true, submittedAt: true, pdfStatus: true },
+      },
     },
     orderBy: [{ submittedAt: "desc" }],
   });
@@ -57,6 +61,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       student,
       score: gradeScore.score,
       feedback: "",
+      response: null,
       files: [],
     }];
   });
@@ -70,25 +75,38 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     assignment: {
       ...assignment,
       title: assignment.gradeColumn?.title ?? assignment.title,
+      worksheet: assignment.worksheetMaterial ? { title: assignment.worksheetMaterial.title, content: assignment.worksheetMaterial.content } : null,
     },
     unreceivedStudents: students.filter((student) =>
       !receivedStudentIds.has(student.id) && gradeScoreByStudent.get(student.id)?.score == null
     ),
     submissions: allSubmissions.map((item) => {
       const gradeScore = gradeScoreByStudent.get(item.student.id);
-      // For teacher-checked work, gradebook score alone determines completion.
-      // A stale REVIEWED flag without a gradebook score must remain pending.
-      const status = assignment.gradeColumn
-        ? (gradeScore?.score !== null && gradeScore?.score !== undefined ? "REVIEWED" : "SUBMITTED")
-        : item.status;
+      const hasGradebookScore = gradeScore?.score !== null && gradeScore?.score !== undefined;
+      // Worksheet approval requires both the explicit teacher-reviewed state and its linked score.
+      const status = assignment.worksheetMaterialId
+        ? item.status === "RETURNED"
+          ? "RETURNED"
+          : item.status === "REVIEWED" && hasGradebookScore
+            ? "REVIEWED"
+            : "SUBMITTED"
+        : assignment.gradeColumn
+          ? item.status === "RETURNED" ? "RETURNED" : hasGradebookScore ? "REVIEWED" : "SUBMITTED"
+          : item.status;
       return {
         id: item.id,
         status,
         submittedAt: item.submittedAt.toISOString(),
         isLate: Boolean(assignment.dueAt && item.submittedAt > assignment.dueAt),
-        score: assignment.gradeColumn ? (gradeScore?.score ?? null) : item.score,
+        score: assignment.worksheetMaterialId
+          ? status === "REVIEWED" ? (assignment.gradeColumn ? (gradeScore?.score ?? item.score) : item.score) : null
+          : status === "RETURNED" ? null : assignment.gradeColumn ? (gradeScore?.score ?? null) : item.score,
         feedback: item.feedback,
+        response: item.response,
         reviewedAt: item.reviewedAt?.toISOString() ?? null,
+        worksheetPdfStatus: "worksheetPdfStatus" in item ? item.worksheetPdfStatus : "NOT_REQUIRED",
+        worksheetPdfRevision: "worksheetPdfRevision" in item ? item.worksheetPdfRevision : 0,
+        revisions: "revisions" in item ? item.revisions.map((revision) => ({ ...revision, submittedAt: revision.submittedAt.toISOString() })) : [],
         student: item.student,
         files: item.files,
       };
@@ -116,6 +134,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       mode: true,
       status: true,
       maxScore: true,
+      worksheetMaterialId: true,
       gradeColumn: { select: { id: true, classId: true, ownerId: true, maxScore: true } },
     },
   });
@@ -154,6 +173,25 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const now = new Date();
   try {
     const saved = await prisma.$transaction(async (tx) => {
+      if (assignment.worksheetMaterialId) {
+        const existingWorksheetSubmission = await tx.submission.findUnique({
+          where: { assignmentId_studentId: { assignmentId: assignment.id, studentId: student.id } },
+          select: { id: true, response: true, status: true },
+        });
+        if (!existingWorksheetSubmission?.response || existingWorksheetSubmission.status === "RETURNED") {
+          throw new Error("WORKSHEET_NOT_READY_FOR_REVIEW");
+        }
+        const locked = await tx.submission.updateMany({
+          where: {
+            id: existingWorksheetSubmission.id,
+            assignmentId: assignment.id,
+            studentId: student.id,
+            status: existingWorksheetSubmission.status,
+          },
+          data: { updatedAt: now },
+        });
+        if (locked.count !== 1) throw new Error("WORKSHEET_SUBMISSION_STATE_CHANGED");
+      }
       // A linked assignment writes directly to the gradebook; Submission.score is
       // never used as a competing score source for linked coursework.
       if (hasScore && assignment.gradeColumn) {
@@ -212,6 +250,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       gradebookScoreChanged: Boolean(hasScore && assignment.gradeColumn),
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "WORKSHEET_NOT_READY_FOR_REVIEW") {
+      return NextResponse.json({ error: "ต้องให้นักเรียนส่งใบงานก่อน และต้องไม่อยู่ในสถานะส่งกลับแก้ไข จึงจะตรวจและบันทึกคะแนนได้" }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === "WORKSHEET_SUBMISSION_STATE_CHANGED") {
+      return NextResponse.json({ error: "สถานะใบงานเปลี่ยนระหว่างบันทึก กรุณาโหลดรายการใหม่แล้วตรวจอีกครั้ง" }, { status: 409 });
+    }
     console.error("[AssignmentReview] receive or score update failed:", error);
     return NextResponse.json({ error: "บันทึกการรับงานหรือคะแนนไม่สำเร็จ" }, { status: 500 });
   }

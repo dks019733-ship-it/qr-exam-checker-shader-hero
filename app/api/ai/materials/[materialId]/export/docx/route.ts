@@ -78,32 +78,39 @@ export async function GET(request: Request, { params }: RouteContext) {
         }
       }
     } else {
-      paragraphs.push(
-        { text: material.title, style: "Title" },
-        { text: `วิชา ${material.subject} | ระดับชั้น ${material.gradeLevel}`, bold: true },
-        { text: `หัวข้อ: ${material.topic}` },
-      );
       if (material.kind === "document" && material.documentType === "ใบงาน") {
-        paragraphs.push({ text: "ชื่อ-นามสกุล ______________________________________  ชั้น __________  เลขที่ ______", bold: true });
-        paragraphs.push({ text: "วันที่ ______ / ______ / ______" });
+        paragraphs.push(
+          { text: material.title, bold: true, align: "center", fontSize: 22, spaceAfter: 0 },
+          { text: `เรื่อง ${material.topic}`, align: "center", fontSize: 16, spaceAfter: 180 },
+          { text: `ชื่อ-นามสกุล ................................................................................... ชั้น ${material.gradeLevel}/........ เลขที่ ...........`, align: "center", fontSize: 16, spaceAfter: 220 },
+        );
+      } else {
+        paragraphs.push(
+          { text: material.title, style: "Title" },
+          { text: `วิชา ${material.subject} | ระดับชั้น ${material.gradeLevel}`, bold: true },
+          { text: `หัวข้อ: ${material.topic}` },
+        );
       }
-      if (content.overview) paragraphs.push({ text: content.overview });
-      for (const objective of content.learningObjectives || []) paragraphs.push({ text: `• ${objective}` });
-      if (content.instructions) paragraphs.push({ text: `คำชี้แจง: ${content.instructions}`, bold: true });
+      if (content.overview && !(material.kind === "document" && material.documentType === "ใบงาน")) paragraphs.push({ text: content.overview });
+      if (!(material.kind === "document" && material.documentType === "ใบงาน")) {
+        for (const objective of content.learningObjectives || []) paragraphs.push({ text: objective });
+      }
+      if (content.instructions) paragraphs.push({ text: `คำชี้แจง ${content.instructions}`, bold: true, spaceAfter: 160 });
       for (const section of content.sections || []) {
-        paragraphs.push({ text: section.heading, style: "Heading2" });
-        if (section.body) paragraphs.push({ text: section.body });
+        paragraphs.push({ text: section.heading, bold: true, fontSize: 16, spaceBefore: 160, spaceAfter: 80 });
+        if (section.body) paragraphs.push({ text: section.body, spaceAfter: 100 });
         for (const [index, item] of (section.items || []).entries()) {
-          paragraphs.push({ text: `${index + 1}. ${item}` });
-          for (let line = 0; line < Math.min(12, Math.max(0, section.responseLines ?? 3)); line++) paragraphs.push({ text: "________________________________________________________________________________" });
+          paragraphs.push({ text: `${index + 1}. ${item}`, keepNext: true, spaceAfter: 40 });
+          for (let line = 0; line < Math.min(12, Math.max(0, section.responseLines ?? 3)); line++) {
+            paragraphs.push({ text: "........................................................................................................................", spaceAfter: 40 });
+          }
         }
       }
-      paragraphs.push({ text: "สถานะ: ผ่านการตรวจสอบและอนุมัติโดยครู" });
     }
-    const exportParagraphs = material.kind === "exam"
+    const exportParagraphs = material.kind === "exam" || material.kind === "document"
       ? paragraphs.map((paragraph) => ({ ...paragraph, fontFamily: "TH SarabunPSK", fontSize: paragraph.fontSize ?? 16, lineSpacing: 1, spaceBefore: paragraph.spaceBefore ?? 0, spaceAfter: paragraph.spaceAfter ?? 0 }))
       : paragraphs;
-    const buffer = createDocx(exportParagraphs);
+    const buffer = createDocx(exportParagraphs, material.kind === "document" && material.documentType === "ใบงาน" ? { margin: 1440 } : undefined);
     const answerKey = new URL(request.url).searchParams.get("version") === "answer-key";
     const fileTitle = material.kind === "exam" && answerKey ? `เฉลย-${material.title}` : material.title;
     const safeTitle = fileTitle.replace(/[\\/:*?"<>|]/g, "-").slice(0, 120);

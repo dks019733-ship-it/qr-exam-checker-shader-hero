@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyStudentToken } from "@/lib/student-token";
+import { resolveLinkedSubmissionStatus } from "@/lib/worksheet-status";
 
 export async function GET() {
   const unavailable = await featureAvailabilityResponse("assignments");
@@ -29,6 +30,7 @@ export async function GET() {
     include: {
       teachingAssignment: { include: { subject: { select: { code: true, name: true } }, owner: { select: { name: true } } } },
       files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true } },
+      worksheetMaterial: { select: { id: true, title: true, content: true, status: true } },
       gradeColumn: {
         select: {
           id: true,
@@ -50,7 +52,25 @@ export async function GET() {
           submittedAt: true,
           score: true,
           feedback: true,
-          files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true } },
+          response: true,
+          worksheetPdfStatus: true,
+          worksheetPdfRevision: true,
+          files: { select: { id: true, fileName: true, contentType: true, sizeBytes: true, kind: true, revision: true } },
+          revisions: {
+            orderBy: { revision: "desc" },
+            select: {
+              id: true,
+              revision: true,
+              submittedAt: true,
+              pdfStatus: true,
+              files: {
+                where: { kind: "WORKSHEET_PDF" },
+                orderBy: { revision: "desc" },
+                take: 1,
+                select: { id: true, fileName: true, contentType: true, sizeBytes: true, kind: true, revision: true },
+              },
+            },
+          },
         },
       },
     },
@@ -62,40 +82,47 @@ export async function GET() {
       const storedSubmission = assignment.submissions[0] ?? null;
       const gradeScore = assignment.gradeColumn?.scores[0] ?? null;
       const hasGradebookScore = gradeScore !== null && gradeScore.score !== null;
+      const linkedStatus = resolveLinkedSubmissionStatus(storedSubmission?.status, hasGradebookScore);
 
       // For linked coursework, the online gradebook is the sole completion source.
       // Preserve existing upload/feedback details, but mark a missing grade as pending.
       const submission = assignment.gradeColumn
-        ? hasGradebookScore
-          ? {
-              ...(storedSubmission ?? {
-                id: null,
-                submittedAt: gradeScore.updatedAt,
-                feedback: "",
-                files: [],
-              }),
-              status: "REVIEWED" as const,
-              score: gradeScore.score,
-            }
-          : storedSubmission
+        ? linkedStatus === "RETURNED"
+          ? { ...storedSubmission!, status: "RETURNED" as const, score: null }
+          : linkedStatus === "REVIEWED"
             ? {
-                ...storedSubmission,
-                status: "PENDING_GRADEBOOK" as const,
-                score: null,
-              }
-            : null
-        : storedSubmission
-          ? storedSubmission
-          : hasGradebookScore
-            ? {
-                id: null,
+                ...(storedSubmission ?? {
+                  id: null,
+                  submittedAt: gradeScore!.updatedAt,
+                  feedback: "",
+                  response: null,
+                  files: [],
+                  worksheetPdfStatus: "NOT_REQUIRED",
+                  worksheetPdfRevision: 0,
+                  revisions: [],
+                }),
                 status: "REVIEWED" as const,
-                submittedAt: gradeScore.updatedAt,
-                score: gradeScore.score,
-                feedback: "",
-                files: [],
+                score: gradeScore!.score,
               }
-            : null;
+            : storedSubmission
+              ? { ...storedSubmission, status: linkedStatus ?? "PENDING_GRADEBOOK" as const, score: null }
+              : null
+          : storedSubmission
+            ? storedSubmission
+            : hasGradebookScore
+              ? {
+                  id: null,
+                  status: "REVIEWED" as const,
+                  submittedAt: gradeScore!.updatedAt,
+                  score: gradeScore!.score,
+                  feedback: "",
+                  response: null,
+                  files: [],
+                  worksheetPdfStatus: "NOT_REQUIRED",
+                  worksheetPdfRevision: 0,
+                  revisions: [],
+                }
+              : null;
       return {
         id: assignment.id,
         groupId: assignment.groupId,
@@ -108,6 +135,7 @@ export async function GET() {
         maxScore: assignment.gradeColumn?.maxScore ?? assignment.maxScore,
         googleFormUrl: assignment.googleFormUrl,
         resourceUrl: assignment.resourceUrl,
+        worksheet: assignment.worksheetMaterial?.status === "approved" ? { id: assignment.worksheetMaterial.id, title: assignment.worksheetMaterial.title, content: assignment.worksheetMaterial.content } : null,
         subject: assignment.teachingAssignment.subject,
         teacher: assignment.teachingAssignment.owner.name || "ครูผู้สอน",
         files: assignment.files,
@@ -116,8 +144,14 @@ export async function GET() {
           status: submission.status,
           submittedAt: submission.submittedAt.toISOString(),
           isLate: Boolean(assignment.dueAt && submission.submittedAt > assignment.dueAt),
-          score: assignment.gradeColumn ? (gradeScore ? gradeScore.score : null) : submission.score,
+          score: assignment.worksheetMaterialId
+            ? submission.status === "REVIEWED" ? (assignment.gradeColumn ? (gradeScore?.score ?? submission.score) : submission.score) : null
+            : assignment.gradeColumn ? (gradeScore?.score ?? null) : submission.score,
           feedback: submission.feedback,
+          response: submission.response,
+          worksheetPdfStatus: submission.worksheetPdfStatus ?? "NOT_REQUIRED",
+          worksheetPdfRevision: submission.worksheetPdfRevision ?? 0,
+          revisions: submission.revisions ?? [],
           files: submission.files,
         } : null,
       };

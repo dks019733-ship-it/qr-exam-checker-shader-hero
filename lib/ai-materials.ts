@@ -1,4 +1,5 @@
 import { AIRequestError, generateWithGemini } from "@/lib/ai-server";
+import { WORKSHEET_SECTION_HEADINGS } from "@/lib/worksheet-template";
 
 export type MaterialKind = "exam" | "document" | "google_form";
 export type MaterialStatus = "pending_review" | "approved";
@@ -28,6 +29,7 @@ export interface MaterialContent {
 export interface GenerateMaterialInput {
   kind: MaterialKind;
   subject: string;
+  subjectCode?: string;
   gradeLevel: string;
   topic: string;
   learningObjectives?: string;
@@ -40,7 +42,7 @@ export interface GenerateMaterialInput {
   academicYear?: string;
 }
 
-export function normalizeContent(kind: MaterialKind, value: unknown): MaterialContent {
+export function normalizeContent(kind: MaterialKind, value: unknown, documentType?: string): MaterialContent {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new AIRequestError("เนื้อหาที่สร้างไม่ถูกต้อง กรุณาลองใหม่", 502);
   const raw = value as Record<string, any>;
   const content: MaterialContent = {
@@ -69,12 +71,15 @@ export function normalizeContent(kind: MaterialKind, value: unknown): MaterialCo
   } else {
     if (!Array.isArray(raw.sections) || raw.sections.length === 0 || raw.sections.length > 40) throw new AIRequestError("AI ไม่ได้สร้างส่วนเอกสารที่ถูกต้อง กรุณาลองใหม่", 502);
     content.instructions = typeof raw.instructions === "string" ? raw.instructions.slice(0, 4000) : "";
-    content.sections = raw.sections.map((section: any) => {
+    if (kind === "document" && documentType === "ใบงาน" && raw.sections.length !== WORKSHEET_SECTION_HEADINGS.length) {
+      throw new AIRequestError("ใบงานต้องมีโครงสร้าง 5 ตอนตามเอกสารตัวอย่าง กรุณากดสร้างใหม่", 502);
+    }
+    content.sections = raw.sections.map((section: any, index: number) => {
       if (!section || typeof section.heading !== "string" || section.heading.length > 200 || typeof section.body !== "string" || section.body.length > 12000) throw new AIRequestError("AI สร้างหัวข้อหรือเนื้อหาเอกสารไม่ครบ กรุณาลองใหม่", 502);
       return {
-        heading: section.heading,
+        heading: kind === "document" && documentType === "ใบงาน" ? WORKSHEET_SECTION_HEADINGS[index] : section.heading,
         body: section.body,
-        items: Array.isArray(section.items) ? section.items.filter((item: unknown): item is string => typeof item === "string").slice(0, 30).map((item: string) => item.slice(0, 2000)) : [],
+        items: Array.isArray(section.items) ? section.items.filter((item: unknown): item is string => typeof item === "string").slice(0, 40).map((item: string) => item.slice(0, 2000)) : [],
         responseLines: Number.isInteger(section.responseLines) ? Math.min(12, Math.max(0, section.responseLines)) : 3,
       };
     });
@@ -92,19 +97,26 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
   if (input.difficulty !== undefined && (typeof input.difficulty !== "string" || input.difficulty.length > 160)) throw new AIRequestError("รายละเอียดความยากไม่ถูกต้อง", 400);
   if (input.documentType !== undefined && (typeof input.documentType !== "string" || input.documentType.length > 100)) throw new AIRequestError("ประเภทเอกสารไม่ถูกต้อง", 400);
   if (input.worksheetStyle !== undefined && !["cute", "editable"].includes(input.worksheetStyle)) throw new AIRequestError("รูปแบบใบงานไม่ถูกต้อง", 400);
-  if (input.kind !== "document" && (!Number.isInteger(input.questionCount ?? 10) || (input.questionCount ?? 10) < 1 || (input.questionCount ?? 10) > 40)) throw new AIRequestError("จำนวนข้อสอบต้องอยู่ระหว่าง 1 ถึง 40 ข้อ", 400);
+  if ((input.kind !== "document" || input.documentType === "ใบงาน") && (!Number.isInteger(input.questionCount ?? 10) || (input.questionCount ?? 10) < 1 || (input.questionCount ?? 10) > 40)) throw new AIRequestError("จำนวนข้อหรือกิจกรรมต้องอยู่ระหว่าง 1 ถึง 40", 400);
+  if (input.kind === "document" && input.documentType === "ใบงาน" && (typeof input.subjectCode !== "string" || !input.subjectCode.trim() || input.subjectCode.length > 40)) throw new AIRequestError("กรุณาเลือกรหัสวิชาจากรายวิชาที่มีอยู่", 400);
   if (input.questionTypes !== undefined && (!Array.isArray(input.questionTypes) || input.questionTypes.length > 5 || input.questionTypes.some((type) => typeof type !== "string" || type.length > 50))) throw new AIRequestError("รูปแบบข้อสอบไม่ถูกต้อง", 400);
   const objectives = input.learningObjectives?.trim() || "ให้สอดคล้องกับหัวข้อและระดับชั้น";
   const documentStyle = input.documentType !== "ใบงาน"
     ? "เรียบง่าย เป็นระเบียบ ใช้สอนจริง"
     : input.worksheetStyle === "editable"
-      ? "ทางการ เรียบง่าย พิมพ์แก้ไขต่อใน Word ได้"
+      ? "ยึดรูปแบบเอกสาร Word ตัวอย่างที่แนบ: กระดาษ A4 เรียบง่าย เป็นระเบียบ ใช้ฟอนต์ TH SarabunPSK หัวเรื่องกึ่งกลาง มีบรรทัดชื่อ-นามสกุล ชั้น และเลขที่ ไม่มีกราฟิกตกแต่ง"
       : "น่ารัก สดใส เหมาะกับนักเรียน โดยเว็บจะวางข้อความจริงและจัดหน้าเพื่อบันทึกเป็น PDF";
   const documentOutputShape = JSON.stringify({
     overview: "เป้าหมายสั้นๆ สำหรับครู/นักเรียน",
     instructions: "คำชี้แจงที่ใช้ได้จริง",
     learningObjectives: ["ผลการเรียนรู้ที่สังเกตได้"],
-    sections: [{ heading: "ชื่อกิจกรรมที่ชัดเจน", body: "คำเกริ่นสั้นๆ หรือสตริงว่าง", items: ["โจทย์หรือสิ่งที่ให้นักเรียนทำ"], responseLines: 3 }],
+    sections: input.documentType === "ใบงาน" ? [
+      { heading: "ตอนที่ 1 เลือกสถานการณ์ที่สนใจ", body: "สถานการณ์หรือกรณีศึกษาให้เลือก", items: ["สถานการณ์ที่ฉันเลือก คือ ..."], responseLines: 2 },
+      { heading: "ตอนที่ 2 วิเคราะห์ปัญหา", body: "ข้อมูลประกอบการวิเคราะห์", items: ["คำถามวิเคราะห์ผลกระทบ"], responseLines: 4 },
+      { heading: "ตอนที่ 3 วางแผนแก้ปัญหา", body: "ตัวเลือก วิธีดำเนินการ และข้อจำกัด", items: ["แผนหรือวิธีแก้ปัญหาที่เลือก"], responseLines: 4 },
+      { heading: "ตอนที่ 4 อธิบายเหตุผล", body: "คำชี้นำให้เชื่อมโยงเหตุผลกับผลลัพธ์", items: ["เหตุผลประกอบการตัดสินใจ"], responseLines: 4 },
+      { heading: "ตอนที่ 5 สรุปความคิดของฉัน", body: "สรุปและสะท้อนการนำไปใช้", items: ["สิ่งที่ได้เรียนรู้และนำไปใช้"], responseLines: 3 },
+    ] : [{ heading: "ชื่อกิจกรรมที่ชัดเจน", body: "คำเกริ่นสั้นๆ หรือสตริงว่าง", items: ["โจทย์หรือสิ่งที่ให้นักเรียนทำ"], responseLines: 3 }],
     worksheetStyle: input.worksheetStyle === "editable" ? "editable" : "cute",
   });
   const documentPrompt = [
@@ -114,13 +126,25 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
     `หัวข้อ: ${input.topic}`,
     `ตัวชี้วัด/จุดประสงค์ที่ครูให้มา: ${objectives}`,
     `รูปแบบ${input.documentType === "ใบงาน" ? "ใบงาน" : "เอกสาร"}: ${documentStyle}`,
+    ...(input.documentType === "ใบงาน" ? [`จำนวนกิจกรรม/คำถามรวมทั้งหมด: ${input.questionCount ?? 10} ข้อพอดี ห้ามขาดหรือเกิน โดยนับจำนวน item รวมทุก section`] : []),
     `บริบทเพิ่มเติมจากครู: ${input.difficulty || "เหมาะกับระดับชั้น"}`,
     "",
     "หลักการจัดเนื้อหาแบบครู:",
     "- ตั้งชื่อใบงานและคำชี้แจงสั้น ชัดเจน ระบุสิ่งที่นักเรียนต้องทำ",
     "- เรียงกิจกรรมจากทบทวนความรู้ ไปสู่ฝึกทำ/ประยุกต์ และปิดท้ายสะท้อนความเข้าใจ โดยปรับให้เข้ากับหัวข้อนี้จริง",
+    ...(input.documentType === "ใบงาน" ? [
+      "ยึดรูปแบบเอกสารตัวอย่างที่แนบอย่างเคร่งครัด: ใบงาน A4 เรียบง่าย มีชื่อเรื่อง เรื่อง คำชี้แจง และโครงสร้าง 5 ตอนตามลำดับ ห้ามตัดหรือสลับตอน",
+      "ตอนที่ 1 เลือกสถานการณ์ที่สนใจ: นำเสนอกรณีศึกษาหรือสถานการณ์จริง 2-3 ทางเลือกไว้ใน body และให้ item เป็นช่องเลือกสถานการณ์",
+      "ตอนที่ 2 วิเคราะห์ปัญหา: ให้นักเรียนวิเคราะห์สาเหตุ ผลกระทบต่อสิ่งแวดล้อม/ทรัพยากร/สังคม/เศรษฐกิจตามหัวข้อ และผลที่จะเกิดหากไม่แก้ไข",
+      "ตอนที่ 3 วางแผนแก้ปัญหา: ให้มีตัวเลือกหรือทรัพยากรและข้อจำกัดที่สมเหตุผล เช่น งบประมาณเฉพาะเมื่อหัวข้อเหมาะสม แล้วให้นักเรียนวางแผนและคำนวณ/จัดลำดับตามบริบท",
+      "ตอนที่ 4 อธิบายเหตุผล: ให้อธิบายเหตุผลของการเลือก เชื่อมโยงผลต่อชุมชน ทรัพยากร หรือชีวิตประจำวัน",
+      "ตอนที่ 5 สรุปความคิดของฉัน: ให้สรุปสิ่งที่เรียนรู้และแนวทางนำไปใช้จริง",
+      "ต้องส่ง sections จำนวน 5 ตอนเท่านั้น โดยใช้หัวข้อตามลำดับนี้: " + WORKSHEET_SECTION_HEADINGS.join(" | "),
+      "จำนวน item รวมทั้ง 5 ตอนต้องเท่ากับจำนวนที่ครูกำหนดพอดี แบ่งจำนวนข้อให้สมดุล และ item แต่ละข้อเป็นคำถาม/ช่องให้ตอบที่ชัดเจน",
+    ] : []),
     "- ใช้คำถาม/คำสั่งหลากหลายและตรงวัย หลีกเลี่ยงคำถามกว้างๆ ซ้ำกัน คำเกริ่นฟุ่มเฟือย หรือถ้อยคำบอกว่า AI สร้าง",
     "- ไม่แต่งตัวชี้วัด เลขมาตรฐาน ชื่อโรงเรียน หรือข้อเท็จจริงที่ครูไม่ได้ให้มา",
+    "- จำนวน item รวมทุก section ต้องเท่ากับจำนวนกิจกรรม/คำถามที่ครูกำหนดพอดี ห้ามขาดหรือเกิน",
     "- แยกกิจกรรมแต่ละข้อเป็น item สั้นๆ ไม่ใส่เลขนำหน้าใน item เพราะหน้าใบงานจะเรียงเลขให้เอง และกำหนด responseLines 2-6 ตามพื้นที่เขียนที่ต้องใช้",
     "- ไม่ใส่เฉลยในใบงาน; เนื้อหาทุกส่วนต้องสอดคล้องกับวิชา ระดับชั้น และหัวข้อจริง",
     `ตอบ JSON เท่านั้น รูปแบบ ${documentOutputShape}`,
@@ -141,7 +165,7 @@ ${input.kind === "google_form" ? "เน้นคำถามที่ตอบ�
   let parsed: unknown;
   try { parsed = JSON.parse(text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")); }
   catch { throw new AIRequestError("AI สร้างเนื้อหาไม่เป็นรูปแบบที่ต้องการ กรุณาลองใหม่", 502); }
-  const content = normalizeContent(input.kind, parsed);
+  const content = normalizeContent(input.kind, parsed, input.documentType);
   if (input.kind === "exam") {
     content.semester = input.semester;
     content.academicYear = input.academicYear;
@@ -150,6 +174,10 @@ ${input.kind === "google_form" ? "เน้นคำถามที่ตอบ�
     content.worksheetStyle = input.worksheetStyle || "cute";
   }
   if (input.kind !== "document" && content.questions?.length !== (input.questionCount ?? 10)) throw new AIRequestError("AI สร้างจำนวนข้อไม่ครบตามที่เลือก กรุณาลองใหม่", 502);
+  if (input.kind === "document" && input.documentType === "ใบงาน") {
+    const generatedItemCount = (content.sections || []).reduce((total, section) => total + (section.items || []).length, 0);
+    if (generatedItemCount !== (input.questionCount ?? 10)) throw new AIRequestError(`AI สร้างกิจกรรม ${generatedItemCount} ข้อ ไม่ตรงกับจำนวนที่เลือก ${input.questionCount ?? 10} ข้อ กรุณากดสร้างใหม่`, 502);
+  }
   return content;
 }
 
@@ -159,6 +187,7 @@ export function toMaterialDto(material: any) {
     kind: material.kind,
     title: material.title,
     subject: material.subject,
+    subject_code: material.subjectCode || null,
     grade_level: material.gradeLevel,
     topic: material.topic,
     learning_objectives: material.learningObjectives,

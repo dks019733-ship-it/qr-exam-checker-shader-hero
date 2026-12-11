@@ -86,3 +86,46 @@ export async function createDriveDownloadResponse(ownerId:string,id:string,fileN
  const size=response.headers.get("content-length");if(size)headers.set("Content-Length",size);
  return new Response(response.body,{status:200,headers});
 }
+
+
+async function uploadDriveBytes(ownerId:string,folderId:string,fileName:string,contentType:string,bytes:Uint8Array){
+ const token=await accessToken(ownerId);
+ const boundary="----ngankhongkhru-"+Date.now().toString(36)+"-"+Math.random().toString(16).slice(2);
+ const metadata=JSON.stringify({name:fileName,mimeType:contentType,parents:[folderId]});
+ const body=Buffer.concat([
+  Buffer.from("--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+metadata+"\r\n--"+boundary+"\r\nContent-Type: "+contentType+"\r\n\r\n"),
+  Buffer.from(bytes),
+  Buffer.from("\r\n--"+boundary+"--"),
+ ]);
+ const response=await fetch(UPLOAD_API+"/files?uploadType=multipart&fields=id,name,mimeType,size,parents",{
+  method:"POST",
+  headers:{Authorization:"Bearer "+token,"Content-Type":"multipart/related; boundary="+boundary},
+  body,
+  cache:"no-store",
+ });
+ if(!response.ok){await response.body?.cancel();throw new Error("GOOGLE_DRIVE_BINARY_UPLOAD_FAILED_"+response.status);}
+ const data=await response.json() as {id?:string;name?:string;mimeType?:string;size?:string;parents?:string[]};
+ if(!data.id||data.name!==fileName||data.mimeType!==contentType||Number(data.size)!==bytes.byteLength||!data.parents?.includes(folderId)){
+  if(data.id)await deleteDriveFile(ownerId,data.id).catch(()=>undefined);
+  throw new Error("GOOGLE_DRIVE_BINARY_UPLOAD_METADATA_MISMATCH");
+ }
+ return {id:data.id,sizeBytes:Number(data.size)};
+}
+
+export async function uploadDrivePdfSnapshot(ownerId:string,folderId:string,fileName:string,pdfBytes:Uint8Array){
+ if(!verifyUploadBytes(pdfBytes,"application/pdf")||pdfBytes.byteLength>10*1024*1024){
+  throw new Error("WORKSHEET_PDF_BYTES_INVALID");
+ }
+ const uploaded=await uploadDriveBytes(ownerId,folderId,fileName,"application/pdf",pdfBytes);
+ try{
+  await verifyDriveUploadedFile(ownerId,uploaded.id,folderId,{
+   fileName,
+   contentType:"application/pdf",
+   sizeBytes:uploaded.sizeBytes,
+  });
+  return {driveFileId:uploaded.id,sizeBytes:uploaded.sizeBytes};
+ }catch(error){
+  await deleteDriveFile(ownerId,uploaded.id).catch(cleanup=>console.error("[WorksheetPdf] invalid uploaded PDF cleanup failed:",cleanup));
+  throw error;
+ }
+}

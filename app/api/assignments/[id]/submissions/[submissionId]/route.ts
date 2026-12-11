@@ -27,7 +27,7 @@ export async function PUT(
 
   const assignment = await prisma.assignment.findFirst({
     where: { id, ownerId },
-    select: { id: true, classId: true, gradeColumn: { select: { id: true } } },
+    select: { id: true, classId: true, worksheetMaterialId: true, gradeColumn: { select: { id: true } } },
   });
   if (!assignment) return NextResponse.json({ error: "ไม่พบงานหรือไม่มีสิทธิ์เข้าถึง" }, { status: 404 });
 
@@ -45,10 +45,16 @@ export async function PUT(
 
       const updated = await tx.submission.findUnique({
         where: { id: submissionId },
-        select: { id: true, status: true, score: true, feedback: true, reviewedAt: true, student: { select: { classId: true } } },
+        select: { id: true, status: true, score: true, feedback: true, reviewedAt: true, student: { select: { id: true, classId: true } } },
       });
       if (!updated || updated.student.classId !== assignment.classId) {
         throw new Error("SUBMISSION_STUDENT_CLASS_MISMATCH");
+      }
+      if (action === "RETURNED" && assignment.worksheetMaterialId && assignment.gradeColumn) {
+        await tx.gradeScore.updateMany({
+          where: { columnId: assignment.gradeColumn.id, studentId: updated.student.id },
+          data: { score: null, manualOverride: false },
+        });
       }
       const { student: _student, ...submission } = updated;
       return { conflict: false as const, submission };

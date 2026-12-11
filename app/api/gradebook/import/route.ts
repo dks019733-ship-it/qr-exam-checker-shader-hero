@@ -35,10 +35,13 @@ export async function POST(request: Request) {
   const columnIds = [...new Set(rows.flatMap((row) => Array.isArray(row?.scores) ? row.scores.map((score) => score.columnId) : []))];
   if (!columnIds.length || columnIds.length > 40) return NextResponse.json({ error: "ไม่พบคอลัมน์คะแนนที่ตรงกับงาน/บทในสมุดคะแนน" }, { status: 400 });
   const [columns, students] = await Promise.all([
-    prisma.gradeColumn.findMany({ where: { ownerId: session.user.id, classId, id: { in: columnIds } }, select: { id: true } }),
+    prisma.gradeColumn.findMany({ where: { ownerId: session.user.id, classId, id: { in: columnIds } }, select: { id: true, assignment: { select: { worksheetMaterialId: true } } } }),
     prisma.student.findMany({ where: { classId, isActive: true }, select: { id: true, studentNo: true, rollNo: true, name: true } }),
   ]);
   if (columns.length !== columnIds.length) return NextResponse.json({ error: "มีช่องคะแนนที่ไม่อยู่ในห้องเรียนนี้ กรุณาโหลดสมุดคะแนนใหม่" }, { status: 400 });
+  if (columns.some((column) => column.assignment?.worksheetMaterialId)) {
+    return NextResponse.json({ error: "ใบงานออนไลน์ต้องบันทึกคะแนนผ่านหน้าตรวจใบงานเท่านั้น ไม่สามารถนำเข้าคะแนนผ่าน CSV ได้" }, { status: 409 });
+  }
   const validColumnIds = new Set(columns.map((column) => column.id));
   const writes = new Map<string, { columnId: string; studentId: string; score: number }>();
   const matchedStudents = new Set<string>();
