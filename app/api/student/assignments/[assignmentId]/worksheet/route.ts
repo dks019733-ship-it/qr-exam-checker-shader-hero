@@ -59,6 +59,8 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "ไม่พบใบงาน หรือไม่มีสิทธิ์ส่งใบงานนี้" }, { status: 404 });
   }
 
+  const worksheetMaterial = assignment.worksheetMaterial;
+
   if (!student.rollNo.trim()) {
     return NextResponse.json({ error: "ยังไม่มีเลขที่นักเรียนในระบบ กรุณาแจ้งครูผู้สอนให้บันทึกเลขที่ก่อนส่งใบงาน" }, { status: 409 });
   }
@@ -66,8 +68,8 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "ใบงานนี้ยังไม่มีรหัสวิชา กรุณาแจ้งครูผู้สอนตรวจสอบข้อมูลรายวิชา" }, { status: 409 });
   }
 
-  const materialContent = assignment.worksheetMaterial.content && typeof assignment.worksheetMaterial.content === "object" && !Array.isArray(assignment.worksheetMaterial.content)
-    ? assignment.worksheetMaterial.content as { instructions?: string; sections?: { heading?: string; body?: string; items?: string[]; responseLines?: number }[] }
+  const materialContent = worksheetMaterial.content && typeof worksheetMaterial.content === "object" && !Array.isArray(worksheetMaterial.content)
+    ? worksheetMaterial.content as { instructions?: string; sections?: { heading?: string; body?: string; items?: string[]; responseLines?: number }[] }
     : null;
   if (!materialContent) {
     return NextResponse.json({ error: "โครงสร้างใบงานไม่ถูกต้อง กรุณาแจ้งครูผู้สอน" }, { status: 409 });
@@ -161,8 +163,8 @@ export async function POST(request: Request, context: RouteContext) {
           classroomName: assignment.classroom.name,
           subjectCode: assignment.teachingAssignment.subject.code,
           subjectName: assignment.teachingAssignment.subject.name,
-          materialTitle: assignment.worksheetMaterial.title,
-          topic: assignment.worksheetMaterial.topic,
+          materialTitle: worksheetMaterial.title,
+          topic: worksheetMaterial.topic,
           submittedAt: now,
           pdfStatus: "PENDING",
         },
