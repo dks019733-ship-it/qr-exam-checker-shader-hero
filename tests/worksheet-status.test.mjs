@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveLinkedSubmissionStatus, worksheetGradebookCellStatus } from "../lib/worksheet-status.ts";
+import { gradeLevelFromClassName } from "../lib/classroom-grade.ts";
 
 test("RETURNED takes precedence over an existing gradebook score", () => {
   assert.equal(resolveLinkedSubmissionStatus("RETURNED", true), "RETURNED");
@@ -24,4 +25,11 @@ test("work with no submission is not submitted", () => {
 
 test("non-worksheet grade columns keep their existing manual score UI", () => {
   assert.equal(worksheetGradebookCellStatus(false, "SUBMITTED", false), null);
+});
+
+test("classroom parser binds grade level from room names", () => {
+  assert.equal(gradeLevelFromClassName("ม.4/11"), "ม.4");
+  assert.equal(gradeLevelFromClassName("ป.6/2"), "ป.6");
+  assert.equal(gradeLevelFromClassName("อ.3/1"), "อ.3");
+  assert.equal(gradeLevelFromClassName("ห้องพิเศษ"), "");
 });
