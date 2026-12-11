@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Download, FileSpreadsheet, Loader2, Pencil, Plus, RefreshCw, Save, Search, Trash2, Upload, X } from "lucide-react";
 import { compareByRollNo } from "@/lib/student-sort";
+import { worksheetGradebookCellStatus } from "@/lib/worksheet-status";
 
 type Period = "MIDTERM" | "AFTER_MIDTERM";
 type Classroom = { id: string; name: string };
@@ -177,11 +178,12 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
   const unmatchedFormScores = useMemo(() => columns.flatMap((column) => column.pendingFormScores.map((pending) => ({ column, pending }))), [columns]);
   const scoreAt = (column: Column, studentId: string) => column.scores.find((score) => score.studentId === studentId)?.score ?? null;
   const worksheetStatusAt = (column: Column, studentId: string) => {
-    if (!column.assignment?.worksheetMaterialId) return null;
-    const submission = column.assignment.submissions.find((item) => item.studentId === studentId);
-    if (submission?.status === "RETURNED") return "ส่งกลับแก้ไข";
-    if (scoreAt(column, studentId) !== null) return null;
-    return submission ? "ส่งแล้ว" : "ยังไม่ส่ง";
+    const submission = column.assignment?.submissions.find((item) => item.studentId === studentId);
+    return worksheetGradebookCellStatus(
+      Boolean(column.assignment?.worksheetMaterialId),
+      submission?.status,
+      scoreAt(column, studentId) !== null,
+    );
   };
   const scoreValue = (column: Column, studentId: string) => {
     const key = keyOf(column.id, studentId);
