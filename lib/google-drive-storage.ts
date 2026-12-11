@@ -86,3 +86,75 @@ export async function createDriveDownloadResponse(ownerId:string,id:string,fileN
  const size=response.headers.get("content-length");if(size)headers.set("Content-Length",size);
  return new Response(response.body,{status:200,headers});
 }
+
+
+async function uploadDriveBytes(ownerId:string,folderId:string,fileName:string,contentType:string,bytes:Uint8Array){
+ const token=await accessToken(ownerId);
+ const boundary="----ngankhongkhru-"+Date.now().toString(36)+"-"+Math.random().toString(16).slice(2);
+ const metadata=JSON.stringify({name:fileName,mimeType:contentType,parents:[folderId]});
+ const body=Buffer.concat([
+  Buffer.from("--"+boundary+"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n"+metadata+"\\r\\n--"+boundary+"\\r\\nContent-Type: "+contentType+"\\r\\n\\r\\n"),
+  Buffer.from(bytes),
+  Buffer.from("\\r\\n--"+boundary+"--"),
+ ]);
+ const response=await fetch(UPLOAD_API+"/files?uploadType=multipart&fields=id,name,mimeType,size,parents",{
+  method:"POST",
+  headers:{Authorization:"Bearer "+token,"Content-Type":"multipart/related; boundary="+boundary},
+  body,
+  cache:"no-store",
+ });
+ if(!response.ok){await response.body?.cancel();throw new Error("GOOGLE_DRIVE_BINARY_UPLOAD_FAILED_"+response.status);}
+ const data=await response.json() as {id?:string;name?:string;mimeType?:string;size?:string;parents?:string[]};
+ if(!data.id||data.name!==fileName||data.mimeType!==contentType||Number(data.size)!==bytes.byteLength||!data.parents?.includes(folderId)){
+  if(data.id)await deleteDriveFile(ownerId,data.id).catch(()=>undefined);
+  throw new Error("GOOGLE_DRIVE_BINARY_UPLOAD_METADATA_MISMATCH");
+ }
+ return {id:data.id,sizeBytes:Number(data.size)};
+}
+
+/**
+ * Converts the same TH SarabunPSK DOCX document used by the worksheet export
+ * into a PDF through Drive's documented Microsoft Word -> Google Docs import
+ * and Google Docs -> PDF export flow. The temporary Google Doc is removed;
+ * only the immutable PDF snapshot is retained in the student's existing folder.
+ */
+export async function createDrivePdfSnapshotFromDocx(ownerId:string,folderId:string,fileName:string,docxBytes:Uint8Array){
+ const token=await accessToken(ownerId);
+ const boundary="----ngankhongkhru-docx-"+Date.now().toString(36)+"-"+Math.random().toString(16).slice(2);
+ const docName=fileName.replace(/\\.pdf$/i,"").slice(0,140);
+ const metadata=JSON.stringify({name:docName,mimeType:"application/vnd.google-apps.document",parents:[folderId]});
+ const body=Buffer.concat([
+  Buffer.from("--"+boundary+"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n"+metadata+"\\r\\n--"+boundary+"\\r\\nContent-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document\\r\\n\\r\\n"),
+  Buffer.from(docxBytes),
+  Buffer.from("\\r\\n--"+boundary+"--"),
+ ]);
+ const importResponse=await fetch(UPLOAD_API+"/files?uploadType=multipart&fields=id,mimeType",{
+  method:"POST",
+  headers:{Authorization:"Bearer "+token,"Content-Type":"multipart/related; boundary="+boundary},
+  body,
+  cache:"no-store",
+ });
+ if(!importResponse.ok){await importResponse.body?.cancel();throw new Error("GOOGLE_DRIVE_DOCX_IMPORT_FAILED_"+importResponse.status);}
+ const imported=await importResponse.json() as {id?:string;mimeType?:string};
+ if(!imported.id||imported.mimeType!=="application/vnd.google-apps.document"){
+  if(imported.id)await deleteDriveFile(ownerId,imported.id).catch(()=>undefined);
+  throw new Error("GOOGLE_DRIVE_DOCX_CONVERSION_UNAVAILABLE");
+ }
+ let uploadedPdfId="";
+ try{
+  const exportResponse=await api("/files/"+encodeURIComponent(imported.id)+"/export?mimeType=application/pdf",token);
+  const pdfBytes=new Uint8Array(await exportResponse.arrayBuffer());
+  if(!verifyUploadBytes(pdfBytes,"application/pdf")||pdfBytes.byteLength>10*1024*1024){
+   throw new Error("GOOGLE_DRIVE_PDF_EXPORT_INVALID");
+  }
+  const uploaded=await uploadDriveBytes(ownerId,folderId,fileName,"application/pdf",pdfBytes);
+  uploadedPdfId=uploaded.id;
+  await verifyDriveUploadedFile(ownerId,uploaded.id,folderId,{fileName,contentType:"application/pdf",sizeBytes:uploaded.sizeBytes});
+  return {driveFileId:uploaded.id,sizeBytes:uploaded.sizeBytes};
+ }catch(error){
+  if(uploadedPdfId)await deleteDriveFile(ownerId,uploadedPdfId).catch(cleanup=>console.error("[WorksheetPdf] orphan PDF cleanup failed:",cleanup));
+  throw error;
+ }finally{
+  await deleteDriveFile(ownerId,imported.id).catch(cleanup=>console.error("[WorksheetPdf] temporary Google Doc cleanup failed:",cleanup));
+ }
+}
