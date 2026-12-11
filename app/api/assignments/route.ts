@@ -7,6 +7,11 @@ import { isObjectStorageConfigured } from "@/lib/object-storage";
 
 const MODES = new Set(["TEACHER_CHECK", "SYSTEM_UPLOAD", "GOOGLE_FORM"]);
 
+function gradeLevelFromClassName(className: string) {
+  const match = className.trim().match(/^(ป\.|ม\.|อ\.)\s*(\d+)/);
+  return match ? `${match[1].replace(/\s/g, "")}${match[2]}` : "";
+}
+
 function isAllowedResourceUrl(value: string) {
   try {
     const url = new URL(value);
@@ -102,17 +107,19 @@ export async function POST(request: Request) {
   if (resourceUrl && !isAllowedResourceUrl(resourceUrl)) {
     return NextResponse.json({ error: "ลิงก์ประกอบงานต้องเป็น URL ที่ขึ้นต้นด้วย https:// และไม่มีข้อมูลบัญชีฝังอยู่ในลิงก์" }, { status: 400 });
   }
+  let worksheetCoursePreference: { subjectCode: string | null; gradeLevel: string } | null = null;
   if (worksheetMaterialId) {
     if (mode !== "TEACHER_CHECK") {
       return NextResponse.json({ error: "ใบงานออนไลน์ต้องใช้รูปแบบตรวจโดยครู" }, { status: 400 });
     }
     const worksheet = await prisma.generatedMaterial.findFirst({
       where: { id: worksheetMaterialId, ownerId, kind: "document", documentType: "ใบงาน", status: "approved" },
-      select: { id: true, content: true },
+      select: { id: true, subjectCode: true, gradeLevel: true, content: true },
     });
     if (!worksheet) {
       return NextResponse.json({ error: "ไม่พบใบงานที่อนุมัติแล้ว หรือไม่มีสิทธิ์นำไปมอบหมาย" }, { status: 404 });
     }
+    worksheetCoursePreference = { subjectCode: worksheet.subjectCode, gradeLevel: worksheet.gradeLevel };
     const worksheetContent = worksheet.content && typeof worksheet.content === "object" && !Array.isArray(worksheet.content)
       ? worksheet.content as { sections?: { items?: string[] }[] }
       : null;
@@ -130,7 +137,7 @@ export async function POST(request: Request) {
 
   const teachingAssignments = await prisma.teachingAssignment.findMany({
     where: { id: { in: targetIds }, ownerId },
-    select: { id: true, ownerId: true, classId: true, subjectId: true },
+    select: { id: true, ownerId: true, classId: true, subjectId: true, subject: { select: { code: true } }, classroom: { select: { name: true } } },
   });
   if (teachingAssignments.length !== targetIds.length) {
     return NextResponse.json({ error: "มีรายวิชาหรือห้องเรียนที่ไม่พบหรือไม่มีสิทธิ์เข้าถึง" }, { status: 404 });
@@ -144,6 +151,13 @@ export async function POST(request: Request) {
   }
   if (teachingAssignments.some((item) => item.subjectId !== primaryTeachingAssignment.subjectId)) {
     return NextResponse.json({ error: "งานชุดเดียวกันต้องอยู่ในรายวิชาเดียวกัน แม้จะมอบหมายให้หลายห้องเรียนได้" }, { status: 400 });
+  }
+  if (worksheetCoursePreference?.subjectCode) {
+    const mismatchedCourse = teachingAssignments.some((item) => item.subject.code !== worksheetCoursePreference?.subjectCode);
+    const mismatchedGrade = teachingAssignments.some((item) => gradeLevelFromClassName(item.classroom.name) !== worksheetCoursePreference?.gradeLevel);
+    if (mismatchedCourse || mismatchedGrade) {
+      return NextResponse.json({ error: "รายวิชาหรือระดับชั้นของงานไม่ตรงกับใบงานที่สร้างไว้ กรุณาเลือกห้องเรียนตามรหัสวิชาและระดับชั้นของใบงาน" }, { status: 409 });
+    }
   }
 
   const primaryGradeColumn = await prisma.gradeColumn.findFirst({
