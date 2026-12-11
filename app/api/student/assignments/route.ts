@@ -78,7 +78,7 @@ export async function GET() {
             ? {
                 ...(storedSubmission ?? {
                   id: null,
-                  submittedAt: gradeScore.updatedAt,
+                  submittedAt: gradeScore!.updatedAt,
                   feedback: "",
                   response: null,
                   files: [],
@@ -86,7 +86,7 @@ export async function GET() {
                   worksheetPdfRevision: 0,
                 }),
                 status: "REVIEWED" as const,
-                score: gradeScore.score,
+                score: gradeScore!.score,
               }
             : storedSubmission
               ? { ...storedSubmission, status: linkedStatus ?? "PENDING_GRADEBOOK" as const, score: null }
@@ -97,8 +97,8 @@ export async function GET() {
               ? {
                   id: null,
                   status: "REVIEWED" as const,
-                  submittedAt: gradeScore.updatedAt,
-                  score: gradeScore.score,
+                  submittedAt: gradeScore!.updatedAt,
+                  score: gradeScore!.score,
                   feedback: "",
                   response: null,
                   files: [],
