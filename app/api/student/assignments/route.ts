@@ -128,6 +128,8 @@ export async function GET() {
           score: assignment.gradeColumn ? (gradeScore ? gradeScore.score : null) : submission.score,
           feedback: submission.feedback,
           response: submission.response,
+          worksheetPdfStatus: submission.worksheetPdfStatus ?? "NOT_REQUIRED",
+          worksheetPdfRevision: submission.worksheetPdfRevision ?? 0,
           files: submission.files,
         } : null,
       };
