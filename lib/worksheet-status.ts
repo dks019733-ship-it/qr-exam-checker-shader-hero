@@ -7,7 +7,7 @@ export function resolveLinkedSubmissionStatus(
   hasGradebookScore: boolean,
 ): "RETURNED" | "REVIEWED" | "PENDING_GRADEBOOK" | null {
   if (storedStatus === "RETURNED") return "RETURNED";
-  if (hasGradebookScore) return "REVIEWED";
+  if (storedStatus === "REVIEWED" && hasGradebookScore) return "REVIEWED";
   return storedStatus ? "PENDING_GRADEBOOK" : null;
 }
 
