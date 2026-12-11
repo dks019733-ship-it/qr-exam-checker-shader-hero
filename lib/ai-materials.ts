@@ -110,13 +110,13 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
     overview: "เป้าหมายสั้นๆ สำหรับครู/นักเรียน",
     instructions: "คำชี้แจงที่ใช้ได้จริง",
     learningObjectives: ["ผลการเรียนรู้ที่สังเกตได้"],
-    sections: [
+    sections: input.documentType === "ใบงาน" ? [
       { heading: "ตอนที่ 1 เลือกสถานการณ์ที่สนใจ", body: "สถานการณ์หรือกรณีศึกษาให้เลือก", items: ["สถานการณ์ที่ฉันเลือก คือ ..."], responseLines: 2 },
       { heading: "ตอนที่ 2 วิเคราะห์ปัญหา", body: "ข้อมูลประกอบการวิเคราะห์", items: ["คำถามวิเคราะห์ผลกระทบ"], responseLines: 4 },
       { heading: "ตอนที่ 3 วางแผนแก้ปัญหา", body: "ตัวเลือก วิธีดำเนินการ และข้อจำกัด", items: ["แผนหรือวิธีแก้ปัญหาที่เลือก"], responseLines: 4 },
       { heading: "ตอนที่ 4 อธิบายเหตุผล", body: "คำชี้นำให้เชื่อมโยงเหตุผลกับผลลัพธ์", items: ["เหตุผลประกอบการตัดสินใจ"], responseLines: 4 },
       { heading: "ตอนที่ 5 สรุปความคิดของฉัน", body: "สรุปและสะท้อนการนำไปใช้", items: ["สิ่งที่ได้เรียนรู้และนำไปใช้"], responseLines: 3 },
-    ],
+    ] : [{ heading: "ชื่อกิจกรรมที่ชัดเจน", body: "คำเกริ่นสั้นๆ หรือสตริงว่าง", items: ["โจทย์หรือสิ่งที่ให้นักเรียนทำ"], responseLines: 3 }],
     worksheetStyle: input.worksheetStyle === "editable" ? "editable" : "cute",
   });
   const documentPrompt = [
