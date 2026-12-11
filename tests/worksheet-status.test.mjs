@@ -15,7 +15,8 @@ test("submitted work without an approved score is shown as submitted", () => {
 });
 
 test("an approved score is shown instead of a status label", () => {
-  assert.equal(resolveLinkedSubmissionStatus("SUBMITTED", true), "REVIEWED");
+  assert.equal(resolveLinkedSubmissionStatus("REVIEWED", true), "REVIEWED");
+  assert.equal(resolveLinkedSubmissionStatus("SUBMITTED", true), "PENDING_GRADEBOOK");
   assert.equal(worksheetGradebookCellStatus(true, "REVIEWED", true), null);
 });
 
