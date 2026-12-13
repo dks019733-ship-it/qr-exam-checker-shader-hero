@@ -16,7 +16,8 @@
     "test:spreadsheet": "node --test tests/spreadsheet.test.mjs",
     "test:storage": "node --test tests/object-storage-url.test.mjs",
     "test:attendance": "node --experimental-strip-types --test tests/attendance-period.test.mjs",
-    "test:omr": "node --experimental-strip-types --test tests/omr-layout.test.mjs tests/qr.test.mjs"
+    "test:omr": "node --experimental-strip-types --test tests/omr-layout.test.mjs tests/qr.test.mjs",
+    "test:sgs-transfer": "node --check extensions/sgs-chrome/transfer-core.js && node --check extensions/sgs-chrome/content.js && node --test tests/sgs-transfer.test.mjs"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.1",

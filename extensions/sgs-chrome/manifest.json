@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "SGS Score Transfer",
+  "version": "0.4.0",
+  "description": "วางคะแนนพร้อมชื่อจากเว็บสมุดคะแนนลง SGS โดยจับคู่ชื่อนักเรียนอัตโนมัติ และมีหน้า Mock สำหรับทดสอบ",
+  "permissions": [],
+  "host_permissions": [
+    "https://sgs.bopp-obec.info/sgs/*",
+    "https://ngankhongkhru-git-feature-sgs-chrome-e-c8def5-dks019733-ship-it.vercel.app/dashboard/gradebook/sgs/mock*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://sgs.bopp-obec.info/sgs/*",
+        "https://ngankhongkhru-git-feature-sgs-chrome-e-c8def5-dks019733-ship-it.vercel.app/dashboard/gradebook/sgs/mock*"
+      ],
+      "js": ["transfer-core.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "SGS Score Transfer"
+  }
+}
