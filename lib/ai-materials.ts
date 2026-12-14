@@ -70,12 +70,15 @@ export function normalizeContent(kind: MaterialKind, value: unknown, documentTyp
     });
     content.totalPoints = content.questions.length;
   } else {
-    const exerciseQuestions = documentType === "แบบฝึกหัด" && Array.isArray(raw.questions)
-      ? raw.questions.map((item: any) => typeof item === "string" ? item : item?.prompt ?? item?.question ?? item?.text).filter((item: unknown): item is string => typeof item === "string")
-      : null;
+    const exerciseQuestionSource = documentType === "แบบฝึกหัด"
+      ? Array.isArray(raw.questions) ? raw.questions : Array.isArray(raw.activities) ? raw.activities : []
+      : [];
+    const exerciseQuestions = exerciseQuestionSource
+      .map((item: any) => typeof item === "string" ? item : item?.prompt ?? item?.question ?? item?.text)
+      .filter((item: unknown): item is string => typeof item === "string");
     const sourceSections = Array.isArray(raw.sections) && raw.sections.length > 0
       ? raw.sections
-      : exerciseQuestions?.length
+      : exerciseQuestions.length
         ? [{ heading: "แบบฝึกหัด", body: "โจทย์เรียงจากพื้นฐานไปสู่การประยุกต์ใช้", items: exerciseQuestions, responseLines: 3 }]
         : null;
     if (!sourceSections || sourceSections.length > 40) throw new AIRequestError("AI ไม่ได้สร้างส่วนเอกสารหรือรายการโจทย์ที่ถูกต้อง กรุณาตรวจหัวข้อแล้วลองใหม่", 502);
@@ -85,7 +88,7 @@ export function normalizeContent(kind: MaterialKind, value: unknown, documentTyp
     }
     content.sections = sourceSections.map((section: any, index: number) => {
       if (!section || typeof section.heading !== "string" || section.heading.length > 200 || typeof section.body !== "string" || section.body.length > 12000) throw new AIRequestError("AI สร้างหัวข้อหรือเนื้อหาเอกสารไม่ครบ กรุณาลองใหม่", 502);
-      const sectionItems = Array.isArray(section.items) ? section.items : Array.isArray(section.questions) ? section.questions : Array.isArray(section.activities) ? section.activities : [];
+      const sectionItems = Array.isArray(section.items) ? section.items : Array.isArray(section.questions) ? section.questions : Array.isArray(section.activities) ? section.activities : index === 0 ? exerciseQuestions : [];
       return {
         heading: kind === "document" && documentType === "ใบงาน" ? WORKSHEET_SECTION_HEADINGS[index] : section.heading,
         body: section.body,
