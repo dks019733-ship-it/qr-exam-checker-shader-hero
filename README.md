@@ -74,6 +74,12 @@ The LINE User ID is not the LINE display name or LINE ID used to search for frie
 Enable the webhook and verify the URL in LINE Developers. Send `myid` to your LINE Official Account in a **private chat**; the bot replies with that account's User ID. Copy it into `LINE_OWNER_USER_ID` in Vercel. The endpoint verifies LINE's request signature and does not log or persist the ID. It deliberately does not respond with IDs in group chats.
 
 
+## Student worksheet links through LINE OA
+
+Student assignment delivery uses a one-time account-linking flow. A logged-in student generates a 10-minute code in the student portal and sends `ผูกบัญชี <code>` in a private chat with the school LINE OA. The webhook binds that LINE User ID to the authenticated student record; one LINE account can belong to only one student. Teachers can send a published worksheet link to linked students in that assignment's classroom.
+
+Set `NEXT_PUBLIC_LINE_OA_URL` to the public LINE OA profile URL to show an **Open LINE OA** link in the student linking dialog. If it is not configured, students must open the school OA using the QR code or link provided by their teacher. Server-side LINE credentials remain in `LINE_CHANNEL_ACCESS_TOKEN` and `LINE_CHANNEL_SECRET`.
+
 ## Merged UX + Shader build
 This package combines the UX-complete branch with the Shader Hero branch.
 - The Shader Hero remains the visual landing-page direction.
