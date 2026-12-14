@@ -102,7 +102,11 @@ model Student {
   submissions Submission[]
   welcomeDismissals StudentWelcomeDismissal[]
   qrToken   String   @unique @default(cuid())
+  lineUserId String? @unique
+  lineLinkTokenHash String?
+  lineLinkExpiresAt DateTime?
   createdAt DateTime @default(now())
+  @@index([lineLinkExpiresAt])
   @@unique([classId, studentNo])
   @@index([classId, rollNo])
   @@index([identityId])
