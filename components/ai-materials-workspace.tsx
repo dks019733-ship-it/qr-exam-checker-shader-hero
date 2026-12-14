@@ -548,13 +548,13 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
                 </div>
               )}
 
-              {kind === "document" && documentType === "ใบงาน" && (
+              {needsDocumentQuestionCount && (
                 <div className="space-y-4 rounded-2xl border border-[#e3eae0] bg-[#fbfcfa] p-4 sm:p-5">
                   <div className="flex items-center justify-between gap-3">
-                    <label htmlFor="worksheet-question-count" className={labelClass}>จำนวนข้อ / กิจกรรมในเอกสาร</label>
+                    <label htmlFor="document-question-count" className={labelClass}>จำนวนข้อ / กิจกรรมในเอกสาร</label>
                     <span className="rounded-xl bg-[#eaf1e7] px-3 py-1.5 text-sm font-bold tabular-nums text-[#273a24]">{questionCount} ข้อ</span>
                   </div>
-                  <input id="worksheet-question-count" type="range" min={1} max={40} step={1} value={questionCount} onChange={(event) => setQuestionCount(Number(event.target.value))} aria-label="จำนวนข้อหรือกิจกรรมในเอกสาร" className="h-2 w-full cursor-pointer accent-[#273a24]" />
+                  <input id="document-question-count" type="range" min={1} max={40} step={1} value={questionCount} onChange={(event) => setQuestionCount(Number(event.target.value))} aria-label="จำนวนข้อหรือกิจกรรมในเอกสาร" className="h-2 w-full cursor-pointer accent-[#273a24]" />
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[10px] text-[#899587]">1 ข้อ</span>
                     <div className="flex flex-wrap gap-1.5">
@@ -564,7 +564,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
                     </div>
                     <span className="text-[10px] text-[#899587]">40 ข้อ</span>
                   </div>
-                  <p className="border-t border-[#e8eee5] pt-3 text-xs text-[#748372]">AI จะสร้างจำนวนกิจกรรมรวมทุกตอนให้ตรงกับจำนวนที่เลือก</p>
+                  <p className="border-t border-[#e8eee5] pt-3 text-xs text-[#748372]">AI จะสร้างโจทย์หรือกิจกรรมรวมให้ตรงกับจำนวนที่เลือกพอดี</p>
                 </div>
               )}
 
