@@ -70,14 +70,23 @@ export function normalizeContent(kind: MaterialKind, value: unknown, documentTyp
     });
     content.totalPoints = content.questions.length;
   } else {
+    const rawSectionRows = Array.isArray(raw.sections) ? raw.sections : [];
+    const hasDocumentSectionShape = rawSectionRows.some((section: any) =>
+      section && (typeof section.heading === "string" || typeof section.title === "string")
+      && (typeof section.body === "string" || typeof section.content === "string"),
+    );
     const exerciseQuestionSource = documentType === "แบบฝึกหัด"
-      ? Array.isArray(raw.questions) ? raw.questions : Array.isArray(raw.activities) ? raw.activities : []
+      ? [
+          ...(Array.isArray(raw.questions) ? raw.questions : []),
+          ...(Array.isArray(raw.activities) ? raw.activities : []),
+          ...(!hasDocumentSectionShape ? rawSectionRows : []),
+        ]
       : [];
     const exerciseQuestions = exerciseQuestionSource
       .map((item: any) => typeof item === "string" ? item : item?.prompt ?? item?.question ?? item?.text)
       .filter((item: unknown): item is string => typeof item === "string");
-    const sourceSections = Array.isArray(raw.sections) && raw.sections.length > 0
-      ? raw.sections
+    const sourceSections = hasDocumentSectionShape
+      ? rawSectionRows
       : exerciseQuestions.length
         ? [{ heading: "แบบฝึกหัด", body: "โจทย์เรียงจากพื้นฐานไปสู่การประยุกต์ใช้", items: exerciseQuestions, responseLines: 3 }]
         : null;
@@ -87,16 +96,24 @@ export function normalizeContent(kind: MaterialKind, value: unknown, documentTyp
       throw new AIRequestError("ใบงานต้องมีโครงสร้าง 5 ตอนตามเอกสารตัวอย่าง กรุณากดสร้างใหม่", 502);
     }
     content.sections = sourceSections.map((section: any, index: number) => {
-      if (!section || typeof section.heading !== "string" || section.heading.length > 200 || typeof section.body !== "string" || section.body.length > 12000) throw new AIRequestError("AI สร้างหัวข้อหรือเนื้อหาเอกสารไม่ครบ กรุณาลองใหม่", 502);
+      const heading = typeof section?.heading === "string" ? section.heading : typeof section?.title === "string" ? section.title : documentType === "แบบฝึกหัด" ? "แบบฝึกหัด" : "";
+      const body = typeof section?.body === "string" ? section.body : typeof section?.content === "string" ? section.content : documentType === "แบบฝึกหัด" ? "โจทย์เรียงจากพื้นฐานไปสู่การประยุกต์ใช้" : "";
+      if (!section || !heading || heading.length > 200 || !body || body.length > 12000) throw new AIRequestError("AI สร้างหัวข้อหรือเนื้อหาเอกสารไม่ครบ กรุณาลองใหม่", 502);
       const sectionItems = Array.isArray(section.items) ? section.items : Array.isArray(section.questions) ? section.questions : Array.isArray(section.activities) ? section.activities : index === 0 ? exerciseQuestions : [];
+      const normalizedSectionItems = sectionItems
+        .map((item: any) => typeof item === "string" ? item : item?.prompt ?? item?.question ?? item?.text)
+        .filter((item: unknown): item is string => typeof item === "string");
+      const hasOnlyExercisePlaceholders = documentType === "แบบฝึกหัด"
+        && normalizedSectionItems.length > 0
+        && normalizedSectionItems.every((item) => /^โจทย์ข้อ\\s*\\d+$/u.test(item.trim()));
+      const selectedItems = documentType === "แบบฝึกหัด" && exerciseQuestions.length > 0
+        && (normalizedSectionItems.length === 0 || hasOnlyExercisePlaceholders)
+        ? exerciseQuestions
+        : normalizedSectionItems;
       return {
-        heading: kind === "document" && documentType === "ใบงาน" ? WORKSHEET_SECTION_HEADINGS[index] : section.heading,
-        body: section.body,
-        items: sectionItems
-          .map((item: any) => typeof item === "string" ? item : item?.prompt ?? item?.question ?? item?.text)
-          .filter((item: unknown): item is string => typeof item === "string")
-          .slice(0, 40)
-          .map((item: string) => item.slice(0, 2000)),
+        heading: kind === "document" && documentType === "ใบงาน" ? WORKSHEET_SECTION_HEADINGS[index] : heading,
+        body,
+        items: selectedItems.slice(0, 40).map((item: string) => item.slice(0, 2000)),
         responseLines: Number.isInteger(section.responseLines) ? Math.min(12, Math.max(0, section.responseLines)) : 3,
       };
     });
