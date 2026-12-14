@@ -1225,6 +1225,11 @@ export default function StudentPortalPage() {
             <motion.section role="dialog" aria-modal="true" aria-labelledby="student-line-link-title" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} className="w-full max-w-md rounded-3xl border border-white bg-white p-6 shadow-2xl">
               <h2 id="student-line-link-title" className="text-lg font-black text-[#243027]">ผูกบัญชีนักเรียนกับ LINE OA</h2>
               <p className="mt-2 text-xs leading-6 text-[#5e6e5e]">เปิดแชต LINE Official Account ของโรงเรียน แล้วส่งข้อความตามนี้ภายใน 10 นาที</p>
+              {process.env.NEXT_PUBLIC_LINE_OA_URL ? (
+                <a href={process.env.NEXT_PUBLIC_LINE_OA_URL} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex w-full items-center justify-center rounded-xl border border-[#dce5dc] bg-[#f8faf7] px-4 py-2.5 text-xs font-bold text-[#425442]">เปิด LINE Official Account</a>
+              ) : (
+                <p className="mt-2 text-[10px] leading-5 text-[#829080]">กรุณาเปิด LINE OA จาก QR Code หรือลิงก์ที่ครูผู้สอนแจ้ง</p>
+              )}
               <div className="mt-4 rounded-2xl border border-[#dce5dc] bg-[#f8faf7] p-4 text-center">
                 <p className="text-[10px] font-bold text-[#829080]">ข้อความสำหรับส่งใน LINE</p>
                 <p className="mt-2 break-all font-mono text-base font-black tracking-wide text-[#273a24]">ผูกบัญชี {lineLinkCode}</p>
