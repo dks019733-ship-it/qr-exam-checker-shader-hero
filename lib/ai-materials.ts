@@ -96,8 +96,10 @@ export function normalizeContent(kind: MaterialKind, value: unknown, documentTyp
       throw new AIRequestError("ใบงานต้องมีโครงสร้าง 5 ตอนตามเอกสารตัวอย่าง กรุณากดสร้างใหม่", 502);
     }
     content.sections = sourceSections.map((section: any, index: number) => {
-      const heading = typeof section?.heading === "string" ? section.heading : typeof section?.title === "string" ? section.title : documentType === "แบบฝึกหัด" ? "แบบฝึกหัด" : "";
-      const body = typeof section?.body === "string" ? section.body : typeof section?.content === "string" ? section.content : documentType === "แบบฝึกหัด" ? "โจทย์เรียงจากพื้นฐานไปสู่การประยุกต์ใช้" : "";
+      const rawHeading = typeof section?.heading === "string" ? section.heading : typeof section?.title === "string" ? section.title : "";
+      const rawBody = typeof section?.body === "string" ? section.body : typeof section?.content === "string" ? section.content : "";
+      const heading = rawHeading.trim() || (documentType === "แบบฝึกหัด" ? "แบบฝึกหัด" : "");
+      const body = rawBody.trim() || (documentType === "แบบฝึกหัด" ? "โจทย์เรียงจากพื้นฐานไปสู่การประยุกต์ใช้" : "");
       if (!section || !heading || heading.length > 200 || !body || body.length > 12000) throw new AIRequestError("AI สร้างหัวข้อหรือเนื้อหาเอกสารไม่ครบ กรุณาลองใหม่", 502);
       const sectionItems = Array.isArray(section.items) ? section.items : Array.isArray(section.questions) ? section.questions : Array.isArray(section.activities) ? section.activities : index === 0 ? exerciseQuestions : [];
       const normalizedSectionItems = sectionItems
