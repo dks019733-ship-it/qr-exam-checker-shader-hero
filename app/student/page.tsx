@@ -179,11 +179,58 @@ export default function StudentPortalPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const sessionCheckInFlight = useRef(false);
+  const openedSharedAssignmentRef = useRef(false);
+  const [lineLinked, setLineLinked] = useState(false);
+  const [lineLinkCode, setLineLinkCode] = useState("");
+  const [lineLinkExpiresAt, setLineLinkExpiresAt] = useState("");
+  const [lineLinkLoading, setLineLinkLoading] = useState(false);
+  const [lineLinkError, setLineLinkError] = useState("");
 
   // Check existing session on load.
   useEffect(() => {
     void checkCurrentSession();
   }, []);
+
+  useEffect(() => {
+    if (!student?.id) {
+      setLineLinked(false);
+      return;
+    }
+    let active = true;
+    fetch("/api/student/line-link", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.error || "ตรวจสอบ LINE OA ไม่สำเร็จ");
+        if (active) setLineLinked(Boolean(data.linked));
+      })
+      .catch(() => { if (active) setLineLinked(false); });
+    return () => { active = false; };
+  }, [student?.id]);
+
+  async function createStudentLineLink() {
+    setLineLinkLoading(true);
+    setLineLinkError("");
+    try {
+      const response = await fetch("/api/student/line-link", { method: "POST" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "สร้างรหัสผูก LINE ไม่สำเร็จ");
+      setLineLinkCode(data.code);
+      setLineLinkExpiresAt(data.expiresAt);
+    } catch (error) {
+      setLineLinkError(error instanceof Error ? error.message : "สร้างรหัสผูก LINE ไม่สำเร็จ");
+    } finally {
+      setLineLinkLoading(false);
+    }
+  }
+
+  async function copyStudentLineLinkCode() {
+    try {
+      await navigator.clipboard.writeText("ผูกบัญชี " + lineLinkCode);
+      setLineLinkError("คัดลอกข้อความสำหรับส่ง LINE แล้ว");
+    } catch {
+      setLineLinkError("คัดลอกไม่สำเร็จ กรุณาคัดลอกข้อความด้วยตนเอง");
+    }
+  }
 
   // Refresh in the background while the student portal is open. Focus/visibility
   // refreshes make new teacher tasks appear immediately when students return to the tab.
@@ -412,6 +459,17 @@ export default function StudentPortalPage() {
         );
         const nextAssignments = [...standaloneGradebookTasks, ...uniqueManagedTasks];
         setAssignments(nextAssignments);
+        if (!openedSharedAssignmentRef.current) {
+          const requestedAssignmentId = new URLSearchParams(window.location.search).get("assignmentId");
+          const requestedTask = requestedAssignmentId
+            ? nextAssignments.find((item) => item.assignmentId === requestedAssignmentId)
+            : null;
+          if (requestedTask) {
+            setDashTab("assignments");
+            setViewingTask(requestedTask);
+            openedSharedAssignmentRef.current = true;
+          }
+        }
         if (!hasShownWelcomeRef.current) {
           const nextPendingCount = nextAssignments.filter((item) => item.status === "pending").length;
           const nextMessage = chooseStudentWelcomeMessage(nextPendingCount, welcomeMessageRef.current);
@@ -574,6 +632,13 @@ export default function StudentPortalPage() {
             >
               <RotateCw className="h-4 w-4" />
             </button>
+            {lineLinked ? (
+              <span className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[10px] font-bold text-emerald-800">LINE OA เชื่อมแล้ว</span>
+            ) : (
+              <button type="button" onClick={() => { setLineLinkCode(""); setLineLinkError(""); void createStudentLineLink(); }} disabled={lineLinkLoading} className="rounded-xl border border-[#ADC2A9]/40 bg-white/80 px-3 py-2 text-[10px] font-bold text-[#425442] transition hover:bg-white disabled:opacity-50">
+                {lineLinkLoading ? "กำลังสร้างรหัส..." : "ผูก LINE OA"}
+              </button>
+            )}
             <motion.button
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
@@ -1153,6 +1218,25 @@ export default function StudentPortalPage() {
           )}
         </AnimatePresence>
       </main>
+
+      <AnimatePresence>
+        {lineLinkCode && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" role="presentation">
+            <motion.section role="dialog" aria-modal="true" aria-labelledby="student-line-link-title" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} className="w-full max-w-md rounded-3xl border border-white bg-white p-6 shadow-2xl">
+              <h2 id="student-line-link-title" className="text-lg font-black text-[#243027]">ผูกบัญชีนักเรียนกับ LINE OA</h2>
+              <p className="mt-2 text-xs leading-6 text-[#5e6e5e]">เปิดแชต LINE Official Account ของโรงเรียน แล้วส่งข้อความตามนี้ภายใน 10 นาที</p>
+              <div className="mt-4 rounded-2xl border border-[#dce5dc] bg-[#f8faf7] p-4 text-center">
+                <p className="text-[10px] font-bold text-[#829080]">ข้อความสำหรับส่งใน LINE</p>
+                <p className="mt-2 break-all font-mono text-base font-black tracking-wide text-[#273a24]">ผูกบัญชี {lineLinkCode}</p>
+                <button type="button" onClick={() => void copyStudentLineLinkCode()} className="mt-3 rounded-xl bg-[#273a24] px-4 py-2 text-xs font-bold text-white">คัดลอกข้อความ</button>
+              </div>
+              <p className="mt-3 text-[10px] text-[#829080]">รหัสหมดอายุ {lineLinkExpiresAt ? new Date(lineLinkExpiresAt).toLocaleTimeString("th-TH") : "ใน 10 นาที"}</p>
+              {lineLinkError && <p role="status" className="mt-2 text-xs text-amber-700">{lineLinkError}</p>}
+              <button type="button" onClick={() => setLineLinkCode("")} className="mt-5 w-full rounded-xl border border-[#dce5dc] px-4 py-3 text-xs font-bold text-[#5e6e5e]">ปิด</button>
+            </motion.section>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Daily student welcome / reminder modal */}
       <AnimatePresence>
