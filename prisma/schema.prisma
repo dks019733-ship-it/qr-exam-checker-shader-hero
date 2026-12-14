@@ -103,7 +103,7 @@ model Student {
   welcomeDismissals StudentWelcomeDismissal[]
   qrToken   String   @unique @default(cuid())
   lineUserId String? @unique
-  lineLinkTokenHash String?
+  lineLinkTokenHash String? @unique
   lineLinkExpiresAt DateTime?
   createdAt DateTime @default(now())
   @@index([lineLinkExpiresAt])
