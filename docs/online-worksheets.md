@@ -10,7 +10,7 @@
 
 ## PDF generation and Google Drive
 
-- PDF generation happens only after the database transaction has committed. A Drive outage never rolls back or deletes the student's saved answers.
+- PDF generation is scheduled with Next.js `after()` only after the database transaction has committed. The submit API returns the saved submission immediately instead of waiting for Google Drive. A Drive outage never rolls back or deletes the student's saved answers.
 - The PDF is generated server-side with the bundled TH SarabunPSK regular and bold fonts, then uploaded to the existing teacher Drive folder helper.
 - Folder hierarchy follows the existing storage convention: subject code → grade level → classroom → student number.
 - Each PDF has a revision number in its filename and a `SubmissionFile` row linked to both the submission and its immutable revision. Earlier versions are not overwritten.
@@ -30,20 +30,29 @@ A worksheet score is visible only when the submission has the explicit `REVIEWED
 
 ## Important endpoints
 
-- `POST /api/student/assignments/:assignmentId/worksheet` — validates and saves typed answers plus an immutable revision, then attempts the PDF snapshot.
+- `POST /api/student/assignments/:assignmentId/worksheet` — validates and saves typed answers plus an immutable revision, schedules the PDF snapshot in the background, and returns without waiting for Drive.
 - `POST /api/student/assignments/:assignmentId/worksheet/pdf` — retries PDF generation for the requested revision (or the latest revision when omitted).
 - `GET /api/student/assignments` — returns the student's own submission, revision status, PDF files, and current gradebook score.
 - `GET /api/assignments/:id/submissions` — teacher-scoped review data, including revision statuses and files.
 - `PUT /api/assignments/:id/submissions/:submissionId` — teacher review/return actions; returning work clears its linked worksheet score.
+- `POST /api/assignments/:id/line-notify` — sends the assignment link to LINE-linked students in the assignment classroom.
+- `GET/POST /api/student/line-link` — checks LINE binding status and creates a one-time student linking code.
 
 ## Deployment and test order
 
-1. Point the Vercel Preview branch at an isolated Supabase development branch. Do not run the worksheet migrations against the shared Production database.
-2. Apply Prisma migrations to the isolated database.
-3. Sign in to the Preview app as a teacher with the existing Google Drive connection and create a worksheet for a real course/class combination.
-4. Test student submit, PDF generation, opening the PDF, teacher return, student resubmit, PDF revision 2, teacher approval, and the gradebook score.
-5. Test a forced Drive failure and confirm the database answer/revision remains saved and can be retried.
-6. Only after CI, migration validation, E2E, security, and Preview checks pass should the PR be considered for merge. Production merge/deploy requires explicit project-owner approval.
+1. Validate Prisma schema and migrations against a disposable PostgreSQL service in GitHub Actions; do not create a paid database branch or additional hosted resource.
+2. Do not run write tests or migrations from Vercel Preview while its database variables point to the shared Production database. Use mocks and disposable CI PostgreSQL for automated tests.
+3. After a separately approved maintenance window and verified backup, apply migrations to the target database; never run `db push` as a shortcut.
+4. Test the application using existing free-tier resources and read-only smoke checks where isolation is unavailable. Do not upload test artifacts into real classroom Drive folders.
+5. Test student submit, background PDF generation, opening the PDF, teacher return, student resubmit, PDF revision 2, teacher approval, gradebook score, and Drive failure recovery.
+6. Only after CI, migration validation, E2E, security, and runtime checks pass should the PR be considered for merge. Production merge/deploy requires explicit project-owner approval.
+
+## Student link distribution
+
+- A student generates a random one-time code while authenticated with the existing student account. Only a SHA-256 hash is stored, and the code expires after 10 minutes.
+- The student sends `ผูกบัญชี <code>` to the LINE OA in a private chat. The signed webhook binds the LINE User ID to that exact student record. A unique constraint prevents one LINE account from linking to multiple students.
+- Teachers can copy the classroom-specific assignment URL or push the same URL through LINE OA. The URL contains only the assignment ID; the student must still authenticate with the existing student login. The student API derives identity and classroom from the signed session token, never from URL parameters.
+- LINE delivery is best-effort. The teacher UI reports sent/failed/unlinked counts; students who have not linked LINE can still use the copied link.
 
 ## Security boundaries
 
