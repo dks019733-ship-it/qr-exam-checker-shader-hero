@@ -51,9 +51,8 @@ export async function PUT(
         throw new Error("SUBMISSION_STUDENT_CLASS_MISMATCH");
       }
       if (action === "RETURNED" && assignment.worksheetMaterialId && assignment.gradeColumn) {
-        await tx.gradeScore.updateMany({
+        await tx.gradeScore.deleteMany({
           where: { columnId: assignment.gradeColumn.id, studentId: updated.student.id },
-          data: { score: null, manualOverride: false },
         });
       }
       const { student: _student, ...submission } = updated;
