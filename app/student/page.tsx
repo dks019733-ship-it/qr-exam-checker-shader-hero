@@ -476,6 +476,9 @@ export default function StudentPortalPage() {
         );
         const nextAssignments = [...standaloneGradebookTasks, ...uniqueManagedTasks];
         setAssignments(nextAssignments);
+        setViewingTask((current) => current
+          ? nextAssignments.find((item) => item.assignmentId === current.assignmentId) ?? current
+          : current);
         if (!openedSharedAssignmentRef.current) {
           const requestedAssignmentId = new URLSearchParams(window.location.search).get("assignmentId");
           const requestedTask = requestedAssignmentId
