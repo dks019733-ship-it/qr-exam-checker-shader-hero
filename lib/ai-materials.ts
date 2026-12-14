@@ -71,7 +71,7 @@ export function normalizeContent(kind: MaterialKind, value: unknown, documentTyp
     content.totalPoints = content.questions.length;
   } else {
     const rawSectionRows = Array.isArray(raw.sections) ? raw.sections : [];
-    const hasDocumentSectionShape = rawSectionRows.some((section: any) =>
+    const hasDocumentSectionShape = rawSectionRows.length > 0 && rawSectionRows.every((section: any) =>
       section && (typeof section.heading === "string" || typeof section.title === "string")
       && (typeof section.body === "string" || typeof section.content === "string"),
     );
