@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { featureAvailabilityResponse } from "@/lib/feature-availability";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { pushLineMessages } from "@/lib/line-guardian";
@@ -7,6 +8,8 @@ export const runtime = "nodejs";
 export const maxDuration = 30;
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const unavailable = await featureAvailabilityResponse("assignments");
+  if (unavailable) return unavailable;
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: "กรุณาเข้าสู่ระบบครู" }, { status: 401 });
   if (!process.env.LINE_CHANNEL_ACCESS_TOKEN) {
@@ -36,7 +39,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: "ยังไม่มีนักเรียนในห้องนี้ผูกบัญชี LINE OA", linked: 0, unlinked: unlinkedCount }, { status: 409 });
   }
 
-  const origin = (process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin).replace(/\/$/, "");
+  const origin = new URL(request.url).origin.replace(/\/$/, "");
   const assignmentUrl = origin + "/student?assignmentId=" + encodeURIComponent(assignment.id);
   const dueText = assignment.dueAt
     ? new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" }).format(assignment.dueAt)
