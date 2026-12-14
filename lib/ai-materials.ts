@@ -97,7 +97,7 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
   if (input.difficulty !== undefined && (typeof input.difficulty !== "string" || input.difficulty.length > 160)) throw new AIRequestError("รายละเอียดความยากไม่ถูกต้อง", 400);
   if (input.documentType !== undefined && (typeof input.documentType !== "string" || input.documentType.length > 100)) throw new AIRequestError("ประเภทเอกสารไม่ถูกต้อง", 400);
   if (input.worksheetStyle !== undefined && !["cute", "editable"].includes(input.worksheetStyle)) throw new AIRequestError("รูปแบบใบงานไม่ถูกต้อง", 400);
-  if ((input.kind !== "document" || input.documentType === "ใบงาน") && (!Number.isInteger(input.questionCount ?? 10) || (input.questionCount ?? 10) < 1 || (input.questionCount ?? 10) > 40)) throw new AIRequestError("จำนวนข้อหรือกิจกรรมต้องอยู่ระหว่าง 1 ถึง 40", 400);
+  if ((input.kind !== "document" || input.documentType === "ใบงาน" || input.documentType === "แบบฝึกหัด") && (!Number.isInteger(input.questionCount ?? 10) || (input.questionCount ?? 10) < 1 || (input.questionCount ?? 10) > 40)) throw new AIRequestError("จำนวนข้อหรือกิจกรรมต้องอยู่ระหว่าง 1 ถึง 40", 400);
   if (input.kind === "document" && input.documentType === "ใบงาน" && (typeof input.subjectCode !== "string" || !input.subjectCode.trim() || input.subjectCode.length > 40)) throw new AIRequestError("กรุณาเลือกรหัสวิชาจากรายวิชาที่มีอยู่", 400);
   if (input.questionTypes !== undefined && (!Array.isArray(input.questionTypes) || input.questionTypes.length > 5 || input.questionTypes.some((type) => typeof type !== "string" || type.length > 50))) throw new AIRequestError("รูปแบบข้อสอบไม่ถูกต้อง", 400);
   const objectives = input.learningObjectives?.trim() || "ให้สอดคล้องกับหัวข้อและระดับชั้น";
@@ -150,7 +150,7 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
     ...(input.documentType === "แบบฝึกหัด" ? ["- แบบฝึกหัดต้องเป็นโจทย์ที่ตอบได้จริง หลากหลายระดับจากง่ายไปยาก มีพื้นที่ตอบเหมาะสม และไม่มีเฉลยปะปนในเอกสารนักเรียน"] : []),
     ...(input.documentType === "สรุปบทเรียน" ? ["- สรุปบทเรียนต้องกระชับแต่ครบประเด็น จัดลำดับหัวข้อและแสดงความสัมพันธ์ของแนวคิด พร้อมตัวอย่างที่ช่วยทบทวน"] : []),
     ...(input.documentType === "แผนการวัดและประเมินผล" ? ["- แผนการวัดและประเมินผลต้องเชื่อมโยงจุดประสงค์ วิธีวัด เครื่องมือ หลักฐาน เกณฑ์คะแนน และระดับคุณภาพอย่างตรวจสอบได้ ห้ามกำหนดคะแนนรวมขัดแย้งกัน"] : []),
-    "- ตั้งชื่อใบงานและคำชี้แจงสั้น ชัดเจน ระบุสิ่งที่นักเรียนต้องทำ",
+    "- ตั้งชื่อเอกสารและคำชี้แจงให้สั้น ชัดเจน ระบุวัตถุประสงค์และวิธีใช้ให้เหมาะกับประเภทเอกสาร",
     "- เรียงกิจกรรมจากทบทวนความรู้ ไปสู่ฝึกทำ/ประยุกต์ และปิดท้ายสะท้อนความเข้าใจ โดยปรับให้เข้ากับหัวข้อนี้จริง",
     ...(input.documentType === "ใบงาน" ? [
       "ยึดรูปแบบเอกสารตัวอย่างที่แนบอย่างเคร่งครัด: ใบงาน A4 เรียบง่าย มีชื่อเรื่อง เรื่อง คำชี้แจง และโครงสร้าง 5 ตอนตามลำดับ ห้ามตัดหรือสลับตอน",
@@ -166,7 +166,7 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
     "- ไม่แต่งตัวชี้วัด เลขมาตรฐาน ชื่อโรงเรียน หรือข้อเท็จจริงที่ครูไม่ได้ให้มา",
     ...(countBasedDocument ? ["- จำนวน item รวมทุก section ต้องเท่ากับจำนวนกิจกรรม/คำถามที่ครูกำหนดพอดี ห้ามขาดหรือเกิน"] : []),
     ...(countBasedDocument ? ["- แยกกิจกรรมแต่ละข้อเป็น item สั้นๆ ไม่ใส่เลขนำหน้าใน item เพราะหน้าเอกสารจะเรียงเลขให้เอง และกำหนด responseLines 2-6 ตามพื้นที่เขียนที่ต้องใช้"] : ["- ใช้ sections แบ่งหัวข้อหลัก และใส่เนื้อหาที่มีสาระครบถ้วนใน body; ไม่สร้าง item เป็นโจทย์โดยไม่จำเป็น"]),
-    "- ไม่ใส่เฉลยในใบงาน; เนื้อหาทุกส่วนต้องสอดคล้องกับวิชา ระดับชั้น และหัวข้อจริง",
+    ...(countBasedDocument ? ["- ไม่ใส่เฉลยในเอกสารนักเรียน; เนื้อหาทุกส่วนต้องสอดคล้องกับวิชา ระดับชั้น และหัวข้อจริง"] : ["- เนื้อหาต้องสอดคล้องกับวิชา ระดับชั้น และหัวข้อจริง ใช้ถ้อยคำทางวิชาการที่ครูนำไปใช้ได้"]),
     `ตอบ JSON เท่านั้น รูปแบบ ${documentOutputShape}`,
   ].join("\n");
   const prompt = input.kind === "document"
