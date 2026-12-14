@@ -96,6 +96,8 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
   if (input.learningObjectives !== undefined && (typeof input.learningObjectives !== "string" || input.learningObjectives.length > 3000)) throw new AIRequestError("ตัวชี้วัดหรือจุดประสงค์ไม่ถูกต้อง", 400);
   if (input.difficulty !== undefined && (typeof input.difficulty !== "string" || input.difficulty.length > 160)) throw new AIRequestError("รายละเอียดความยากไม่ถูกต้อง", 400);
   if (input.documentType !== undefined && (typeof input.documentType !== "string" || input.documentType.length > 100)) throw new AIRequestError("ประเภทเอกสารไม่ถูกต้อง", 400);
+  const supportedDocumentTypes = ["ใบงาน", "แผนการจัดการเรียนรู้", "เอกสารประกอบการสอน", "ใบความรู้", "แบบฝึกหัด", "สรุปบทเรียน", "แผนการวัดและประเมินผล"];
+  if (input.kind === "document" && !supportedDocumentTypes.includes(input.documentType || "เอกสารประกอบการสอน")) throw new AIRequestError("ไม่รองรับประเภทเอกสารนี้", 400);
   if (input.worksheetStyle !== undefined && !["cute", "editable"].includes(input.worksheetStyle)) throw new AIRequestError("รูปแบบใบงานไม่ถูกต้อง", 400);
   if ((input.kind !== "document" || input.documentType === "ใบงาน" || input.documentType === "แบบฝึกหัด") && (!Number.isInteger(input.questionCount ?? 10) || (input.questionCount ?? 10) < 1 || (input.questionCount ?? 10) > 40)) throw new AIRequestError("จำนวนข้อหรือกิจกรรมต้องอยู่ระหว่าง 1 ถึง 40", 400);
   if (input.kind === "document" && input.documentType === "ใบงาน" && (typeof input.subjectCode !== "string" || !input.subjectCode.trim() || input.subjectCode.length > 40)) throw new AIRequestError("กรุณาเลือกรหัสวิชาจากรายวิชาที่มีอยู่", 400);
