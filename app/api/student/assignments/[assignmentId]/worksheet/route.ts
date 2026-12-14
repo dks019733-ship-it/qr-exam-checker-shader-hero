@@ -1,5 +1,5 @@
 import { featureAvailabilityResponse } from "@/lib/feature-availability";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyStudentToken } from "@/lib/student-token";
@@ -190,7 +190,7 @@ export async function POST(request: Request, context: RouteContext) {
       return NextResponse.json({ error: "ส่งใบงานแล้ว ไม่สามารถแก้ไขคำตอบได้ หากต้องแก้ไขให้รอครูส่งงานกลับ" }, { status: 409 });
     }
 
-    const snapshot = await generateWorksheetSubmissionPdf({
+    const snapshotInput = {
       submissionId: saved.submissionId,
       revisionId: saved.revisionRecord.id,
       ownerId: assignment.ownerId,
@@ -206,6 +206,11 @@ export async function POST(request: Request, context: RouteContext) {
       content: saved.revisionRecord.content as { instructions?: string; sections?: { heading?: string; body?: string; items?: string[]; responseLines?: number }[] },
       answers,
       submittedAt: saved.revisionRecord.submittedAt,
+    };
+    // Persist the student's answers first; PDF/Drive work runs after the response
+    // so a slow external storage request cannot keep the student waiting.
+    after(async () => {
+      await generateWorksheetSubmissionPdf(snapshotInput);
     });
 
     return NextResponse.json({
@@ -213,10 +218,10 @@ export async function POST(request: Request, context: RouteContext) {
       id: saved.submissionId,
       status: "SUBMITTED",
       submittedAt: saved.revisionRecord.submittedAt.toISOString(),
-      pdfStatus: snapshot.status,
+      pdfStatus: "PENDING",
       pdfRevision: saved.revisionRecord.revision,
       revisionId: saved.revisionRecord.id,
-      file: snapshot.file,
+      file: null,
     }, { status: 201 });
 
   } catch (error) {
