@@ -401,7 +401,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
                     <GraduationCap className="h-4 w-4 text-[#6e8268]" />
                     ระดับชั้น
                   </span>
-{isWorksheetDocument ? (
+{isDocument ? (
                     <select required value={gradeLevel} onChange={(event) => setGradeLevel(event.target.value)} className={fieldClass}>
                       <option value="">เลือกระดับชั้น</option>
                       {availableGradeLevels.map((level) => <option key={level} value={level}>{level}</option>)}
