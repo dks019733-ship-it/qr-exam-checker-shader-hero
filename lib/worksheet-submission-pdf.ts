@@ -59,23 +59,23 @@ export async function generateWorksheetSubmissionPdf(input: SnapshotInput) {
     return { status: current?.pdfStatus ?? "FAILED", file: current?.files[0] ?? null };
   }
 
-  // Keep the submission-level status in sync with its current revision. The
-  // revision row remains authoritative for historical snapshots; this field
-  // drives the student's current assignment status and retry indicator.
-  await prisma.submission.updateMany({
-    where: {
-      id: input.submissionId,
-      worksheetPdfRevision: input.revision,
-    },
-    data: {
-      worksheetPdfStatus: "PROCESSING",
-      worksheetPdfAttemptedAt: new Date(),
-      worksheetPdfError: null,
-    },
-  });
-
   let uploadedDriveFileId = "";
   try {
+    // Keep the submission-level status in sync with its current revision. The
+    // revision row remains authoritative for historical snapshots; this field
+    // drives the student's current assignment status and retry indicator.
+    await prisma.submission.updateMany({
+      where: {
+        id: input.submissionId,
+        worksheetPdfRevision: input.revision,
+      },
+      data: {
+        worksheetPdfStatus: "PROCESSING",
+        worksheetPdfAttemptedAt: new Date(),
+        worksheetPdfError: null,
+      },
+    });
+
     const folders = classFolders(input.classroomName);
     const destination = await ensureTeacherSubmissionFolder(
       input.ownerId,
