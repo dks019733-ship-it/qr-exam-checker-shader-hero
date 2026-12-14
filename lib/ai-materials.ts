@@ -107,7 +107,7 @@ export function normalizeContent(kind: MaterialKind, value: unknown, documentTyp
         .filter((item: unknown): item is string => typeof item === "string");
       const hasOnlyExercisePlaceholders = documentType === "แบบฝึกหัด"
         && normalizedSectionItems.length > 0
-        && normalizedSectionItems.every((item) => /^โจทย์ข้อ\s*\d+$/u.test(item.trim()));
+        && normalizedSectionItems.every((item: string) => /^โจทย์ข้อ\s*\d+$/u.test(item.trim()));
       const selectedItems = documentType === "แบบฝึกหัด" && exerciseQuestions.length > 0
         && (normalizedSectionItems.length === 0 || hasOnlyExercisePlaceholders)
         ? exerciseQuestions
