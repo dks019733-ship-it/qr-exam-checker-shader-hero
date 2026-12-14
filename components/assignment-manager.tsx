@@ -582,6 +582,12 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
             <button type="button" onClick={refresh} disabled={loading} className="inline-flex items-center gap-2 rounded-full border border-[#EAE8E3] bg-white px-4 py-2.5 text-xs font-bold text-[#166534] shadow-sm transition hover:bg-[#F0FDF4] disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />รีเฟรช</button>
           </div>
 
+          {(notice || error) && (
+            <div className="space-y-2">
+              {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">{notice}</p>}
+              {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">{error}</p>}
+            </div>
+          )}
           {loading ? (
             <div className="rounded-[1.5rem] border border-[#EAE8E3] bg-white/80 py-12 text-center text-sm font-semibold text-[#888888]">กำลังโหลดรายการงาน...</div>
           ) : filteredAssignments.length === 0 ? (
