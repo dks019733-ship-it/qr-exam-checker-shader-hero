@@ -195,21 +195,21 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       // A linked assignment writes directly to the gradebook; Submission.score is
       // never used as a competing score source for linked coursework.
       if (hasScore && assignment.gradeColumn) {
-        await tx.gradeScore.upsert({
-          where: {
-            columnId_studentId: {
-              columnId: assignment.gradeColumn.id,
-              studentId: student.id,
-            },
-          },
-          create: {
-            columnId: assignment.gradeColumn.id,
-            studentId: student.id,
-            score,
-            manualOverride: true,
-          },
-          update: { score, manualOverride: true },
-        });
+        const gradeScoreKey = {
+          columnId: assignment.gradeColumn.id,
+          studentId: student.id,
+        };
+        if (score === null) {
+          // A blank score is not a grade record. Remove any previous row so
+          // empty worksheet cells do not leave orphaned gradebook entries.
+          await tx.gradeScore.deleteMany({ where: gradeScoreKey });
+        } else {
+          await tx.gradeScore.upsert({
+            where: { columnId_studentId: gradeScoreKey },
+            create: { ...gradeScoreKey, score, manualOverride: true },
+            update: { score, manualOverride: true },
+          });
+        }
       }
 
       const linkedScoreStatus = assignment.gradeColumn
