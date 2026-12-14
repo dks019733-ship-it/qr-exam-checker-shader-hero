@@ -141,7 +141,9 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
       .filter(Boolean))),
     [teachingAssignments, subjectCode],
   );
-  const isDocument = kind === "document";\n  const isWorksheetDocument = isDocument && documentType === "ใบงาน";\n  const needsDocumentQuestionCount = isWorksheetDocument || (isDocument && documentType === "แบบฝึกหัด");
+  const isDocument = kind === "document";
+  const isWorksheetDocument = isDocument && documentType === "ใบงาน";
+  const needsDocumentQuestionCount = isWorksheetDocument || (isDocument && documentType === "แบบฝึกหัด");
   const completedFields = [isDocument ? subjectCode : subject, gradeLevel, topic].filter((value) => value.trim()).length;
   const completionPercent = Math.round((completedFields / 3) * 100);
   const estimatedMinutes = Math.max(5, Math.round(questionCount * 1.25));
