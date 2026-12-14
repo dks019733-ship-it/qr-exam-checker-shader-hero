@@ -346,6 +346,7 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
   }
 
   async function sendWorksheetLinkToLine(assignmentId: string) {
+    if (!window.confirm("ส่งลิงก์งานผ่าน LINE OA ให้เฉพาะนักเรียนที่ผูกบัญชีในห้องนี้หรือไม่? การส่งจะใช้โควตาข้อความ LINE OA ที่มีอยู่")) return;
     setLineSendingId(assignmentId);
     setError("");
     setNotice("");
