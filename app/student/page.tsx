@@ -223,6 +223,23 @@ export default function StudentPortalPage() {
     }
   }
 
+  async function refreshStudentLineLinkStatus() {
+    try {
+      const response = await fetch("/api/student/line-link", { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "ตรวจสอบ LINE OA ไม่สำเร็จ");
+      setLineLinked(Boolean(data.linked));
+      if (data.linked) {
+        setLineLinkCode("");
+        setLineLinkError("เชื่อมบัญชี LINE OA เรียบร้อยแล้ว");
+      } else {
+        setLineLinkError("ยังไม่พบการผูกบัญชี กรุณาส่งรหัสในแชต LINE OA ก่อน");
+      }
+    } catch (error) {
+      setLineLinkError(error instanceof Error ? error.message : "ตรวจสอบ LINE OA ไม่สำเร็จ");
+    }
+  }
+
   async function copyStudentLineLinkCode() {
     try {
       await navigator.clipboard.writeText("ผูกบัญชี " + lineLinkCode);
@@ -1234,6 +1251,7 @@ export default function StudentPortalPage() {
                 <p className="text-[10px] font-bold text-[#829080]">ข้อความสำหรับส่งใน LINE</p>
                 <p className="mt-2 break-all font-mono text-base font-black tracking-wide text-[#273a24]">ผูกบัญชี {lineLinkCode}</p>
                 <button type="button" onClick={() => void copyStudentLineLinkCode()} className="mt-3 rounded-xl bg-[#273a24] px-4 py-2 text-xs font-bold text-white">คัดลอกข้อความ</button>
+                <button type="button" onClick={() => void refreshStudentLineLinkStatus()} className="mt-2 rounded-xl border border-[#dce5dc] bg-white px-4 py-2 text-xs font-bold text-[#425442]">ตรวจสอบการเชื่อมต่อ</button>
               </div>
               <p className="mt-3 text-[10px] text-[#829080]">รหัสหมดอายุ {lineLinkExpiresAt ? new Date(lineLinkExpiresAt).toLocaleTimeString("th-TH") : "ใน 10 นาที"}</p>
               {lineLinkError && <p role="status" className="mt-2 text-xs text-amber-700">{lineLinkError}</p>}
