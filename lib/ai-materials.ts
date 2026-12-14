@@ -1,5 +1,6 @@
 import { AIRequestError, generateWithGemini } from "@/lib/ai-server";
 import { WORKSHEET_SECTION_HEADINGS } from "@/lib/worksheet-template";
+import { capSectionItems, countSectionItems } from "@/lib/ai-material-count";
 
 export type MaterialKind = "exam" | "document" | "google_form";
 export type MaterialStatus = "pending_review" | "approved";
@@ -42,7 +43,7 @@ export interface GenerateMaterialInput {
   academicYear?: string;
 }
 
-export function normalizeContent(kind: MaterialKind, value: unknown, documentType?: string): MaterialContent {
+export function normalizeContent(kind: MaterialKind, value: unknown, documentType?: string, expectedItemCount?: number): MaterialContent {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new AIRequestError("เนื้อหาที่สร้างไม่ถูกต้อง กรุณาลองใหม่", 502);
   const raw = value as Record<string, any>;
   const content: MaterialContent = {
@@ -69,20 +70,44 @@ export function normalizeContent(kind: MaterialKind, value: unknown, documentTyp
     });
     content.totalPoints = content.questions.length;
   } else {
-    if (!Array.isArray(raw.sections) || raw.sections.length === 0 || raw.sections.length > 40) throw new AIRequestError("AI ไม่ได้สร้างส่วนเอกสารที่ถูกต้อง กรุณาลองใหม่", 502);
+    const exerciseQuestionSource = documentType === "แบบฝึกหัด"
+      ? Array.isArray(raw.questions) ? raw.questions : Array.isArray(raw.activities) ? raw.activities : []
+      : [];
+    const exerciseQuestions = exerciseQuestionSource
+      .map((item: any) => typeof item === "string" ? item : item?.prompt ?? item?.question ?? item?.text)
+      .filter((item: unknown): item is string => typeof item === "string");
+    const sourceSections = Array.isArray(raw.sections) && raw.sections.length > 0
+      ? raw.sections
+      : exerciseQuestions.length
+        ? [{ heading: "แบบฝึกหัด", body: "โจทย์เรียงจากพื้นฐานไปสู่การประยุกต์ใช้", items: exerciseQuestions, responseLines: 3 }]
+        : null;
+    if (!sourceSections || sourceSections.length > 40) throw new AIRequestError("AI ไม่ได้สร้างส่วนเอกสารหรือรายการโจทย์ที่ถูกต้อง กรุณาตรวจหัวข้อแล้วลองใหม่", 502);
     content.instructions = typeof raw.instructions === "string" ? raw.instructions.slice(0, 4000) : "";
-    if (kind === "document" && documentType === "ใบงาน" && raw.sections.length !== WORKSHEET_SECTION_HEADINGS.length) {
+    if (kind === "document" && documentType === "ใบงาน" && sourceSections.length !== WORKSHEET_SECTION_HEADINGS.length) {
       throw new AIRequestError("ใบงานต้องมีโครงสร้าง 5 ตอนตามเอกสารตัวอย่าง กรุณากดสร้างใหม่", 502);
     }
-    content.sections = raw.sections.map((section: any, index: number) => {
+    content.sections = sourceSections.map((section: any, index: number) => {
       if (!section || typeof section.heading !== "string" || section.heading.length > 200 || typeof section.body !== "string" || section.body.length > 12000) throw new AIRequestError("AI สร้างหัวข้อหรือเนื้อหาเอกสารไม่ครบ กรุณาลองใหม่", 502);
+      const sectionItems = Array.isArray(section.items) ? section.items : Array.isArray(section.questions) ? section.questions : Array.isArray(section.activities) ? section.activities : index === 0 ? exerciseQuestions : [];
       return {
         heading: kind === "document" && documentType === "ใบงาน" ? WORKSHEET_SECTION_HEADINGS[index] : section.heading,
         body: section.body,
-        items: Array.isArray(section.items) ? section.items.filter((item: unknown): item is string => typeof item === "string").slice(0, 40).map((item: string) => item.slice(0, 2000)) : [],
+        items: sectionItems
+          .map((item: any) => typeof item === "string" ? item : item?.prompt ?? item?.question ?? item?.text)
+          .filter((item: unknown): item is string => typeof item === "string")
+          .slice(0, 40)
+          .map((item: string) => item.slice(0, 2000)),
         responseLines: Number.isInteger(section.responseLines) ? Math.min(12, Math.max(0, section.responseLines)) : 3,
       };
     });
+    if (expectedItemCount !== undefined) {
+      const actualItemCount = countSectionItems(content.sections);
+      if (actualItemCount > expectedItemCount) {
+        content.sections = capSectionItems(content.sections, expectedItemCount);
+      } else if (actualItemCount < expectedItemCount) {
+        throw new AIRequestError(`AI สร้างกิจกรรมได้ ${actualItemCount} จาก ${expectedItemCount} ข้อ กรุณาลองสร้างใหม่อีกครั้ง`, 502);
+      }
+    }
   }
   return content;
 }
@@ -162,7 +187,11 @@ export async function generateMaterialContent(input: GenerateMaterialInput) {
     ...(input.documentType === "ใบความรู้" ? ["- ใบความรู้ต้องอธิบายแนวคิด หลักการ ข้อเท็จจริง ตัวอย่าง และคำศัพท์สำคัญอย่างเป็นระบบ ไม่เขียนเป็นโจทย์หรือแผนการสอน"] : []),
     ...(input.documentType === "แผนการจัดการเรียนรู้" ? ["- แผนการจัดการเรียนรู้ต้องแสดงจุดประสงค์ กิจกรรมขั้นนำ-ขั้นสอน-ขั้นสรุป สื่อ และการวัดประเมินผลให้เชื่อมโยงกัน ห้ามแต่งมาตรฐาน/ตัวชี้วัดที่ครูไม่ได้ให้"] : []),
     ...(input.documentType === "เอกสารประกอบการสอน" ? ["- เอกสารประกอบการสอนต้องอธิบายสาระอย่างเป็นระบบ มีตัวอย่างหรือกรณีศึกษา และสรุปประเด็นสำคัญ ไม่เขียนเป็นแผนการสอนหรือใบงาน"] : []),
-    ...(input.documentType === "แบบฝึกหัด" ? ["- แบบฝึกหัดต้องเป็นโจทย์ที่ตอบได้จริง หลากหลายระดับจากง่ายไปยาก มีพื้นที่ตอบเหมาะสม และไม่มีเฉลยปะปนในเอกสารนักเรียน"] : []),
+    ...(input.documentType === "แบบฝึกหัด" ? [
+      "- แบบฝึกหัดต้องเป็นโจทย์ที่ตอบได้จริง หลากหลายระดับจากง่ายไปยาก มีพื้นที่ตอบเหมาะสม และไม่มีเฉลยปะปนในเอกสารนักเรียน",
+      `- สร้าง sections เพียง 1 section ชื่อ “แบบฝึกหัด” และใส่โจทย์ทั้งหมดใน items จำนวน ${input.questionCount ?? 10} รายการพอดี`,
+      "- ห้ามส่งรายการโจทย์ซ้ำใน questions ระดับบนสุด ให้ใช้ sections[0].items เท่านั้น",
+    ] : []),
     ...(input.documentType === "สรุปบทเรียน" ? ["- สรุปบทเรียนต้องกระชับแต่ครบประเด็น จัดลำดับหัวข้อและแสดงความสัมพันธ์ของแนวคิด พร้อมตัวอย่างที่ช่วยทบทวน"] : []),
     ...(input.documentType === "แผนการวัดและประเมินผล" ? ["- แผนการวัดและประเมินผลต้องเชื่อมโยงจุดประสงค์ วิธีวัด เครื่องมือ หลักฐาน เกณฑ์คะแนน และระดับคุณภาพอย่างตรวจสอบได้ ห้ามกำหนดคะแนนรวมขัดแย้งกัน"] : []),
     "- ตั้งชื่อเอกสารและคำชี้แจงให้สั้น ชัดเจน ระบุวัตถุประสงค์และวิธีใช้ให้เหมาะกับประเภทเอกสาร",
@@ -200,7 +229,7 @@ ${input.kind === "google_form" ? "เน้นคำถามที่ตอบ�
   let parsed: unknown;
   try { parsed = JSON.parse(text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")); }
   catch { throw new AIRequestError("AI สร้างเนื้อหาไม่เป็นรูปแบบที่ต้องการ กรุณาลองใหม่", 502); }
-  const content = normalizeContent(input.kind, parsed, input.documentType);
+  const content = normalizeContent(input.kind, parsed, input.documentType, input.kind === "document" && countBasedDocument ? input.questionCount ?? 10 : undefined);
   if (input.kind === "exam") {
     content.semester = input.semester;
     content.academicYear = input.academicYear;
@@ -209,9 +238,9 @@ ${input.kind === "google_form" ? "เน้นคำถามที่ตอบ�
     content.worksheetStyle = input.worksheetStyle || "cute";
   }
   if (input.kind !== "document" && content.questions?.length !== (input.questionCount ?? 10)) throw new AIRequestError("AI สร้างจำนวนข้อไม่ครบตามที่เลือก กรุณาลองใหม่", 502);
-  if (input.kind === "document" && input.documentType === "ใบงาน") {
-    const generatedItemCount = (content.sections || []).reduce((total, section) => total + (section.items || []).length, 0);
-    if (generatedItemCount !== (input.questionCount ?? 10)) throw new AIRequestError(`AI สร้างกิจกรรม ${generatedItemCount} ข้อ ไม่ตรงกับจำนวนที่เลือก ${input.questionCount ?? 10} ข้อ กรุณากดสร้างใหม่`, 502);
+  if (input.kind === "document" && countBasedDocument) {
+    const generatedItemCount = countSectionItems(content.sections || []);
+    if (generatedItemCount !== (input.questionCount ?? 10)) throw new AIRequestError(`AI สร้างกิจกรรมได้ ${generatedItemCount} จาก ${input.questionCount ?? 10} ข้อ กรุณาลองสร้างใหม่อีกครั้ง`, 502);
   }
   return content;
 }
