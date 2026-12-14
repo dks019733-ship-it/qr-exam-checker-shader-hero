@@ -141,8 +141,8 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
       .filter(Boolean))),
     [teachingAssignments, subjectCode],
   );
-  const isWorksheetDocument = kind === "document" && documentType === "ใบงาน";
-  const completedFields = [isWorksheetDocument ? subjectCode : subject, gradeLevel, topic].filter((value) => value.trim()).length;
+  const isDocument = kind === "document";\n  const isWorksheetDocument = isDocument && documentType === "ใบงาน";\n  const needsDocumentQuestionCount = isWorksheetDocument || (isDocument && documentType === "แบบฝึกหัด");
+  const completedFields = [isDocument ? subjectCode : subject, gradeLevel, topic].filter((value) => value.trim()).length;
   const completionPercent = Math.round((completedFields / 3) * 100);
   const estimatedMinutes = Math.max(5, Math.round(questionCount * 1.25));
   const isGoogleForm = kind === "google_form";
@@ -187,7 +187,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
       const { material } = await materialsApi.generate({
         kind,
         subject,
-        ...(isWorksheetDocument ? { subjectCode } : {}),
+        ...(isDocument ? { subjectCode } : {}),
         gradeLevel,
         topic,
         ...(kind === "exam" ? { semester, academicYear } : {}),
@@ -197,7 +197,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
           ? { questionCount, questionTypes: ["ปรนัย", "อัตนัยสั้น"] }
           : {
               documentType,
-              ...(isWorksheetDocument ? { questionCount, worksheetStyle } : {}),
+              ...(needsDocumentQuestionCount ? { questionCount, ...(isWorksheetDocument ? { worksheetStyle } : {}) } : {}),
             }),
       });
       router.push(`/dashboard/ai/materials/${material.id}`);
@@ -333,8 +333,8 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
             <form onSubmit={handleGenerate} className="space-y-5">
               <div className="rounded-2xl border border-[#e1e9dd] bg-[#f8faf7] p-4">
                 <label className={labelClass}>
-                  {isWorksheetDocument ? "รหัสวิชา / รายวิชา" : "กลุ่มสาระ / วิชา"}
-                  {isWorksheetDocument ? (
+                  {isDocument ? "รหัสวิชา / รายวิชา" : "กลุ่มสาระ / วิชา"}
+                  {isDocument ? (
                     <select
                       required
                       value={subjectCode}
@@ -365,13 +365,13 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
                     />
                   )}
                 </label>
-                {!isWorksheetDocument && (
+                {!isDocument && (
                   <datalist id="learning-area-options">
                     {learningAreas.map((area) => <option key={area} value={area} />)}
                   </datalist>
                 )}
-                {isWorksheetDocument && !courseSubjects.length && (
-                  <p role="alert" className="mt-2 text-xs text-amber-700">ยังไม่มีรายวิชาที่ผูกกับห้องเรียน กรุณาตั้งค่ารายวิชาในระบบก่อนสร้างใบงาน</p>
+                {isDocument && !courseSubjects.length && (
+                  <p role="alert" className="mt-2 text-xs text-amber-700">ยังไม่มีรายวิชาที่ผูกกับห้องเรียน กรุณาตั้งค่ารายวิชาในระบบก่อนสร้างเอกสาร</p>
                 )}
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[11px] text-[#788676]">
@@ -530,7 +530,7 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
                     >
                       <option>ใบงาน</option>
                       <option>แผนการจัดการเรียนรู้</option>
-                      <option>เอกสารประกอบการสอน</option>
+                      <option>เอกสารประกอบการสอน</option>\n                      <option>ใบความรู้</option>\n                      <option>แบบฝึกหัด</option>\n                      <option>สรุปบทเรียน</option>\n                      <option>แผนการวัดและประเมินผล</option>
                     </select>
                   </label>
                   <label className={labelClass}>
@@ -549,10 +549,10 @@ export function AiMaterialsWorkspace({ initialKind }: { initialKind: MaterialKin
               {kind === "document" && documentType === "ใบงาน" && (
                 <div className="space-y-4 rounded-2xl border border-[#e3eae0] bg-[#fbfcfa] p-4 sm:p-5">
                   <div className="flex items-center justify-between gap-3">
-                    <label htmlFor="worksheet-question-count" className={labelClass}>จำนวนข้อ / กิจกรรมในใบงาน</label>
+                    <label htmlFor="worksheet-question-count" className={labelClass}>จำนวนข้อ / กิจกรรมในเอกสาร</label>
                     <span className="rounded-xl bg-[#eaf1e7] px-3 py-1.5 text-sm font-bold tabular-nums text-[#273a24]">{questionCount} ข้อ</span>
                   </div>
-                  <input id="worksheet-question-count" type="range" min={1} max={40} step={1} value={questionCount} onChange={(event) => setQuestionCount(Number(event.target.value))} aria-label="จำนวนข้อหรือกิจกรรมในใบงาน" className="h-2 w-full cursor-pointer accent-[#273a24]" />
+                  <input id="worksheet-question-count" type="range" min={1} max={40} step={1} value={questionCount} onChange={(event) => setQuestionCount(Number(event.target.value))} aria-label="จำนวนข้อหรือกิจกรรมในเอกสาร" className="h-2 w-full cursor-pointer accent-[#273a24]" />
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[10px] text-[#899587]">1 ข้อ</span>
                     <div className="flex flex-wrap gap-1.5">
