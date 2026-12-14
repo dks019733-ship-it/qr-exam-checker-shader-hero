@@ -130,9 +130,8 @@ export async function POST(request: Request, context: RouteContext) {
         if (updated.count !== 1) return { conflict: true as const };
         submissionId = existing.id;
         if (assignment.gradeColumn?.id) {
-          await tx.gradeScore.updateMany({
-            where: { studentId: student.id, columnId: assignment.gradeColumn?.id },
-            data: { score: null, manualOverride: false },
+          await tx.gradeScore.deleteMany({
+            where: { studentId: student.id, columnId: assignment.gradeColumn.id },
           });
         }
       } else {
