@@ -9,6 +9,8 @@ import {
   Check,
   Clock,
   ExternalLink,
+  Copy,
+  MessageCircle,
   FileText,
   FileUp,
   Layers,
@@ -84,6 +86,7 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [lineSendingId, setLineSendingId] = useState("");
   const refreshRequestRef = useRef(0);
 
   const refresh = useCallback(async () => {
@@ -328,6 +331,33 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
       setError(err instanceof Error ? err.message : "สร้างงานไม่สำเร็จ");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function copyWorksheetLink(assignmentId: string) {
+    const url = window.location.origin + "/student?assignmentId=" + encodeURIComponent(assignmentId);
+    try {
+      await navigator.clipboard.writeText(url);
+      setError("");
+      setNotice("คัดลอกลิงก์ใบงานแล้ว สามารถส่งให้นักเรียนผ่านช่องทางอื่นได้");
+    } catch {
+      setError("คัดลอกลิงก์ไม่สำเร็จ กรุณาอนุญาตการใช้คลิปบอร์ดในเบราว์เซอร์");
+    }
+  }
+
+  async function sendWorksheetLinkToLine(assignmentId: string) {
+    setLineSendingId(assignmentId);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/assignments/" + encodeURIComponent(assignmentId) + "/line-notify", { method: "POST" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "ส่งลิงก์ผ่าน LINE OA ไม่สำเร็จ");
+      setNotice("ส่ง LINE OA แล้ว " + data.sent + " คน" + (data.unlinked ? " · ยังไม่ผูก LINE " + data.unlinked + " คน" : "") + (data.failed ? " · ส่งไม่สำเร็จ " + data.failed + " คน" : ""));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ส่งลิงก์ผ่าน LINE OA ไม่สำเร็จ");
+    } finally {
+      setLineSendingId("");
     }
   }
 
@@ -585,9 +615,21 @@ export function AssignmentManager({ initialClassId = "", initialWorksheetMateria
                         </div>
                         <div className="flex flex-wrap gap-2 pt-1">
                           {group.map((entry) => (
-                            <Link key={entry.id} href={"/dashboard/assignments/" + entry.id} className="inline-flex items-center gap-1 rounded-lg border border-[#EAE8E3] px-3 py-1.5 text-[11px] font-bold text-[#166534] transition hover:border-[#166534] hover:bg-[#F0FDF4]">
-                              {entry.classroom.name} · ดู/ตรวจงาน
-                            </Link>
+                            <span key={entry.id} className="inline-flex flex-wrap items-center gap-1.5">
+                              <Link href={"/dashboard/assignments/" + entry.id} className="inline-flex items-center gap-1 rounded-lg border border-[#EAE8E3] px-3 py-1.5 text-[11px] font-bold text-[#166534] transition hover:border-[#166534] hover:bg-[#F0FDF4]">
+                                {entry.classroom.name} · ดู/ตรวจงาน
+                              </Link>
+                              {entry.worksheetMaterialId && entry.status === "PUBLISHED" && (
+                                <>
+                                  <button type="button" onClick={() => void copyWorksheetLink(entry.id)} className="inline-flex items-center gap-1 rounded-lg border border-[#EAE8E3] bg-white px-3 py-1.5 text-[11px] font-bold text-[#465b43] transition hover:border-[#9ab394] hover:bg-[#F4F8F2]">
+                                    <Copy className="h-3.5 w-3.5" /> คัดลอกลิงก์
+                                  </button>
+                                  <button type="button" disabled={lineSendingId === entry.id} onClick={() => void sendWorksheetLinkToLine(entry.id)} className="inline-flex items-center gap-1 rounded-lg border border-[#D8E8DE] bg-[#F0F7F2] px-3 py-1.5 text-[11px] font-bold text-[#166534] transition hover:bg-[#E4F1E8] disabled:opacity-50">
+                                    <MessageCircle className="h-3.5 w-3.5" /> {lineSendingId === entry.id ? "กำลังส่ง..." : "ส่ง LINE OA"}
+                                  </button>
+                                </>
+                              )}
+                            </span>
                           ))}
                           {group.every((entry) => entry.status === "DRAFT") && (
                             <button
