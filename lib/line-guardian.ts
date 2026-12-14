@@ -42,3 +42,20 @@ export function pushLineMessage(userId: string, text: string): Promise<boolean> 
     messages: [{ type: "text", text: text.slice(0, 4500) }],
   });
 }
+
+/** Send one assignment notice to a bounded set of LINE users. */
+export async function pushLineMessages(userIds: string[], text: string): Promise<{ sent: number; failed: number }> {
+  const uniqueIds = [...new Set(userIds.filter((id) => /^U[0-9a-f]{32}$/i.test(id)))];
+  let sent = 0;
+  let failed = 0;
+  for (let index = 0; index < uniqueIds.length; index += 500) {
+    const recipients = uniqueIds.slice(index, index + 500);
+    const ok = await lineRequest("message/multicast", {
+      to: recipients,
+      messages: [{ type: "text", text: text.slice(0, 4500) }],
+    });
+    if (ok) sent += recipients.length;
+    else failed += recipients.length;
+  }
+  return { sent, failed };
+}
