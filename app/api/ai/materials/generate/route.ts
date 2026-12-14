@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   try {
     const ownerId = await requireAIUser();
     const body = await request.json().catch(() => ({})) as GenerateMaterialInput;
-    if (body.kind === "document" && body.documentType === "ใบงาน") {
+    if (body.kind === "document") {
       const subjectCode = typeof body.subjectCode === "string" ? body.subjectCode.trim().toUpperCase() : "";
       const subject = subjectCode ? await prisma.subject.findFirst({ where: { ownerId, code: subjectCode }, select: { id: true, code: true, name: true } }) : null;
       if (!subject) return Response.json({ error: "ไม่พบรหัสวิชานี้ในรายวิชาที่ครูรับผิดชอบ" }, { status: 404 });
