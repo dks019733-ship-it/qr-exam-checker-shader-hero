@@ -1,6 +1,6 @@
 # Worksheet E2E Test Plan
 
-Run against an isolated Preview database and a teacher account with the existing Google Drive connection. Do not use production student records.
+Run automated tests against the disposable PostgreSQL service in GitHub Actions and mocks. Do not run write tests or migrations against Preview when it shares Production DATABASE_URL/DIRECT_URL. Do not use production student records or real classroom Drive folders.
 
 | ID | Actor | Scenario | Expected result |
 | --- | --- | --- | --- |
@@ -8,10 +8,14 @@ Run against an isolated Preview database and a teacher account with the existing
 | W02 | Teacher | Choose a subject with classes at multiple levels | Grade choices match the selected subject's classrooms |
 | W03 | Teacher | Generate 5, 10, and 20 questions | Exactly the selected number of response items across exactly five template sections |
 | W04 | Teacher | Generate a worksheet and inspect DOCX/print preview | A4 layout, TH SarabunPSK, student identity line, and five supplied-template sections |
+| W04a | Teacher | Generate ใบความรู้, แบบฝึกหัด, สรุปบทเรียน, and แผนการวัดและประเมินผล | Each document has its own structured content; subject code and grade come from the teacher's actual teaching assignments |
 | W05 | Teacher | Assign worksheet to a matching course and grade | Assignment is created and linked to the existing grade column |
 | W06 | Teacher | Try to assign it to a different course or grade | API rejects the mismatch; no partial assignment or grade column is created |
 | W07 | Student | Open the assignment in the correct classroom | Only that student's worksheet and saved answers are returned |
-| W08 | Student | Submit complete typed answers | Database submission and immutable revision 1 are committed before PDF generation |
+| W07a | Student | Open a copied assignment link while signed out | Login is required; after login the same assignment opens only if it belongs to the student's classroom |
+| W07b | Student | Generate a LINE linking code and send it to the OA | Code expires after 10 minutes, is single-use, and binds only the authenticated student |
+| W07c | Teacher | Send the assignment link through LINE OA | Only linked students in the assigned classroom receive the link; unlinked count is reported |
+| W08 | Student | Submit complete typed answers | Database submission and immutable revision 1 are committed; the API responds without waiting for background PDF generation |
 | W09 | Student | Submit missing/extra answer keys or submit twice | Invalid payload is rejected; duplicate submit cannot create a second revision |
 | W10 | Student | Open the revision 1 PDF | PDF is readable, has embedded TH SarabunPSK, and is stored in the existing subject/grade/class/number Drive folder |
 | W11 | Teacher | Return revision 1 for correction | Status becomes RETURNED; score is cleared and gradebook shows ส่งกลับแก้ไข |
