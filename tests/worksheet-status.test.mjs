@@ -53,3 +53,18 @@ test("worksheet grade scores are visible only after teacher approval", () => {
   assert.equal(canShowWorksheetScore(true, "REVIEWED"), true);
   assert.equal(canShowWorksheetScore(false, null), true);
 });
+
+import { isPrismaMissingColumnError, isPrismaSchemaMismatchError } from "../lib/prisma-errors.ts";
+
+test("Prisma missing-column errors are identified without exposing other database failures", () => {
+  assert.equal(isPrismaMissingColumnError({ code: "P2022", meta: { column: "Assignment.worksheetMaterialId" } }, "worksheetMaterialId"), true);
+  assert.equal(isPrismaMissingColumnError({ code: "P2022", meta: { column: "GeneratedMaterial.subjectCode" } }, "worksheetMaterialId"), false);
+  assert.equal(isPrismaMissingColumnError({ code: "P2002", meta: { target: ["id"] } }), false);
+});
+
+test("Prisma missing-table and missing-column errors are classified as schema mismatches", () => {
+  assert.equal(isPrismaSchemaMismatchError({ code: "P2021" }), true);
+  assert.equal(isPrismaSchemaMismatchError({ code: "P2022" }), true);
+  assert.equal(isPrismaSchemaMismatchError({ code: "P2002" }), false);
+  assert.equal(isPrismaSchemaMismatchError(new Error("ordinary failure")), false);
+});

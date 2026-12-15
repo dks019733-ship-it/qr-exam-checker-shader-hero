@@ -3,8 +3,44 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { compareByRollNo } from "@/lib/student-sort";
+import { isPrismaMissingColumnError } from "@/lib/prisma-errors";
 
 const periods = ["MIDTERM", "AFTER_MIDTERM"] as const;
+
+async function findGradeColumns(ownerId: string, classId: string) {
+  const where = { ownerId, classId };
+  try {
+    return await prisma.gradeColumn.findMany({
+      where,
+      include: {
+        scores: true,
+        pendingFormScores: { orderBy: [{ submittedAt: "asc" }, { createdAt: "asc" }] },
+        exam: { select: { title: true } },
+        googleForm: { include: { material: { select: { title: true } } } },
+        assignment: { select: { id: true, worksheetMaterialId: true, submissions: { select: { studentId: true, status: true } } } },
+        teachingAssignment: { include: { subject: { select: { id: true, code: true, name: true } } } },
+      },
+      orderBy: { createdAt: "asc" },
+    });
+  } catch (error) {
+    // Keep the existing gradebook usable while the additive worksheet migration
+    // is pending. Worksheet status is omitted until Assignment.worksheetMaterialId
+    // exists; unrelated database errors must still surface normally.
+    if (!isPrismaMissingColumnError(error, "worksheetMaterialId")) throw error;
+    console.error("[Gradebook] worksheet schema is not migrated; using legacy grade columns");
+    return prisma.gradeColumn.findMany({
+      where,
+      include: {
+        scores: true,
+        pendingFormScores: { orderBy: [{ submittedAt: "asc" }, { createdAt: "asc" }] },
+        exam: { select: { title: true } },
+        googleForm: { include: { material: { select: { title: true } } } },
+        teachingAssignment: { include: { subject: { select: { id: true, code: true, name: true } } } },
+      },
+      orderBy: { createdAt: "asc" },
+    });
+  }
+}
 
 export async function GET(request: Request) {
   const unavailable = await featureAvailabilityResponse("gradebook");
@@ -24,18 +60,7 @@ export async function GET(request: Request) {
   if (!classroom) return NextResponse.json({ error: "ไม่พบห้องเรียนหรือไม่มีสิทธิ์" }, { status: 404 });
   const [students, columns, matchingStudents, teachingAssignments] = await Promise.all([
     prisma.student.findMany({ where: { classId, isActive: true }, select: { id: true, rollNo: true, studentNo: true, name: true } }),
-    prisma.gradeColumn.findMany({
-      where: { ownerId, classId },
-      include: {
-        scores: true,
-        pendingFormScores: { orderBy: [{ submittedAt: "asc" }, { createdAt: "asc" }] },
-        exam: { select: { title: true } },
-        googleForm: { include: { material: { select: { title: true } } } },
-        assignment: { select: { id: true, worksheetMaterialId: true, submissions: { select: { studentId: true, status: true } } } },
-        teachingAssignment: { include: { subject: { select: { id: true, code: true, name: true } } } },
-      },
-      orderBy: { createdAt: "asc" },
-    }),
+    findGradeColumns(ownerId, classId),
     prisma.student.findMany({
       where: { class: { ownerId }, isActive: true },
       include: { class: { select: { name: true } } },
