@@ -2,6 +2,7 @@ import { featureAvailabilityResponse } from "@/lib/feature-availability";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { withLegacyWorksheetSchemaFallback } from "@/lib/gradebook-schema";
 
 export async function PUT(request: Request) {
   const unavailable = await featureAvailabilityResponse("gradebook");
@@ -14,7 +15,14 @@ export async function PUT(request: Request) {
   const studentId = typeof body?.studentId === "string" ? body.studentId : "";
   const score = body?.score === null || body?.score === "" ? null : Number(body?.score);
   if (!columnId || !studentId || (score !== null && !Number.isFinite(score))) return NextResponse.json({ error: "คะแนนไม่ถูกต้อง" }, { status: 400 });
-  const column = await prisma.gradeColumn.findFirst({ where: { id: columnId, ownerId: session.user.id }, select: { id: true, classId: true, assignmentId: true, maxScore: true, assignment: { select: { worksheetMaterialId: true } } } });
+  const where = { id: columnId, ownerId: session.user.id };
+  const column = await withLegacyWorksheetSchemaFallback(
+    () => prisma.gradeColumn.findFirst({ where, select: { id: true, classId: true, assignmentId: true, maxScore: true, assignment: { select: { worksheetMaterialId: true } } } }),
+    async () => {
+      const legacyColumn = await prisma.gradeColumn.findFirst({ where, select: { id: true, classId: true, assignmentId: true, maxScore: true } });
+      return legacyColumn ? { ...legacyColumn, assignment: null } : null;
+    },
+  );
   if (!column) return NextResponse.json({ error: "ไม่พบช่องคะแนน" }, { status: 404 });
   const student = await prisma.student.findFirst({ where: { id: studentId, classId: column.classId, isActive: true }, select: { id: true } });
   if (!student) return NextResponse.json({ error: "นักเรียนไม่ได้อยู่ในห้องนี้" }, { status: 400 });

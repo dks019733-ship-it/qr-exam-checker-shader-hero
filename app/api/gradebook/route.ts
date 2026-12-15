@@ -3,14 +3,14 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { compareByRollNo } from "@/lib/student-sort";
-import { isPrismaMissingColumnError } from "@/lib/prisma-errors";
+import { withLegacyWorksheetSchemaFallback } from "@/lib/gradebook-schema";
 
 const periods = ["MIDTERM", "AFTER_MIDTERM"] as const;
 
 async function findGradeColumns(ownerId: string, classId: string) {
   const where = { ownerId, classId };
-  try {
-    return await prisma.gradeColumn.findMany({
+  return withLegacyWorksheetSchemaFallback(
+    () => prisma.gradeColumn.findMany({
       where,
       include: {
         scores: true,
@@ -21,14 +21,8 @@ async function findGradeColumns(ownerId: string, classId: string) {
         teachingAssignment: { include: { subject: { select: { id: true, code: true, name: true } } } },
       },
       orderBy: { createdAt: "asc" },
-    });
-  } catch (error) {
-    // Keep the existing gradebook usable while the additive worksheet migration
-    // is pending. Worksheet status is omitted until Assignment.worksheetMaterialId
-    // exists; unrelated database errors must still surface normally.
-    if (!isPrismaMissingColumnError(error, "worksheetMaterialId")) throw error;
-    console.error("[Gradebook] worksheet schema is not migrated; using legacy grade columns");
-    return prisma.gradeColumn.findMany({
+    }),
+    async () => (await prisma.gradeColumn.findMany({
       where,
       include: {
         scores: true,
@@ -38,8 +32,8 @@ async function findGradeColumns(ownerId: string, classId: string) {
         teachingAssignment: { include: { subject: { select: { id: true, code: true, name: true } } } },
       },
       orderBy: { createdAt: "asc" },
-    });
-  }
+    })).map((column) => ({ ...column, assignment: null })),
+  );
 }
 
 export async function GET(request: Request) {

@@ -55,6 +55,7 @@ test("worksheet grade scores are visible only after teacher approval", () => {
 });
 
 import { isPrismaMissingColumnError, isPrismaSchemaMismatchError } from "../lib/prisma-errors.ts";
+import { withLegacyWorksheetSchemaFallback } from "../lib/gradebook-schema.ts";
 
 test("Prisma missing-column errors are identified without exposing other database failures", () => {
   assert.equal(isPrismaMissingColumnError({ code: "P2022", meta: { column: "Assignment.worksheetMaterialId" } }, "worksheetMaterialId"), true);
@@ -67,4 +68,27 @@ test("Prisma missing-table and missing-column errors are classified as schema mi
   assert.equal(isPrismaSchemaMismatchError({ code: "P2022" }), true);
   assert.equal(isPrismaSchemaMismatchError({ code: "P2002" }), false);
   assert.equal(isPrismaSchemaMismatchError(new Error("ordinary failure")), false);
+});
+
+test("gradebook retries with legacy columns only when worksheetMaterialId is missing", async () => {
+  let legacyQueryCalls = 0;
+  const result = await withLegacyWorksheetSchemaFallback(
+    async () => { throw { code: "P2022", meta: { column: "Assignment.worksheetMaterialId" } }; },
+    async () => {
+      legacyQueryCalls += 1;
+      return [{ id: "column-1" }];
+    },
+  );
+  assert.deepEqual(result, [{ id: "column-1" }]);
+  assert.equal(legacyQueryCalls, 1);
+
+  const unrelatedError = { code: "P2022", meta: { column: "GeneratedMaterial.subjectCode" } };
+  await assert.rejects(
+    withLegacyWorksheetSchemaFallback(async () => { throw unrelatedError; }, async () => {
+      legacyQueryCalls += 1;
+      return [];
+    }),
+    (error) => error === unrelatedError,
+  );
+  assert.equal(legacyQueryCalls, 1);
 });
