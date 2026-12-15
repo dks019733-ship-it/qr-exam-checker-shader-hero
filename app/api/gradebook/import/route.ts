@@ -2,6 +2,7 @@ import { featureAvailabilityResponse } from "@/lib/feature-availability";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { withLegacyWorksheetSchemaFallback } from "@/lib/gradebook-schema";
 
 type ImportScore = { columnId: string; score: number };
 type ImportRow = { room?: string; studentNo?: string; rollNo?: string; name?: string; scores?: ImportScore[] };
@@ -22,6 +23,7 @@ export async function POST(request: Request) {
 
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const ownerId = session.user.id;
   const body = await request.json().catch(() => null);
   const classId = typeof body?.classId === "string" ? body.classId : "";
   const rows = Array.isArray(body?.rows) ? body.rows as ImportRow[] : [];
@@ -29,16 +31,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "เลือกห้องเรียนและนำเข้าข้อมูลไม่เกิน 1,000 แถวต่อครั้ง" }, { status: 400 });
   }
 
-  const classroom = await prisma.class.findFirst({ where: { id: classId, ownerId: session.user.id }, select: { id: true, name: true } });
+  const classroom = await prisma.class.findFirst({ where: { id: classId, ownerId }, select: { id: true, name: true } });
   if (!classroom) return NextResponse.json({ error: "ไม่พบห้องเรียนหรือไม่มีสิทธิ์" }, { status: 404 });
 
   const columnIds = [...new Set(rows.flatMap((row) => Array.isArray(row?.scores) ? row.scores.map((score) => score.columnId) : []))];
   if (!columnIds.length || columnIds.length > 40) return NextResponse.json({ error: "ไม่พบคอลัมน์คะแนนที่ตรงกับงาน/บทในสมุดคะแนน" }, { status: 400 });
   const [columns, students] = await Promise.all([
-    prisma.gradeColumn.findMany({ where: { ownerId: session.user.id, classId, id: { in: columnIds } }, select: { id: true } }),
+    withLegacyWorksheetSchemaFallback(
+      () => prisma.gradeColumn.findMany({ where: { ownerId, classId, id: { in: columnIds } }, select: { id: true, assignment: { select: { worksheetMaterialId: true } } } }),
+      async () => (await prisma.gradeColumn.findMany({ where: { ownerId, classId, id: { in: columnIds } }, select: { id: true } })).map((column) => ({ ...column, assignment: null })),
+    ),
     prisma.student.findMany({ where: { classId, isActive: true }, select: { id: true, studentNo: true, rollNo: true, name: true } }),
   ]);
   if (columns.length !== columnIds.length) return NextResponse.json({ error: "มีช่องคะแนนที่ไม่อยู่ในห้องเรียนนี้ กรุณาโหลดสมุดคะแนนใหม่" }, { status: 400 });
+  if (columns.some((column) => column.assignment?.worksheetMaterialId)) {
+    return NextResponse.json({ error: "ใบงานออนไลน์ต้องบันทึกคะแนนผ่านหน้าตรวจใบงานเท่านั้น ไม่สามารถนำเข้าคะแนนผ่าน CSV ได้" }, { status: 409 });
+  }
   const validColumnIds = new Set(columns.map((column) => column.id));
   const writes = new Map<string, { columnId: string; studentId: string; score: number }>();
   const matchedStudents = new Set<string>();

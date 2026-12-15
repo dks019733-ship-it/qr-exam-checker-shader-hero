@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { getFeatureAvailability } from "@/lib/feature-availability";
 import type { TeacherAiProfile } from "@/lib/teacher-ai-profile";
+import { isPrismaSchemaMismatchError } from "@/lib/prisma-errors";
 
 export class AIRequestError extends Error {
   constructor(message: string, public status = 500) {
@@ -117,7 +118,22 @@ export async function generateWorksheetImage(prompt: string, references: GeminiI
 }
 
 export function aiErrorResponse(error: unknown) {
+  if (isPrismaSchemaMismatchError(error)) {
+    const code = (error as { code?: string }).code;
+    console.error("[AI] database schema mismatch", { code });
+    return Response.json(
+      { error: "ฟีเจอร์นี้ยังไม่พร้อมใช้งาน เนื่องจากฐานข้อมูลยังไม่ได้อัปเดต กรุณาแจ้งผู้ดูแลระบบ" },
+      { status: 503 },
+    );
+  }
+
   const status = error instanceof AIRequestError ? error.status : 500;
   const message = error instanceof AIRequestError ? error.message : "เกิดข้อผิดพลาดภายในระบบ กรุณาลองใหม่อีกครั้ง";
+  if (!(error instanceof AIRequestError)) {
+    console.error("[AI] unhandled request error", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      message: error instanceof Error ? error.message.slice(0, 240) : "Unknown error",
+    });
+  }
   return Response.json({ error: message }, { status });
 }

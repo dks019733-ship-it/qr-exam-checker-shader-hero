@@ -1,6 +1,7 @@
 "use client";
+import { gradeLevelFromClassName } from "@/lib/classroom-grade";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -8,6 +9,8 @@ import {
   Check,
   Clock,
   ExternalLink,
+  Copy,
+  MessageCircle,
   FileText,
   FileUp,
   Layers,
@@ -32,11 +35,13 @@ type TeachingAssignment = {
   subject: { id: string; code: string; name: string };
   classroom: { id: string; name: string };
 };
+
 type AssignmentRow = {
   id: string;
   groupId?: string | null;
   title: string;
   mode: "TEACHER_CHECK" | "SYSTEM_UPLOAD" | "GOOGLE_FORM";
+  worksheetMaterialId?: string | null;
   status: "DRAFT" | "PUBLISHED" | "CLOSED";
   classroom: { name: string };
   teachingAssignment: { id: string; subject: { code: string; name: string } };
@@ -54,7 +59,7 @@ const fieldClass =
   "min-h-12 w-full rounded-[1.1rem] border border-[#EAE8E3] bg-[#F9F9F8] px-5 py-3 text-sm font-semibold text-[#1A1A1A] outline-none transition-all placeholder:font-medium placeholder:text-[#999999] hover:bg-white focus:border-[#166534] focus:bg-white focus:ring-2 focus:ring-[#166534]/10 disabled:cursor-not-allowed disabled:opacity-60";
 const labelClass = "mb-2.5 block pl-1 text-[10px] font-black uppercase tracking-widest text-[#888888]";
 
-export function AssignmentManager({ initialClassId = "" }: { initialClassId?: string }) {
+export function AssignmentManager({ initialClassId = "", initialWorksheetMaterialId = "" }: { initialClassId?: string; initialWorksheetMaterialId?: string }) {
   const [teachingAssignments, setTeachingAssignments] = useState<TeachingAssignment[]>([]);
   const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
   const [assignmentRoomFilter, setAssignmentRoomFilter] = useState(initialClassId);
@@ -66,6 +71,9 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
   const [gradeColumnsLoading, setGradeColumnsLoading] = useState(false);
   const [gradeColumnsVersion, setGradeColumnsVersion] = useState(0);
   const [description, setDescription] = useState("");
+  const [worksheetMaterialTitle, setWorksheetMaterialTitle] = useState("");
+  const [worksheetCoursePreference, setWorksheetCoursePreference] = useState<{ subjectCode: string; gradeLevel: string } | null>(null);
+  const [worksheetMaterialError, setWorksheetMaterialError] = useState("");
   const [mode, setMode] = useState<"TEACHER_CHECK" | "SYSTEM_UPLOAD" | "GOOGLE_FORM">("TEACHER_CHECK");
   const [googleFormUrl, setGoogleFormUrl] = useState("");
   const [resourceUrl, setResourceUrl] = useState("");
@@ -78,8 +86,11 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [lineSendingId, setLineSendingId] = useState("");
+  const refreshRequestRef = useRef(0);
 
   const refresh = useCallback(async () => {
+    const requestId = ++refreshRequestRef.current;
     setLoading(true);
     setError("");
     try {
@@ -90,24 +101,67 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
       const [courses, tasks] = await Promise.all([courseResponse.json(), assignmentResponse.json()]);
       if (!courseResponse.ok) throw new Error(courses.error || "โหลดรายวิชาไม่สำเร็จ");
       if (!assignmentResponse.ok) throw new Error(tasks.error || "โหลดงานไม่สำเร็จ");
+      if (requestId !== refreshRequestRef.current) return;
       const roomCourses = courses as TeachingAssignment[];
-      setTeachingAssignments(roomCourses);
+      const eligibleCourses = worksheetCoursePreference
+        ? roomCourses.filter((item) =>
+            item.subject.code === worksheetCoursePreference.subjectCode &&
+            gradeLevelFromClassName(item.classroom.name) === worksheetCoursePreference.gradeLevel
+          )
+        : roomCourses;
+      setTeachingAssignments(eligibleCourses);
       setAssignments(tasks);
-      if (initialClassId && roomCourses[0]) {
-        setTeachingAssignmentId(roomCourses[0].id);
-        setTargetTeachingAssignmentIds([roomCourses[0].id]);
-      } else if (!teachingAssignmentId && roomCourses.length) {
-        setTeachingAssignmentId(roomCourses[0].id);
-        setTargetTeachingAssignmentIds([roomCourses[0].id]);
+      if (worksheetCoursePreference && !eligibleCourses.length) {
+        setTeachingAssignmentId("");
+        setTargetTeachingAssignmentIds([]);
+        setWorksheetMaterialError("ไม่พบห้องเรียนที่ตรงกับรหัสวิชาและระดับชั้นของใบงานนี้ กรุณาตรวจสอบรายวิชาที่ผูกกับห้องเรียน");
+      } else if (eligibleCourses.length) {
+        const preferredClass = initialClassId
+          ? eligibleCourses.find((item) => item.classroom.id === initialClassId)
+          : undefined;
+        setTeachingAssignmentId((current) =>
+          preferredClass?.id || (current && eligibleCourses.some((item) => item.id === current) ? current : eligibleCourses[0].id)
+        );
+        setTargetTeachingAssignmentIds((current) => {
+          const valid = current.filter((id) => eligibleCourses.some((item) => item.id === id));
+          return valid.length ? valid : [preferredClass?.id || eligibleCourses[0].id];
+        });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "โหลดข้อมูลไม่สำเร็จ");
+      if (requestId === refreshRequestRef.current) setError(err instanceof Error ? err.message : "โหลดข้อมูลไม่สำเร็จ");
     } finally {
-      setLoading(false);
+      if (requestId === refreshRequestRef.current) setLoading(false);
     }
-  }, [teachingAssignmentId, initialClassId]);
+  }, [initialClassId, worksheetCoursePreference]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    if (!initialWorksheetMaterialId) return;
+    let active = true;
+    setMode("TEACHER_CHECK");
+    setWorksheetMaterialError("");
+    fetch("/api/ai/materials/" + encodeURIComponent(initialWorksheetMaterialId), { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "โหลดใบงานไม่สำเร็จ");
+        if (data.material?.status !== "approved" || data.material?.kind !== "document" || data.material?.document_type !== "ใบงาน") {
+          throw new Error("ใบงานนี้ยังไม่ผ่านการอนุมัติ หรือไม่ใช่ใบงานออนไลน์");
+        }
+        if (!active) return;
+        setWorksheetMaterialTitle(data.material.title);
+        if (data.material.subject_code && data.material.grade_level) {
+          setWorksheetCoursePreference({ subjectCode: data.material.subject_code, gradeLevel: data.material.grade_level });
+        }
+        setDescription((current) => current || "ทำใบงานออนไลน์: " + data.material.title);
+      })
+      .catch((error) => {
+        if (active) setWorksheetMaterialError(error instanceof Error ? error.message : "โหลดใบงานไม่สำเร็จ");
+      });
+    return () => { active = false; };
+  }, [initialWorksheetMaterialId]);
+
+
 
   useEffect(() => {
     const course = teachingAssignments.find((item) => item.id === teachingAssignmentId);
@@ -214,6 +268,7 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
             autoMarkAttendance,
             attendanceSessionId: linkedSessionId,
             attendanceDate: autoMarkAttendance ? attendanceDate : "",
+            worksheetMaterialId: initialWorksheetMaterialId || undefined,
           }),
         });
         const created = await response.json();
@@ -279,8 +334,36 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
     }
   }
 
-  const modeLabel = (value: AssignmentRow["mode"]) =>
-    value === "TEACHER_CHECK" ? "ตรวจกับครู" : value === "SYSTEM_UPLOAD" ? "ส่งในระบบ" : "Google Forms";
+  async function copyWorksheetLink(assignmentId: string) {
+    const url = window.location.origin + "/student?assignmentId=" + encodeURIComponent(assignmentId);
+    try {
+      await navigator.clipboard.writeText(url);
+      setError("");
+      setNotice("คัดลอกลิงก์ใบงานแล้ว สามารถส่งให้นักเรียนผ่านช่องทางอื่นได้");
+    } catch {
+      setError("คัดลอกลิงก์ไม่สำเร็จ กรุณาอนุญาตการใช้คลิปบอร์ดในเบราว์เซอร์");
+    }
+  }
+
+  async function sendWorksheetLinkToLine(assignmentId: string) {
+    if (!window.confirm("ส่งลิงก์งานผ่าน LINE OA ให้เฉพาะนักเรียนที่ผูกบัญชีในห้องนี้หรือไม่? การส่งจะใช้โควตาข้อความ LINE OA ที่มีอยู่")) return;
+    setLineSendingId(assignmentId);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/assignments/" + encodeURIComponent(assignmentId) + "/line-notify", { method: "POST" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "ส่งลิงก์ผ่าน LINE OA ไม่สำเร็จ");
+      setNotice("ส่ง LINE OA แล้ว " + data.sent + " คน" + (data.unlinked ? " · ยังไม่ผูก LINE " + data.unlinked + " คน" : "") + (data.failed ? " · ส่งไม่สำเร็จ " + data.failed + " คน" : ""));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ส่งลิงก์ผ่าน LINE OA ไม่สำเร็จ");
+    } finally {
+      setLineSendingId("");
+    }
+  }
+
+  const modeLabel = (item: AssignmentRow) =>
+    item.worksheetMaterialId ? "ใบงานออนไลน์" : item.mode === "TEACHER_CHECK" ? "ตรวจกับครู" : item.mode === "SYSTEM_UPLOAD" ? "ส่งในระบบ" : "Google Forms";
   const statusLabel = (value: AssignmentRow["status"]) =>
     value === "PUBLISHED" ? "เผยแพร่แล้ว" : value === "CLOSED" ? "ปิดรับแล้ว" : "ฉบับร่าง";
   const assignmentRoomOptions = Array.from(
@@ -340,6 +423,15 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
             <p className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">ยังไม่มีรายวิชาที่ผูกกับห้องเรียน กรุณาตั้งค่าที่เมนู “รายวิชาที่สอน” ก่อน</p>
           ) : (
             <form onSubmit={createAssignment} className="space-y-6 pt-6">
+              {initialWorksheetMaterialId && (
+                <div className="mb-5 rounded-2xl border border-[#b8d5bd] bg-[#f0f8f0] p-4">
+                  <p className="text-xs font-bold text-[#315b38]">ใบงานออนไลน์ที่เลือก</p>
+                  <p className="mt-1 text-sm font-semibold text-[#1f3427]">{worksheetMaterialTitle || "กำลังตรวจสอบใบงาน..."}</p>
+                  <p className="mt-1 text-xs leading-5 text-[#58715b]">นักเรียนจะเปิดใบงานและพิมพ์คำตอบลงบนเส้นบรรทัดในหน้าเว็บ ส่งแล้วจะรอครูตรวจและอนุมัติคะแนน</p>
+                  {worksheetMaterialError && <p role="alert" className="mt-2 text-xs text-rose-700">{worksheetMaterialError}</p>}
+                </div>
+              )}
+
               <div className="grid gap-5 md:grid-cols-2">
                 <label className="block">
                   <span className={labelClass}>รายวิชา / ห้องเรียน</span>
@@ -349,7 +441,7 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
                 </label>
                 <label className="block">
                   <span className={labelClass}>รูปแบบการส่งงาน</span>
-                  <select value={mode} onChange={(event) => { const nextMode = event.target.value as typeof mode; setMode(nextMode); setFiles([]); if (nextMode !== "SYSTEM_UPLOAD") { setAutoMarkAttendance(false); setAttendanceDate(""); setAttendanceSessionId(""); } }} disabled={Boolean(pendingGroup) || saving} className={fieldClass}>
+                  <select value={mode} onChange={(event) => { const nextMode = event.target.value as typeof mode; setMode(nextMode); setFiles([]); if (nextMode !== "SYSTEM_UPLOAD") { setAutoMarkAttendance(false); setAttendanceDate(""); setAttendanceSessionId(""); } }} disabled={Boolean(pendingGroup) || saving || Boolean(initialWorksheetMaterialId)} className={fieldClass}>
                     <option value="TEACHER_CHECK">ตรวจกับครู — ทำในสมุดแล้วนำมาส่ง</option>
                     <option value="SYSTEM_UPLOAD">ส่งในระบบ — ดาวน์โหลดโจทย์และอัปโหลดไฟล์</option>
                     <option value="GOOGLE_FORM">Google Forms — เปิดลิงก์ทำแบบฟอร์ม</option>
@@ -415,7 +507,7 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
                 </label>
               )}
 
-              {mode !== "GOOGLE_FORM" && (
+              {mode !== "GOOGLE_FORM" && !initialWorksheetMaterialId && (
                 <div className="space-y-2.5">
                   <span className={labelClass}><FileUp className="mr-1 inline h-3.5 w-3.5 text-[#166534]" /> ไฟล์คำสั่งงาน / ใบงานจากครู {mode === "SYSTEM_UPLOAD" ? "(จำเป็น)" : "(ไม่บังคับ)"}</span>
                   <label className="group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[1.5rem] border-2 border-dashed border-[#A7F3D0] bg-[#F9F9F8] px-5 py-8 text-center transition hover:border-[#166534]/50 hover:bg-[#F0FDF4]/40">
@@ -461,7 +553,7 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
               {notice && <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800">{notice}</p>}
 
               <div className="border-t border-[#EAE8E3] pt-5">
-                <button type="submit" disabled={saving || (!pendingGroup && (!selectedCourse || !selectedGradeColumn)) || gradeColumnsLoading} className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-[1.25rem] border border-[#A7F3D0] bg-[#E5F3EB] px-5 py-4 text-sm font-black tracking-wide text-[#166534] transition hover:border-[#86EFAC] hover:bg-[#D1FAE5] hover:shadow-[0_15px_40px_rgba(22,101,52,0.12)] disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="submit" disabled={saving || (!pendingGroup && (!selectedCourse || !selectedGradeColumn)) || gradeColumnsLoading || Boolean(initialWorksheetMaterialId && (worksheetMaterialError || !worksheetMaterialTitle))} className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-[1.25rem] border border-[#A7F3D0] bg-[#E5F3EB] px-5 py-4 text-sm font-black tracking-wide text-[#166534] transition hover:border-[#86EFAC] hover:bg-[#D1FAE5] hover:shadow-[0_15px_40px_rgba(22,101,52,0.12)] disabled:cursor-not-allowed disabled:opacity-50">
                   <Sparkles className="h-4 w-4" />{saving ? "กำลังบันทึกและเผยแพร่..." : pendingGroup ? "ดำเนินการต่อและเผยแพร่" : "มอบหมายงานให้นักเรียน"}
                 </button>
               </div>
@@ -490,6 +582,12 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
             <button type="button" onClick={refresh} disabled={loading} className="inline-flex items-center gap-2 rounded-full border border-[#EAE8E3] bg-white px-4 py-2.5 text-xs font-bold text-[#166534] shadow-sm transition hover:bg-[#F0FDF4] disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />รีเฟรช</button>
           </div>
 
+          {(notice || error) && (
+            <div className="space-y-2">
+              {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">{notice}</p>}
+              {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">{error}</p>}
+            </div>
+          )}
           {loading ? (
             <div className="rounded-[1.5rem] border border-[#EAE8E3] bg-white/80 py-12 text-center text-sm font-semibold text-[#888888]">กำลังโหลดรายการงาน...</div>
           ) : filteredAssignments.length === 0 ? (
@@ -514,7 +612,7 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
                           {group.map((entry) => (
                             <span key={entry.id} className="max-w-full whitespace-normal break-words [overflow-wrap:anywhere] rounded-lg border border-[#EAE8E3] bg-[#F9F9F8] px-2.5 py-1 text-[10px] font-bold leading-5 text-[#666666]">{entry.classroom.name}</span>
                           ))}
-                          <span className="rounded-lg bg-[#F4F4F2] px-2.5 py-1 text-[10px] font-bold text-[#666666]">{modeLabel(item.mode)}</span>
+                          <span className="rounded-lg bg-[#F4F4F2] px-2.5 py-1 text-[10px] font-bold text-[#666666]">{modeLabel(item)}</span>
                         </div>
                         <h3 className="break-words text-base font-black leading-6 text-[#1A1A1A] [overflow-wrap:anywhere] transition-colors group-hover:text-[#166534]">{item.gradeColumn?.title || item.title}</h3>
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-[#888888]">
@@ -524,9 +622,21 @@ export function AssignmentManager({ initialClassId = "" }: { initialClassId?: st
                         </div>
                         <div className="flex flex-wrap gap-2 pt-1">
                           {group.map((entry) => (
-                            <Link key={entry.id} href={"/dashboard/assignments/" + entry.id} className="inline-flex items-center gap-1 rounded-lg border border-[#EAE8E3] px-3 py-1.5 text-[11px] font-bold text-[#166534] transition hover:border-[#166534] hover:bg-[#F0FDF4]">
-                              {entry.classroom.name} · ดู/ตรวจงาน
-                            </Link>
+                            <span key={entry.id} className="inline-flex flex-wrap items-center gap-1.5">
+                              <Link href={"/dashboard/assignments/" + entry.id} className="inline-flex items-center gap-1 rounded-lg border border-[#EAE8E3] px-3 py-1.5 text-[11px] font-bold text-[#166534] transition hover:border-[#166534] hover:bg-[#F0FDF4]">
+                                {entry.classroom.name} · ดู/ตรวจงาน
+                              </Link>
+                              {entry.worksheetMaterialId && entry.status === "PUBLISHED" && (
+                                <>
+                                  <button type="button" onClick={() => void copyWorksheetLink(entry.id)} className="inline-flex items-center gap-1 rounded-lg border border-[#EAE8E3] bg-white px-3 py-1.5 text-[11px] font-bold text-[#465b43] transition hover:border-[#9ab394] hover:bg-[#F4F8F2]">
+                                    <Copy className="h-3.5 w-3.5" /> คัดลอกลิงก์
+                                  </button>
+                                  <button type="button" disabled={lineSendingId === entry.id} onClick={() => void sendWorksheetLinkToLine(entry.id)} className="inline-flex items-center gap-1 rounded-lg border border-[#D8E8DE] bg-[#F0F7F2] px-3 py-1.5 text-[11px] font-bold text-[#166534] transition hover:bg-[#E4F1E8] disabled:opacity-50">
+                                    <MessageCircle className="h-3.5 w-3.5" /> {lineSendingId === entry.id ? "กำลังส่ง..." : "ส่ง LINE OA"}
+                                  </button>
+                                </>
+                              )}
+                            </span>
                           ))}
                           {group.every((entry) => entry.status === "DRAFT") && (
                             <button

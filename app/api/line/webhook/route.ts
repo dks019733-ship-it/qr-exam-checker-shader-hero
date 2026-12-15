@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { FEATURE_CATALOG, type FeatureKey } from "@/lib/feature-availability";
@@ -328,6 +329,62 @@ export async function POST(request: Request) {
     const event = candidate;
 
     const command = normalizeCommand(event.message?.text ?? "");
+    if (/^ผูกบัญชี [a-f0-9]{32}$/.test(command)) {
+      if (!event.replyToken) continue;
+      const code = command.slice("ผูกบัญชี ".length);
+      const tokenHash = createHash("sha256").update(code).digest("hex");
+      try {
+        const candidateStudent = await prisma.student.findFirst({
+          where: { lineLinkTokenHash: tokenHash, lineLinkExpiresAt: { gt: new Date() }, isActive: true },
+          select: { id: true, lineUserId: true, name: true },
+        });
+        if (!candidateStudent) {
+          await replyLineMessage(event.replyToken, "รหัสผูกบัญชีไม่ถูกต้องหรือหมดอายุ กรุณาสร้างรหัสใหม่จากหน้าระบบนักเรียน");
+          continue;
+        }
+        if (candidateStudent.lineUserId === event.source!.userId) {
+          await prisma.student.update({ where: { id: candidateStudent.id }, data: { lineLinkTokenHash: null, lineLinkExpiresAt: null } });
+          await replyLineMessage(event.replyToken, "บัญชี LINE นี้ผูกกับบัญชีนักเรียนเรียบร้อยแล้ว");
+          continue;
+        }
+        if (candidateStudent.lineUserId) {
+          await replyLineMessage(event.replyToken, "บัญชีนักเรียนนี้ผูกกับ LINE บัญชีอื่นอยู่แล้ว กรุณาติดต่อครูผู้ดูแลระบบ");
+          continue;
+        }
+        const existingLink = await prisma.student.findFirst({
+          where: { lineUserId: event.source!.userId },
+          select: { id: true },
+        });
+        if (existingLink) {
+          await replyLineMessage(event.replyToken, "LINE บัญชีนี้ถูกผูกกับบัญชีนักเรียนอื่นแล้ว");
+          continue;
+        }
+        const linked = await prisma.student.updateMany({
+          where: {
+            id: candidateStudent.id,
+            lineUserId: null,
+            lineLinkTokenHash: tokenHash,
+            lineLinkExpiresAt: { gt: new Date() },
+          },
+          data: {
+            lineUserId: event.source!.userId,
+            lineLinkTokenHash: null,
+            lineLinkExpiresAt: null,
+          },
+        });
+        await replyLineMessage(event.replyToken, linked.count === 1
+          ? "ผูกบัญชี LINE กับบัญชีนักเรียนเรียบร้อยแล้ว ต่อไปจะได้รับลิงก์งานจากครูผ่าน LINE OA"
+          : "รหัสนี้ถูกใช้ไปแล้วหรือหมดอายุ กรุณาสร้างรหัสใหม่");
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+          await replyLineMessage(event.replyToken, "LINE บัญชีนี้ถูกผูกกับบัญชีนักเรียนอื่นแล้ว");
+          continue;
+        }
+        return NextResponse.json({ error: "Student LINE linking temporarily unavailable" }, { status: 503 });
+      }
+      continue;
+    }
+
     if (command === "myid") {
       const userId = event.source?.userId;
       const delivered = event.replyToken && userId

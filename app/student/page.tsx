@@ -95,7 +95,20 @@ interface AssignmentItem {
   mode?: "TEACHER_CHECK" | "SYSTEM_UPLOAD" | "GOOGLE_FORM";
   dueAt?: string | null;
   files?: { id: string; fileName: string; contentType: string; sizeBytes: number }[];
-  submission?: { id: string; status: string; submittedAt: string; isLate: boolean; score: number | null; feedback: string; files: { id: string; fileName: string; contentType: string; sizeBytes: number }[] } | null;
+  worksheet?: { id: string; title: string; content: { instructions?: string; sections?: { heading: string; body: string; items?: string[]; responseLines?: number }[] } } | null;
+  submission?: {
+    id: string;
+    status: string;
+    submittedAt: string;
+    isLate: boolean;
+    score: number | null;
+    feedback: string;
+    response?: Record<string, string> | null;
+    worksheetPdfStatus?: string;
+    worksheetPdfRevision?: number;
+    revisions?: { id: string; revision: number; submittedAt: string; pdfStatus: string; files: { id: string; fileName: string; contentType: string; sizeBytes: number; kind?: "UPLOAD" | "WORKSHEET_PDF"; revision?: number | null }[] }[];
+    files: { id: string; fileName: string; contentType: string; sizeBytes: number; kind?: "UPLOAD" | "WORKSHEET_PDF"; revision?: number | null }[];
+  } | null;
 }
 
 interface ScoreSummaryItem {
@@ -158,16 +171,83 @@ export default function StudentPortalPage() {
   const [selectedTask, setSelectedTask] = useState<AssignmentItem | null>(null);
   const [viewingTask, setViewingTask] = useState<AssignmentItem | null>(null);
   const [viewTaskError, setViewTaskError] = useState("");
+  const [worksheetAnswers, setWorksheetAnswers] = useState<Record<string, string>>({});
+  const [worksheetSubmitting, setWorksheetSubmitting] = useState(false);
+  const [worksheetError, setWorksheetError] = useState("");
   const [submitLink, setSubmitLink] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const sessionCheckInFlight = useRef(false);
+  const openedSharedAssignmentRef = useRef(false);
+  const [lineLinked, setLineLinked] = useState(false);
+  const [lineLinkCode, setLineLinkCode] = useState("");
+  const [lineLinkExpiresAt, setLineLinkExpiresAt] = useState("");
+  const [lineLinkLoading, setLineLinkLoading] = useState(false);
+  const [lineLinkError, setLineLinkError] = useState("");
 
   // Check existing session on load.
   useEffect(() => {
     void checkCurrentSession();
   }, []);
+
+  useEffect(() => {
+    if (!student?.id) {
+      setLineLinked(false);
+      return;
+    }
+    let active = true;
+    fetch("/api/student/line-link", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.error || "ตรวจสอบ LINE OA ไม่สำเร็จ");
+        if (active) setLineLinked(Boolean(data.linked));
+      })
+      .catch(() => { if (active) setLineLinked(false); });
+    return () => { active = false; };
+  }, [student?.id]);
+
+  async function createStudentLineLink() {
+    setLineLinkLoading(true);
+    setLineLinkError("");
+    try {
+      const response = await fetch("/api/student/line-link", { method: "POST" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "สร้างรหัสผูก LINE ไม่สำเร็จ");
+      setLineLinkCode(data.code);
+      setLineLinkExpiresAt(data.expiresAt);
+    } catch (error) {
+      setLineLinkError(error instanceof Error ? error.message : "สร้างรหัสผูก LINE ไม่สำเร็จ");
+    } finally {
+      setLineLinkLoading(false);
+    }
+  }
+
+  async function refreshStudentLineLinkStatus() {
+    try {
+      const response = await fetch("/api/student/line-link", { cache: "no-store" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "ตรวจสอบ LINE OA ไม่สำเร็จ");
+      setLineLinked(Boolean(data.linked));
+      if (data.linked) {
+        setLineLinkCode("");
+        setLineLinkError("เชื่อมบัญชี LINE OA เรียบร้อยแล้ว");
+      } else {
+        setLineLinkError("ยังไม่พบการผูกบัญชี กรุณาส่งรหัสในแชต LINE OA ก่อน");
+      }
+    } catch (error) {
+      setLineLinkError(error instanceof Error ? error.message : "ตรวจสอบ LINE OA ไม่สำเร็จ");
+    }
+  }
+
+  async function copyStudentLineLinkCode() {
+    try {
+      await navigator.clipboard.writeText("ผูกบัญชี " + lineLinkCode);
+      setLineLinkError("คัดลอกข้อความสำหรับส่ง LINE แล้ว");
+    } catch {
+      setLineLinkError("คัดลอกไม่สำเร็จ กรุณาคัดลอกข้อความด้วยตนเอง");
+    }
+  }
 
   // Refresh in the background while the student portal is open. Focus/visibility
   // refreshes make new teacher tasks appear immediately when students return to the tab.
@@ -187,6 +267,123 @@ export default function StudentPortalPage() {
       document.removeEventListener("visibilitychange", refreshIfVisible);
     };
   }, [student?.id]);
+
+  function openSubmissionFile(fileId: string) {
+    setViewTaskError("");
+    window.open(
+      "/api/files/download?kind=submission&fileId=" + encodeURIComponent(fileId) + "&stream=1",
+      "_blank",
+      "noopener,noreferrer",
+    );
+  }
+
+  async function retryWorksheetPdf(task: AssignmentItem, revisionNumber: number) {
+    if (!task.assignmentId || !task.submission) return;
+    setWorksheetSubmitting(true);
+    setWorksheetError("");
+    try {
+      const response = await fetch("/api/student/assignments/" + encodeURIComponent(task.assignmentId) + "/worksheet/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ revision: revisionNumber }),
+      });
+      const data = await response.json();
+      if (!response.ok && response.status !== 202) throw new Error(data.error || "สร้าง PDF ไม่สำเร็จ");
+      const resolvedRevision = Number(data.revision ?? revisionNumber);
+      const updateTask = (item: AssignmentItem): AssignmentItem => {
+        if (item.assignmentId !== task.assignmentId || !item.submission) return item;
+        const files = data.file
+          ? [...item.submission.files.filter((file) => file.id !== data.file.id), data.file]
+          : item.submission.files;
+        const currentRevisions = item.submission.revisions ?? [];
+        const hasRevision = currentRevisions.some((revision) => revision.revision === resolvedRevision);
+        const revisions = hasRevision
+          ? currentRevisions.map((revision) => revision.revision === resolvedRevision
+            ? { ...revision, pdfStatus: data.pdfStatus, files: data.file ? [data.file] : revision.files }
+            : revision)
+          : [...currentRevisions, {
+              id: "local-" + resolvedRevision,
+              revision: resolvedRevision,
+              submittedAt: new Date().toISOString(),
+              pdfStatus: data.pdfStatus,
+              files: data.file ? [data.file] : [],
+            }].sort((a, b) => b.revision - a.revision);
+        return {
+          ...item,
+          submission: {
+            ...item.submission,
+            worksheetPdfStatus: item.submission.worksheetPdfRevision === resolvedRevision ? data.pdfStatus : item.submission.worksheetPdfStatus,
+            files,
+            revisions,
+          },
+        };
+      };
+      setViewingTask((current) => current ? updateTask(current) : current);
+      setAssignments((current) => current.map(updateTask));
+      if (data.pdfStatus === "FAILED") setWorksheetError("คำตอบยังบันทึกอยู่ในระบบ แต่สร้าง PDF ไม่สำเร็จ กรุณาลองอีกครั้ง");
+      else if (data.pdfStatus === "PROCESSING") setWorksheetError("ระบบกำลังสร้าง PDF กรุณารอสักครู่แล้วตรวจสอบอีกครั้ง");
+      else setWorksheetError("");
+    } catch (error) {
+      setWorksheetError(error instanceof Error ? error.message : "สร้าง PDF ไม่สำเร็จ");
+    } finally {
+      setWorksheetSubmitting(false);
+    }
+  }
+
+  async function submitOnlineWorksheet(task: AssignmentItem) {
+    if (!task.assignmentId || !task.worksheet) return;
+    setWorksheetSubmitting(true);
+    setWorksheetError("");
+    try {
+      const response = await fetch("/api/student/assignments/" + encodeURIComponent(task.assignmentId) + "/worksheet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answers: worksheetAnswers }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "ส่งใบงานไม่สำเร็จ");
+      const submittedAt = data.submittedAt || new Date().toISOString();
+      const updatedTask = {
+        ...task,
+        status: "submitted" as const,
+        score: "รอครูตรวจ",
+        submission: {
+          id: data.id || "submitted",
+          status: "SUBMITTED",
+          submittedAt,
+          isLate: Boolean(task.dueAt && new Date(submittedAt) > new Date(task.dueAt)),
+          score: null,
+          feedback: "",
+          response: worksheetAnswers,
+          worksheetPdfStatus: data.pdfStatus || "FAILED",
+          worksheetPdfRevision: data.pdfRevision || (task.submission?.worksheetPdfRevision ?? 0) + 1,
+          revisions: [
+            ...(task.submission?.revisions || []).filter((revision) => revision.revision !== (data.pdfRevision || (task.submission?.worksheetPdfRevision ?? 0) + 1)),
+            {
+              id: data.revisionId || "local-" + (data.pdfRevision || 1),
+              revision: data.pdfRevision || (task.submission?.worksheetPdfRevision ?? 0) + 1,
+              submittedAt,
+              pdfStatus: data.pdfStatus || "FAILED",
+              files: data.file ? [data.file] : [],
+            },
+          ].sort((a, b) => b.revision - a.revision),
+          files: [
+            ...(task.submission?.files || []).filter((file) => file.kind !== "WORKSHEET_PDF"),
+            ...(task.submission?.files || []).filter((file) => file.kind === "WORKSHEET_PDF"),
+            ...(data.file ? [data.file] : []),
+          ].filter((file, index, all) => all.findIndex((item) => item.id === file.id) === index),
+        },
+      };
+      setViewingTask(updatedTask);
+      setAssignments((current) => current.map((item) => item.assignmentId === task.assignmentId ? updatedTask : item));
+      setWorksheetError("");
+      void checkCurrentSession(false);
+    } catch (error) {
+      setWorksheetError(error instanceof Error ? error.message : "ส่งใบงานไม่สำเร็จ");
+    } finally {
+      setWorksheetSubmitting(false);
+    }
+  }
 
   async function checkCurrentSession(showInitialLoading = true) {
     if (sessionCheckInFlight.current) return;
@@ -224,8 +421,8 @@ export default function StudentPortalPage() {
         const managedTasks: AssignmentItem[] = (taskData.assignments || []).map((task: any) => {
           const submitted = Boolean(
             task.submission &&
-            task.submission.status !== "PENDING_GRADEBOOK" &&
-            task.submission.status !== "RETURNED"
+            task.submission.status !== "RETURNED" &&
+            (task.worksheet || task.submission.status !== "PENDING_GRADEBOOK")
           );
           const maxScore = typeof task.maxScore === "number" ? task.maxScore : null;
           const score = task.submission?.score;
@@ -236,7 +433,7 @@ export default function StudentPortalPage() {
             ? Math.max(score - maxScore, 0)
             : 0;
           const subject = task.subject?.code ? task.subject.code + " · " + task.subject.name : task.subject?.name || "วิชาทั่วไป";
-          const type = task.mode === "TEACHER_CHECK" ? "ตรวจงานกับครู" : task.mode === "SYSTEM_UPLOAD" ? "ส่งในระบบ" : "Google Forms";
+          const type = task.worksheet ? "ใบงานออนไลน์" : task.mode === "TEACHER_CHECK" ? "ตรวจงานกับครู" : task.mode === "SYSTEM_UPLOAD" ? "ส่งในระบบ" : "Google Forms";
           return {
             id: "assignment:" + task.id,
             groupId: task.groupId || null,
@@ -262,6 +459,7 @@ export default function StudentPortalPage() {
             resourceUrl: task.resourceUrl || null,
             createdAt: task.submission?.submittedAt || "",
             files: task.files || [],
+            worksheet: task.worksheet || null,
             submission: task.submission || null,
           } as AssignmentItem;
         });
@@ -278,6 +476,20 @@ export default function StudentPortalPage() {
         );
         const nextAssignments = [...standaloneGradebookTasks, ...uniqueManagedTasks];
         setAssignments(nextAssignments);
+        setViewingTask((current) => current
+          ? nextAssignments.find((item) => item.assignmentId === current.assignmentId) ?? current
+          : current);
+        if (!openedSharedAssignmentRef.current) {
+          const requestedAssignmentId = new URLSearchParams(window.location.search).get("assignmentId");
+          const requestedTask = requestedAssignmentId
+            ? nextAssignments.find((item) => item.assignmentId === requestedAssignmentId)
+            : null;
+          if (requestedTask) {
+            setDashTab("assignments");
+            setViewingTask(requestedTask);
+            openedSharedAssignmentRef.current = true;
+          }
+        }
         if (!hasShownWelcomeRef.current) {
           const nextPendingCount = nextAssignments.filter((item) => item.status === "pending").length;
           const nextMessage = chooseStudentWelcomeMessage(nextPendingCount, welcomeMessageRef.current);
@@ -440,6 +652,13 @@ export default function StudentPortalPage() {
             >
               <RotateCw className="h-4 w-4" />
             </button>
+            {lineLinked ? (
+              <span className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[10px] font-bold text-emerald-800">LINE OA เชื่อมแล้ว</span>
+            ) : (
+              <button type="button" onClick={() => { setLineLinkCode(""); setLineLinkError(""); void createStudentLineLink(); }} disabled={lineLinkLoading} className="rounded-xl border border-[#ADC2A9]/40 bg-white/80 px-3 py-2 text-[10px] font-bold text-[#425442] transition hover:bg-white disabled:opacity-50">
+                {lineLinkLoading ? "กำลังสร้างรหัส..." : "ผูก LINE OA"}
+              </button>
+            )}
             <motion.button
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
@@ -822,11 +1041,11 @@ export default function StudentPortalPage() {
                           {item.status === "pending" ? (
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-800 bg-amber-100/80 px-3 py-1.5 rounded-xl border border-amber-200">
-                                <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse"></span> ยังไม่ได้ส่ง
+                                <span className="h-2 w-2 rounded-full bg-amber-500"></span> {item.submission?.status === "RETURNED" ? "ส่งกลับแก้ไข" : "ยังไม่ได้ส่ง"}
                               </span>
                               <button
                                 type="button"
-                                onClick={() => { setViewTaskError(""); setViewingTask(item); }}
+                                onClick={() => { setViewTaskError(""); setWorksheetError(""); setWorksheetAnswers(item.submission?.response || {}); setViewingTask(item); }}
                                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#ADC2A9]/50 bg-white px-4 py-2 text-xs font-bold text-[#425442] transition hover:bg-[#FEF5ED]"
                               >
                                 <FileText className="h-3.5 w-3.5" /> ดูงาน
@@ -1020,6 +1239,31 @@ export default function StudentPortalPage() {
         </AnimatePresence>
       </main>
 
+      <AnimatePresence>
+        {lineLinkCode && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" role="presentation">
+            <motion.section role="dialog" aria-modal="true" aria-labelledby="student-line-link-title" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} className="w-full max-w-md rounded-3xl border border-white bg-white p-6 shadow-2xl">
+              <h2 id="student-line-link-title" className="text-lg font-black text-[#243027]">ผูกบัญชีนักเรียนกับ LINE OA</h2>
+              <p className="mt-2 text-xs leading-6 text-[#5e6e5e]">เปิดแชต LINE Official Account ของโรงเรียน แล้วส่งข้อความตามนี้ภายใน 10 นาที</p>
+              {process.env.NEXT_PUBLIC_LINE_OA_URL ? (
+                <a href={process.env.NEXT_PUBLIC_LINE_OA_URL} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex w-full items-center justify-center rounded-xl border border-[#dce5dc] bg-[#f8faf7] px-4 py-2.5 text-xs font-bold text-[#425442]">เปิด LINE Official Account</a>
+              ) : (
+                <p className="mt-2 text-[10px] leading-5 text-[#829080]">กรุณาเปิด LINE OA จาก QR Code หรือลิงก์ที่ครูผู้สอนแจ้ง</p>
+              )}
+              <div className="mt-4 rounded-2xl border border-[#dce5dc] bg-[#f8faf7] p-4 text-center">
+                <p className="text-[10px] font-bold text-[#829080]">ข้อความสำหรับส่งใน LINE</p>
+                <p className="mt-2 break-all font-mono text-base font-black tracking-wide text-[#273a24]">ผูกบัญชี {lineLinkCode}</p>
+                <button type="button" onClick={() => void copyStudentLineLinkCode()} className="mt-3 rounded-xl bg-[#273a24] px-4 py-2 text-xs font-bold text-white">คัดลอกข้อความ</button>
+                <button type="button" onClick={() => void refreshStudentLineLinkStatus()} className="mt-2 rounded-xl border border-[#dce5dc] bg-white px-4 py-2 text-xs font-bold text-[#425442]">ตรวจสอบการเชื่อมต่อ</button>
+              </div>
+              <p className="mt-3 text-[10px] text-[#829080]">รหัสหมดอายุ {lineLinkExpiresAt ? new Date(lineLinkExpiresAt).toLocaleTimeString("th-TH") : "ใน 10 นาที"}</p>
+              {lineLinkError && <p role="status" className="mt-2 text-xs text-amber-700">{lineLinkError}</p>}
+              <button type="button" onClick={() => setLineLinkCode("")} className="mt-5 w-full rounded-xl border border-[#dce5dc] px-4 py-3 text-xs font-bold text-[#5e6e5e]">ปิด</button>
+            </motion.section>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* Daily student welcome / reminder modal */}
       <AnimatePresence>
         {student && welcomeMessage && (
@@ -1098,7 +1342,7 @@ export default function StudentPortalPage() {
                   <span className="rounded-lg bg-[#F4F6F1] px-3 py-2 font-semibold text-[#5e6e5e]">{viewingTask.type}</span>
                   <span className="rounded-lg bg-[#F4F6F1] px-3 py-2 font-semibold text-[#5e6e5e]">{viewingTask.points}</span>
                   {viewingTask.status === "submitted" && <span className="rounded-lg bg-emerald-50 px-3 py-2 font-bold text-emerald-800">สถานะ: ส่งแล้ว</span>}
-                  {viewingTask.status === "pending" && <span className="rounded-lg bg-amber-50 px-3 py-2 font-bold text-amber-800">สถานะ: ยังไม่ได้ส่ง</span>}
+                  {viewingTask.status === "pending" && <span className="rounded-lg bg-amber-50 px-3 py-2 font-bold text-amber-800">สถานะ: {viewingTask.submission?.status === "RETURNED" ? "ครูส่งกลับให้แก้ไข" : "ยังไม่ได้ส่ง"}</span>}
                 </div>
 
                 {!!viewingTask.files?.length && (
@@ -1137,6 +1381,33 @@ export default function StudentPortalPage() {
                     <p>เวลาส่ง: {new Date(viewingTask.submission.submittedAt).toLocaleString("th-TH")}</p>
                     {viewingTask.submission.feedback && <p className="mt-1 break-words">ความคิดเห็นครู: {viewingTask.submission.feedback}</p>}
                     {viewingTask.submission.score !== null && <p>คะแนน: {viewingTask.submission.score}{viewingTask.maxScore !== null ? " / " + viewingTask.maxScore : ""}</p>}
+                    {viewingTask.submission.worksheetPdfStatus === "PROCESSING" && <p className="mt-1 text-amber-700">กำลังสร้าง PDF จากคำตอบของคุณ</p>}
+                    {viewingTask.submission.worksheetPdfStatus === "FAILED" && <p className="mt-1 text-amber-700">บันทึกคำตอบแล้ว แต่ยังสร้าง PDF ไม่สำเร็จ</p>}
+                  </section>
+                )}
+                {!!viewingTask.submission?.revisions?.length && (
+                  <section className="rounded-2xl border border-[#ADC2A9]/30 bg-white p-4">
+                    <p className="mb-2 text-xs font-black text-[#242e24]">ประวัติการส่งใบงานและ PDF</p>
+                    <div className="space-y-2">
+                      {viewingTask.submission.revisions.slice().sort((a, b) => b.revision - a.revision).map((revision) => {
+                        const pdfFile = revision.files[0] ?? viewingTask.submission?.files.find((file) => file.kind === "WORKSHEET_PDF" && file.revision === revision.revision);
+                        const statusLabel = revision.pdfStatus === "READY" ? "PDF พร้อมเปิด" : revision.pdfStatus === "FAILED" ? "สร้าง PDF ไม่สำเร็จ" : revision.pdfStatus === "PROCESSING" ? "กำลังสร้าง PDF" : "รอสร้าง PDF";
+                        return (
+                          <div key={revision.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-[#F8FAF7] px-3 py-2">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-semibold text-[#344532]">ฉบับที่ {revision.revision}</p>
+                              <p className="text-[11px] text-[#778574]">{new Date(revision.submittedAt).toLocaleString("th-TH")} · {statusLabel}</p>
+                            </div>
+                            {pdfFile && <button type="button" onClick={() => openSubmissionFile(pdfFile.id)} className="rounded-lg px-2 py-1 text-xs font-semibold text-[#496344] underline">เปิด PDF</button>}
+                            {(revision.pdfStatus !== "READY" || !pdfFile) && (
+                              <button type="button" disabled={worksheetSubmitting} onClick={() => void retryWorksheetPdf(viewingTask, revision.revision)} className="rounded-lg border border-[#ADC2A9] bg-white px-2 py-1 text-xs font-semibold text-[#496344] disabled:opacity-50">
+                                {worksheetSubmitting ? "กำลังดำเนินการ" : "สร้าง PDF อีกครั้ง"}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </section>
                 )}
 
@@ -1152,11 +1423,58 @@ export default function StudentPortalPage() {
                   </a>
                 )}
 
+                {viewingTask.worksheet && (
+                  <section className="space-y-4 rounded-2xl border border-[#ADC2A9]/40 bg-white p-4">
+                    <div>
+                      <p className="text-sm font-black text-[#242e24]">{viewingTask.worksheet.title}</p>
+                      {viewingTask.worksheet.content.instructions && <p className="mt-1 whitespace-pre-wrap text-xs leading-6 text-[#687565]">{viewingTask.worksheet.content.instructions}</p>}
+                      <p className="mt-2 text-[11px] text-[#71816c]">พิมพ์คำตอบลงบนเส้นบรรทัดด้านล่าง ระบบจะส่งคำตอบให้ครูตรวจ</p>
+                    </div>
+                    {(viewingTask.worksheet.content.sections || []).map((section, sectionIndex) => (
+                      <section key={sectionIndex} className="space-y-3 border-t border-[#edf0e9] pt-3">
+                        <h3 className="text-sm font-bold text-[#304a38]">{section.heading}</h3>
+                        {section.body && <p className="whitespace-pre-wrap text-xs leading-6 text-[#687565]">{section.body}</p>}
+                        {(section.items || []).map((prompt, itemIndex) => {
+                          const answerKey = sectionIndex + "_" + itemIndex;
+                          const savedAnswer = viewingTask.submission?.response?.[answerKey];
+                          const readOnly = viewingTask.status === "submitted" && viewingTask.submission?.status !== "RETURNED";
+                          return (
+                            <label key={answerKey} className="block">
+                              <span className="mb-1 block text-xs font-semibold leading-6 text-[#263b2a]">{itemIndex + 1}. {prompt}</span>
+                              <textarea
+                                rows={Math.max(2, Math.min(12, section.responseLines ?? 3))}
+                                readOnly={readOnly}
+                                value={readOnly ? (savedAnswer || "") : (worksheetAnswers[answerKey] ?? "")}
+                                onChange={(event) => setWorksheetAnswers((current) => ({ ...current, [answerKey]: event.target.value }))}
+                                placeholder="พิมพ์คำตอบของนักเรียนตรงนี้..."
+                                className="w-full resize-y rounded-lg border-0 border-b border-[#b9c8b5] bg-transparent px-2 py-1 text-base leading-[28px] text-[#1d2d1b] outline-none focus:bg-[#f8faf7] focus:ring-1 focus:ring-[#8ca58a] sm:text-sm"
+                                style={{ backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 27px, #cbd5c8 27px, #cbd5c8 28px)", backgroundSize: "100% 28px" }}
+                              />
+                            </label>
+                          );
+                        })}
+                      </section>
+                    ))}
+                    {viewingTask.submission?.status === "RETURNED" && (
+                      <p className="rounded-xl bg-amber-50 p-3 text-xs font-semibold leading-5 text-amber-900">ครูส่งใบงานกลับให้แก้ไข กรุณาปรับปรุงคำตอบแล้วส่งใหม่ {viewingTask.submission.feedback}</p>
+                    )}
+                    {viewingTask.status === "submitted" && viewingTask.submission?.status !== "RETURNED" && (
+                      <p className="rounded-xl bg-emerald-50 p-3 text-xs font-semibold leading-5 text-emerald-800">ส่งงานแล้ว คะแนนรอคุณครูตรวจสอบ</p>
+                    )}
+                    {worksheetError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{worksheetError}</p>}
+                  </section>
+                )}
+
                 {viewTaskError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{viewTaskError}</p>}
               </div>
 
               <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-[#e5ece2] pt-4">
                 <button type="button" onClick={() => setViewingTask(null)} className="rounded-xl border border-[#ADC2A9]/50 px-4 py-2.5 text-xs font-bold text-[#5e6e5e] transition hover:bg-[#FEF5ED]">ปิด</button>
+                {viewingTask.worksheet && viewingTask.status === "pending" && (
+                  <button type="button" disabled={worksheetSubmitting} onClick={() => void submitOnlineWorksheet(viewingTask)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#304a38] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#1f3427] disabled:opacity-50">
+                    {worksheetSubmitting ? "กำลังส่งใบงาน..." : "ส่งใบงานให้ครูตรวจ"}
+                  </button>
+                )}
                 {viewingTask.status === "pending" && viewingTask.mode === "SYSTEM_UPLOAD" && (
                   <button
                     type="button"

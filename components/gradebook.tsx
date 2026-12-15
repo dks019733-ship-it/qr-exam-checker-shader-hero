@@ -5,13 +5,14 @@ import { signIn } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Download, FileSpreadsheet, Loader2, Pencil, Plus, RefreshCw, Save, Search, Trash2, Upload, X } from "lucide-react";
 import { compareByRollNo } from "@/lib/student-sort";
+import { canShowWorksheetScore, worksheetGradebookCellStatus } from "@/lib/worksheet-status";
 
 type Period = "MIDTERM" | "AFTER_MIDTERM";
 type Classroom = { id: string; name: string };
 type Student = { id: string; rollNo: string; studentNo: string; name: string };
 type Score = { studentId: string; score: number | null };
 type PendingFormScore = { id: string; responseId: string; rollNo: string; studentName: string; room: string; manualReviewRequired: boolean; score: number; submittedAt: string | null };
-type Column = { id: string; title: string; period: Period; maxScore: number; examId: string | null; googleFormId: string | null; scores: Score[]; pendingFormScores: PendingFormScore[]; exam: { title: string } | null; googleForm: { material: { title: string } } | null; teachingAssignment: { id: string; subject: { id: string; code: string; name: string } } | null };
+type Column = { id: string; title: string; period: Period; maxScore: number; examId: string | null; googleFormId: string | null; scores: Score[]; pendingFormScores: PendingFormScore[]; assignment: { id: string; worksheetMaterialId: string | null; submissions: { studentId: string; status: "SUBMITTED" | "REVIEWED" | "RETURNED" }[] } | null; exam: { title: string } | null; googleForm: { material: { title: string } } | null; teachingAssignment: { id: string; subject: { id: string; code: string; name: string } } | null };
 type ExamOption = { id: string; title: string; classId: string | null; _count: { questions: number }; gradeColumn: { id: string } | null };
 type FormOption = { id: string; material: { title: string }; gradeColumn: { id: string } | null };
 type TeachingAssignmentOption = { id: string; subject: { id: string; code: string; name: string }; classroom: Classroom };
@@ -175,7 +176,21 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
     return [...items].sort((a, b) => (positions.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (positions.get(b.id) ?? Number.MAX_SAFE_INTEGER));
   }, [columns, period, columnOrder]);
   const unmatchedFormScores = useMemo(() => columns.flatMap((column) => column.pendingFormScores.map((pending) => ({ column, pending }))), [columns]);
-  const scoreAt = (column: Column, studentId: string) => column.scores.find((score) => score.studentId === studentId)?.score ?? null;
+  const scoreAt = (column: Column, studentId: string) => {
+    if (column.assignment?.worksheetMaterialId) {
+      const submission = column.assignment.submissions.find((item) => item.studentId === studentId);
+      if (!canShowWorksheetScore(true, submission?.status)) return null;
+    }
+    return column.scores.find((score) => score.studentId === studentId)?.score ?? null;
+  };
+  const worksheetStatusAt = (column: Column, studentId: string) => {
+    const submission = column.assignment?.submissions.find((item) => item.studentId === studentId);
+    return worksheetGradebookCellStatus(
+      Boolean(column.assignment?.worksheetMaterialId),
+      submission?.status,
+      scoreAt(column, studentId) !== null,
+    );
+  };
   const scoreValue = (column: Column, studentId: string) => {
     const key = keyOf(column.id, studentId);
     if (Object.prototype.hasOwnProperty.call(draft, key)) return draft[key];
@@ -545,7 +560,7 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
                     <label key={column.id} className="block min-w-0 rounded-xl border border-[#eee9df] bg-[#fcfbf8] p-3">
                       <span className="block break-words text-xs font-semibold leading-5 text-[#526052]">{column.title}</span>
                       <span className="mb-2 block text-[10px] text-slate-500">คะแนนเต็ม {column.maxScore}</span>
-                      <input aria-label={`${student.name} ${column.title}`} type="number" min="0" step="0.01" className={`${inputClass} text-center tabular-nums`} value={scoreValue(column, student.id)} onChange={(event) => setDraft((current) => ({ ...current, [keyOf(column.id, student.id)]: event.target.value }))} onBlur={() => void saveScore(column, student)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+                      {worksheetStatusAt(column, student.id) ? <span role="status" className="block rounded-lg border border-[#e5e9df] bg-white px-3 py-3 text-center text-xs font-semibold text-[#667361]">{worksheetStatusAt(column, student.id)}</span> : <input aria-label={`${student.name} ${column.title}`} type="number" min="0" step="0.01" className={`${inputClass} text-center tabular-nums`} value={scoreValue(column, student.id)} onChange={(event) => setDraft((current) => ({ ...current, [keyOf(column.id, student.id)]: event.target.value }))} onBlur={() => void saveScore(column, student)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />}
                     </label>
                   ))}
                 </div>
@@ -624,7 +639,7 @@ export function Gradebook({ initialClassId = "" }: { initialClassId?: string }) 
                     }}
                     tabIndex={0}
                   />
-                </th>)}<th className="min-w-28 border-l bg-amber-50 p-3">รวมช่วงนี้<br /><span className="font-normal">/{maxSum(periodColumns)}</span></th><th className="min-w-28 border-l bg-slate-100 p-3">รวมทั้งหมด<br /><span className="font-normal">/{maxSum(columns)}</span></th><th className="min-w-28 border-l bg-amber-50 p-3">คะแนนพิเศษ</th></tr></thead><tbody>{visibleStudents.map((student) => <tr key={student.id} className="border-t hover:bg-slate-50/70"><td className="sticky left-0 z-10 w-14 min-w-14 max-w-14 bg-white p-3">{student.rollNo || student.studentNo}</td><td className="sticky left-14 z-10 w-48 min-w-48 max-w-48 bg-white p-3"><div className="font-medium">{student.name}</div><div className="text-xs text-slate-500">{student.studentNo}</div></td>{periodColumns.map((column) => <td key={column.id} style={{ width: columnWidths[column.id] ?? 160, minWidth: 112, maxWidth: 420 }} className="border-l p-2"><input aria-label={`${student.name} ${column.title}`} type="number" min="0" step="0.01" className={`${inputClass} w-24 text-center`} value={scoreValue(column, student.id)} onChange={(event) => setDraft((current) => ({ ...current, [keyOf(column.id, student.id)]: event.target.value }))} onBlur={() => void saveScore(column, student)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></td>)}<td className="border-l bg-amber-50/50 p-3 font-semibold">{sum(student, periodColumns).toFixed(2).replace(/\.00$/, "")} / {maxSum(periodColumns)}</td><td className="border-l bg-slate-50 p-3 font-semibold">{sum(student, columns).toFixed(2).replace(/\.00$/, "")} / {maxSum(columns)}</td><td className="border-l bg-amber-50/50 p-3 font-bold tabular-nums text-amber-800">{bonusSum(student, columns).toFixed(2).replace(/\.00$/, "")}</td></tr>)}</tbody></table></div>
+                </th>)}<th className="min-w-28 border-l bg-amber-50 p-3">รวมช่วงนี้<br /><span className="font-normal">/{maxSum(periodColumns)}</span></th><th className="min-w-28 border-l bg-slate-100 p-3">รวมทั้งหมด<br /><span className="font-normal">/{maxSum(columns)}</span></th><th className="min-w-28 border-l bg-amber-50 p-3">คะแนนพิเศษ</th></tr></thead><tbody>{visibleStudents.map((student) => <tr key={student.id} className="border-t hover:bg-slate-50/70"><td className="sticky left-0 z-10 w-14 min-w-14 max-w-14 bg-white p-3">{student.rollNo || student.studentNo}</td><td className="sticky left-14 z-10 w-48 min-w-48 max-w-48 bg-white p-3"><div className="font-medium">{student.name}</div><div className="text-xs text-slate-500">{student.studentNo}</div></td>{periodColumns.map((column) => <td key={column.id} style={{ width: columnWidths[column.id] ?? 160, minWidth: 112, maxWidth: 420 }} className="border-l p-2">{worksheetStatusAt(column, student.id) ? <span role="status" className="block min-w-24 rounded-lg bg-[#f7f8f5] px-2 py-3 text-center text-xs font-semibold text-[#667361]">{worksheetStatusAt(column, student.id)}</span> : <input aria-label={`${student.name} ${column.title}`} type="number" min="0" step="0.01" className={`${inputClass} w-24 text-center`} value={scoreValue(column, student.id)} onChange={(event) => setDraft((current) => ({ ...current, [keyOf(column.id, student.id)]: event.target.value }))} onBlur={() => void saveScore(column, student)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />}</td>)}<td className="border-l bg-amber-50/50 p-3 font-semibold">{sum(student, periodColumns).toFixed(2).replace(/\.00$/, "")} / {maxSum(periodColumns)}</td><td className="border-l bg-slate-50 p-3 font-semibold">{sum(student, columns).toFixed(2).replace(/\.00$/, "")} / {maxSum(columns)}</td><td className="border-l bg-amber-50/50 p-3 font-bold tabular-nums text-amber-800">{bonusSum(student, columns).toFixed(2).replace(/\.00$/, "")}</td></tr>)}</tbody></table></div>
         </> : <div className="px-4 py-10 text-center text-sm text-slate-500">{studentSearch ? `ไม่พบนักเรียนที่ตรงกับ “${studentSearch}”` : "ยังไม่มีรายชื่อนักเรียนในห้องนี้"}</div>}
         </>}
         <div className="border-t bg-slate-50 px-4 py-3 text-xs text-slate-500">คะแนนที่กรอกเกินคะแนนเต็มจะถูกแยกเป็นคะแนนพิเศษ ไม่รวมในคะแนนเก็บปกติ · คลิกคะแนนเพื่อแก้ไข ระบบบันทึกเมื่อออกจากช่อง</div>
